@@ -53,6 +53,7 @@ A spec precise enough for an implementation session to build the site from with 
 - [Server and SEO negotiation](issues/13-server-and-seo-negotiation.md): decode pathname, 308 trailing-slash redirect (except `/`), match against `URLPattern` objects built from routes; unknown paths 404 (shell without `#page-data` for browsers, plain `not found` for markdown); raw markdown only on `Accept: text/markdown` (no UA sniffing); raw body untouched `.md`; `Vary: Accept`, `no-cache` for routes, immutable hashed assets.
 
 - [Page head and metadata](issues/14-page-head-and-metadata.md): YAML frontmatter on every content file (`---` fences, `yaml` package, stripped before parse) with required `title` and `description` — missing/malformed fails the build, no fallbacks; metadata sits at the top level of the page artifact (`{ title, description, lines }`); head gets `<title>`, description meta, fixed `lang="en"`, standard viewport, `public/favicon.svg`, short `<noscript>` message.
+- [Prototype: the verbatim grid at two widths](issues/15-prototype-verbatim-grid.md): `prototype/verbatim-grid.html` (every v1 construct, 80 and 40 cols, ticket 08 palette) looks beautiful — verbatim reading holds at both widths, the colour mapping reads well with no extra glyph groups, and 40-col wrapping holds cleanly.
 
 ## Not yet specified
 
