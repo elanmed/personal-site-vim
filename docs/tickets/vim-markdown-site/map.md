@@ -4,6 +4,8 @@
 
 A spec precise enough for an implementation session to build the site from with no decisions left open: a markdown-backed personal site that renders each document as a grid of character cells (verbatim source chars, each carrying a highlight group), sized to the viewport, reflowed on resize, and navigated with vim normal-mode keys in the browser.
 
+**The spec:** [spec.md](spec.md) — written from the decisions below.
+
 ## Notes
 
 - **Deliverable is a spec**, not code: each ticket resolves a decision the spec will record.
