@@ -11,12 +11,13 @@ A spec precise enough for an implementation session to build the site from with 
 - **Settled while charting** (the user's answers — do not re-open as tickets):
   - **Markdown scope**: core prose — headings, paragraphs, emphasis/strong, inline code, links, lists, blockquotes, fenced code blocks. Tables and footnotes are out; images and search are fog.
   - **Verbatim rendering**: every source char stays in the grid, markdown syntax glyphs included, styled by its capture; nothing is hidden.
-  - **Pipeline**: a build script parses `.md` with `tree-sitter-markdown` + a repo-owned `highlights.scm` into per-page `Document` JSON, and bundles the client; the server serves build artifacts.
+  - **Pipeline**: the build parses `.md` with `tree-sitter-markdown` + a repo-owned `highlights.scm` into per-page `Document` JSON; the server serves the built artifacts.
   - **Runtime**: Node 24 native TypeScript (type stripping), `node:http`, no framework — not Bun, not Rails.
+  - **Client stack**: React, built with Vite, running on TanStack Redact (the smaller synchronous React runtime, via the `@tanstack/redact/vite` plugin, client-only) — assumed compatible with `@tanstack/react-virtual`. No SSR: the page shell comes from Vite's `index.html`.
   - **Routing**: one file → one route (`content/about.md` → `/about`, `index.md` → `/`); file-based organisation; an `index.ts` imports the files and builds the route table.
   - **Data model**: `Char` = `{ ch, group, link? }`; a `Line` is a logical line (a paragraph folds to one, code blocks keep authored newlines); the browser wraps lines to the viewport width, so reflow is client-only.
   - **Grid**: monospace, cell size measured; `cols = floor(width / cellW)`, rows less one bottom status/message row (`path  line:col  NORMAL` + transient messages).
-  - **DOM**: one `<span>` per cell, virtualized to the visible rows; no `<a>` anchors — links are followed by `gf` in JS.
+  - **DOM**: one `<span>` per cell in a React component tree, virtualized to the visible rows with `@tanstack/react-virtual` over a native scroll container; no `<a>` anchors — links are followed by `gf` in JS.
   - **Cursor and keys**: cursor is `(line, col)` plus a desired column; `j`/`k` move by screen row, no `gj`/`gk`; core set only — `h j k l w b e 0 ^ $ gg G`, `Ctrl-D`/`Ctrl-U`, `gf`, no counts. Operators, visual mode, registers, text objects, insert mode are out.
   - **Theme**: two CSS-variable blocks keyed by group name (dark + light), toggled from a `<leader>` keymap; the dark palette comes from the user's nvim `colorscheme.lua`.
   - **SEO**: same-URL negotiation — raw markdown to crawler user agents and `Accept: text/markdown`, the HTML shell to everyone else.
@@ -31,6 +32,7 @@ A spec precise enough for an implementation session to build the site from with 
 - [Char to cell mapping](issues/03-char-to-cell-mapping.md): one char is one cell, no width logic; normalise line endings and expand tabs at 4-column stops before the parse; blank line is an empty `Line`, trailing spaces kept.
 - [Wrapping rules and row tails](issues/04-wrapping-rules.md): rows are greedy word-wrap slices of a `Line` (break space stays as the row's last char, overlong tokens break at the edge); no prefix or indent; every row exactly `cols` cells, tail spaces in `text`.
 - [Cursor position model and core motions](issues/05-cursor-and-core-motions.md): state is `{ line, col, curswant }` (logical position + desired screen column, re-applied on vertical moves, unclamped); `h`/`l` cross Row breaks and clamp at the Line's ends; `0`/`^`/`$` all target the logical Line; `w`/`b`/`e` are whitespace-run words crossing Lines; `gg`/`G` land on first non-blank; no counts in v1; `Ctrl-D`/`Ctrl-U` move `floor(rows/2)` Rows then keep the cursor visible; cursor paints via a `Cursor` highlight group.
+- [Scroll offset and row virtualization](issues/06-scroll-and-virtualization.md): native scroll container owns the pixel offset; `@tanstack/react-virtual` renders a fixed-height Row window (overscan 4) in React over a `totalRows * cellH` spacer; scroll-end snaps to `topRow = round(scrollTop / cellH)` and moves the Cursor to the Cell under its screen position; zero scroll margin via `scrollToIndex(..., { align: 'auto' })`; memoised Rows re-render only the two the Cursor touched; status Row is a fixed sibling below the scroll box.
 
 ## Not yet specified
 
