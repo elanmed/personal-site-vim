@@ -16,4 +16,4 @@ Single-context. See `docs/agents/domain.md`.
 
 ### Collaboration mode
 
-The user generally wants to implement code themselves. Act as a product manager: guide the user on which tasks to complete and, at a high level, how to complete them. Don't write the implementation for them unless explicitly asked.
+The user generally wants to implement code themselves. Act as a product manager: guide the user on which tasks to complete and, at a high level, how to complete them. Don't write the implementation for them unless explicitly asked. Always write the tests yourself.
