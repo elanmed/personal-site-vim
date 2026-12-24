@@ -1,0 +1,40 @@
+# Vim-style markdown site
+
+## Destination
+
+A spec precise enough for an implementation session to build the site from with no decisions left open: a markdown-backed personal site that renders each document as a grid of character cells (verbatim source chars, each carrying a highlight group), sized to the viewport, reflowed on resize, and navigated with vim normal-mode keys in the browser.
+
+## Notes
+
+- **Deliverable is a spec**, not code: each ticket resolves a decision the spec will record.
+- Consult the `grilling` and `domain-modeling` skills; research tickets use `research`.
+- **Settled while charting** (the user's answers — do not re-open as tickets):
+  - **Markdown scope**: core prose — headings, paragraphs, emphasis/strong, inline code, links, lists, blockquotes, fenced code blocks. Tables and footnotes are out; images and search are fog.
+  - **Verbatim rendering**: every source char stays in the grid, markdown syntax glyphs included, styled by its capture; nothing is hidden.
+  - **Pipeline**: a build script parses `.md` with `tree-sitter-markdown` + a repo-owned `highlights.scm` into per-page `Document` JSON, and bundles the client; the server serves build artifacts.
+  - **Runtime**: Node 24 native TypeScript (type stripping), `node:http`, no framework — not Bun, not Rails.
+  - **Routing**: one file → one route (`content/about.md` → `/about`, `index.md` → `/`); file-based organisation; an `index.ts` imports the files and builds the route table.
+  - **Data model**: `Char` = `{ ch, group, link? }`; a `Line` is a logical line (a paragraph folds to one, code blocks keep authored newlines); the browser wraps lines to the viewport width, so reflow is client-only.
+  - **Grid**: monospace, cell size measured; `cols = floor(width / cellW)`, rows less one bottom status/message row (`path  line:col  NORMAL` + transient messages).
+  - **DOM**: one `<span>` per cell, virtualized to the visible rows; no `<a>` anchors — links are followed by `gf` in JS.
+  - **Cursor and keys**: cursor is `(line, col)`; `j`/`k` move by screen row, no `gj`/`gk`; core set only — `h j k l w b e 0 ^ $ gg G`, counts, `Ctrl-D`/`Ctrl-U`, `gf`. Operators, visual mode, registers, text objects, insert mode are out.
+  - **Theme**: two CSS-variable blocks keyed by group name (dark + light), toggled from a `<leader>` keymap; the dark palette comes from the user's nvim `colorscheme.lua`.
+  - **SEO**: same-URL negotiation — raw markdown to crawler user agents and `Accept: text/markdown`, the HTML shell to everyone else.
+- **Environment**: the user's nvim config is at `/root/.dotfiles/neovim/.config/nvim` (`colorscheme.lua` under `lua/feature_complete/vim_plugins/`, `mapleader` = `<Space>`). Prior art: `/root/.dotfiles/neovim/.local/lib/vim-js`, their Vimium-like extension.
+- **Authoring**: source prose is one line per paragraph (Prettier `proseWrap: "never"`), so authored lines match logical lines — record this in the spec's authoring notes.
+
+## Decisions so far
+
+<!-- one line per closed ticket; zoom the link for the detail the ticket holds -->
+
+## Not yet specified
+
+- **Images** — how a cell grid shows one: a keymap-into-dialog, a new tab, a placeholder cell?
+- **Search** — `/pattern`, `n`/`N`, a match highlight group (user: later).
+- **Code-block syntax highlighting** — tree-sitter injection + token groups (the vocabulary leaves room).
+- **Beyond core keys** — operators, visual mode, registers, text objects (user: maybe later).
+- **Deployment / hosting** — where the built site is served from, if the spec needs to say.
+
+## Out of scope
+
+- **Tables and footnotes** — not in v1's markdown scope.
