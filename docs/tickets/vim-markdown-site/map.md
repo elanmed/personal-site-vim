@@ -26,6 +26,8 @@ A spec precise enough for an implementation session to build the site from with 
 ## Decisions so far
 
 <!-- one line per closed ticket; zoom the link for the detail the ticket holds -->
+- [Tree-sitter markdown in Node](issues/01-tree-sitter-markdown-in-node.md): one npm package (`@tree-sitter-grammars/tree-sitter-markdown`) ships both grammars; parse blocks, then re-parse `inline` ranges with `includedRanges` using native `tree-sitter` (N-API prebuilds); priority is repo-owned (core has none, only pattern-level `#set!`); untagged text has no named node.
+- [Highlight group vocabulary](issues/02-highlight-group-vocabulary.md): 15 modern nvim-treesitter `markup.*` group names, the captures themselves with one `text` default; narrower span wins (block pass then inline), equal spans tie-break on pattern order.
 
 ## Not yet specified
 
