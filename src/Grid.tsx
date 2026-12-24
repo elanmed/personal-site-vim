@@ -3,7 +3,7 @@ export function Grid() {
     <main
       style={{
         color: "inherit",
-        fontFamily: "monospace",
+        fontFamily: '"Comic Mono", monospace',
         padding: 8,
         whiteSpace: "pre",
       }}

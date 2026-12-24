@@ -8,6 +8,20 @@
     <meta charset="utf-8" />
     <title>Prototype: verbatim cell grid at 80 and 40 columns</title>
     <style>
+      @font-face {
+        font-family: "Comic Mono";
+        src: url("../public/fonts/ComicMono.ttf") format("truetype");
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Comic Mono";
+        src: url("../public/fonts/ComicMono-Bold.ttf") format("truetype");
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+      }
       :root {
         --base00: #1d1f21;
         --base01: #282a2e;
@@ -50,7 +64,7 @@
         margin-bottom: 4px;
       }
       .mono {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-family: "Comic Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         font-size: 14px;
         line-height: 17px;
         white-space: pre;
