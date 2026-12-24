@@ -1,0 +1,301 @@
+<!doctype html>
+<!-- THROWAWAY PROTOTYPE (ticket 15).
+     Question: what does the verbatim cell grid look like at 80 and at 40 columns —
+     is verbatim reading pleasant, which syntax glyphs need their own colours, what breaks at 40?
+     Hand-made Line[]/Char[] for one markdown file containing every v1 construct. No server, no tree-sitter. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Prototype: verbatim cell grid at 80 and 40 columns</title>
+    <style>
+      :root {
+        --base00: #1d1f21;
+        --base01: #282a2e;
+        --base02: #373b41;
+        --base03: #969896;
+        --base04: #b4b7b4;
+        --base05: #c5c8c6;
+        --base06: #e0e0e0;
+        --base07: #ffffff;
+        --base08: #cc6666;
+        --base09: #de935f;
+        --base0A: #f0c674;
+        --base0B: #b5bd68;
+        --base0C: #8abeb7;
+        --base0D: #81a2be;
+        --base0E: #b294bb;
+        --base0F: #a3685a;
+      }
+      body {
+        margin: 0;
+        padding: 16px;
+        background: var(--base00);
+        color: var(--base05);
+        font-family: system-ui, sans-serif;
+      }
+      .page-title {
+        font-size: 13px;
+        color: var(--base03);
+        margin-bottom: 14px;
+      }
+      .panels {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 32px;
+      }
+      .panel-label {
+        font-size: 12px;
+        color: var(--base03);
+        margin-bottom: 4px;
+      }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 14px;
+        line-height: 17px;
+        white-space: pre;
+      }
+      .row {
+        height: 17px;
+      }
+      .cell {
+        display: inline-block;
+        width: 1ch;
+      }
+      .cell.cursor {
+        background: var(--base05);
+        color: var(--base00);
+      }
+      .status {
+        background: var(--base02);
+        color: var(--base04);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page-title">
+      Throwaway prototype — verbatim cell grid at 80 vs 40 columns. Left status row at rest, right showing a message.
+    </div>
+    <div class="panels">
+      <div>
+        <div class="panel-label">80 columns</div>
+        <div id="grid-80"></div>
+      </div>
+      <div>
+        <div class="panel-label">40 columns</div>
+        <div id="grid-40"></div>
+      </div>
+    </div>
+    <script>
+      const link = "https://example.com";
+
+      function paint(text, group) {
+        return Array.from(text, (ch) => ({ ch, group }));
+      }
+
+      function linked(text, group, link) {
+        return Array.from(text, (ch) => ({ ch, group, link }));
+      }
+
+      // One markdown file containing every v1 construct, as hand-made Line[]/Char[].
+      const lines = [
+        [
+          ...paint("#", "punctuation.special"),
+          ...paint(" ", "text"),
+          ...paint("Personal site", "markup.heading.1"),
+        ],
+        [],
+        paint(
+          "A markdown-backed personal site renders each document as a grid of character cells, navigated with vim normal-mode keys and reflowed on resize; every source character stays on the grid, syntax glyphs included.",
+          "text",
+        ),
+        [],
+        [
+          ...paint("##", "punctuation.special"),
+          ...paint(" ", "text"),
+          ...paint("Level two", "markup.heading.2"),
+        ],
+        [
+          ...paint("###", "punctuation.special"),
+          ...paint(" ", "text"),
+          ...paint("Level three", "markup.heading.3"),
+        ],
+        [
+          ...paint("####", "punctuation.special"),
+          ...paint(" ", "text"),
+          ...paint("Level four", "markup.heading.4"),
+        ],
+        [
+          ...paint("#####", "punctuation.special"),
+          ...paint(" ", "text"),
+          ...paint("Level five", "markup.heading.5"),
+        ],
+        [
+          ...paint("######", "punctuation.special"),
+          ...paint(" ", "text"),
+          ...paint("Level six", "markup.heading.6"),
+        ],
+        [],
+        [
+          ...paint("Every ", "text"),
+          ...paint("**", "punctuation.delimiter"),
+          ...paint("bold", "markup.strong"),
+          ...paint("**", "punctuation.delimiter"),
+          ...paint(" word, every ", "text"),
+          ...paint("*", "punctuation.delimiter"),
+          ...paint("italic", "markup.italic"),
+          ...paint("*", "punctuation.delimiter"),
+          ...paint(" phrase, some ", "text"),
+          ...paint("`", "punctuation.delimiter"),
+          ...paint("inline code", "markup.raw"),
+          ...paint("`", "punctuation.delimiter"),
+          ...paint(", and a ", "text"),
+          ...paint("[", "punctuation.delimiter"),
+          ...linked("link", "markup.link.label", link),
+          ...paint("](", "punctuation.delimiter"),
+          ...linked(link, "markup.link.url", link),
+          ...paint(") render verbatim.", "text"),
+        ],
+        [],
+        [
+          ...paint("-", "markup.list"),
+          ...paint(" headings, paragraphs, emphasis and strong", "text"),
+        ],
+        [
+          ...paint("-", "markup.list"),
+          ...paint(" inline code, links, lists and blockquotes", "text"),
+        ],
+        [...paint("-", "markup.list"), ...paint(" fenced code blocks", "text")],
+        [],
+        [...paint("1.", "markup.list"), ...paint(" First item", "text")],
+        [...paint("2.", "markup.list"), ...paint(" Second item", "text")],
+        [],
+        [
+          ...paint(">", "markup.quote"),
+          ...paint(" Verbatim means every source character stays on the grid too.", "text"),
+        ],
+        [],
+        [...paint("```", "punctuation.delimiter"), ...paint("ts", "markup.raw")],
+        paint('const grid = "characters";', "markup.raw"),
+        paint('const keys = "hjkl";', "markup.raw"),
+        paint("```", "punctuation.delimiter"),
+      ];
+
+      // Ticket 08 dark palette slots (colorscheme.lua base16 Tomorrow Night) + colorscheme.lua Cursor/StatusLine.
+      const groupStyles = {
+        text: {},
+        "markup.heading.1": { color: "var(--base09)" },
+        "markup.heading.2": { color: "var(--base0A)" },
+        "markup.heading.3": { color: "var(--base0B)" },
+        "markup.heading.4": { color: "var(--base0C)" },
+        "markup.heading.5": { color: "var(--base0D)" },
+        "markup.heading.6": { color: "var(--base0F)" },
+        "markup.strong": { fontWeight: "700" },
+        "markup.italic": { fontStyle: "italic" },
+        "markup.raw": { color: "var(--base0B)" },
+        "punctuation.delimiter": { color: "var(--base0F)" },
+        "punctuation.special": { color: "var(--base03)" },
+        "markup.quote": { color: "var(--base03)" },
+        "markup.list": { color: "var(--base0D)" },
+        "markup.link.label": { color: "var(--base0A)" },
+        "markup.link.url": { color: "var(--base0C)" },
+      };
+
+      // Logical cursor position (0-based); displayed 1-based as 3:10.
+      const CURSOR = { line: 2, col: 9 };
+
+      function pad(cells, cols) {
+        const out = cells.slice();
+        while (out.length < cols) out.push({ ch: " ", group: "text" });
+        return out;
+      }
+
+      // Ticket 04: greedy wrap; break after the last space in the chunk (kept as last char),
+      // else break mid-token at the row edge; every row exactly cols cells.
+      function wrapLine(chars, cols) {
+        if (chars.length === 0) {
+          return [{ cells: pad([], cols), start: 0, length: 0 }];
+        }
+        const rows = [];
+        let i = 0;
+        while (i < chars.length) {
+          const remaining = chars.length - i;
+          if (remaining <= cols) {
+            const slice = chars.slice(i);
+            rows.push({ cells: pad(slice, cols), start: i, length: slice.length });
+            break;
+          }
+          const chunk = chars.slice(i, i + cols);
+          let br = -1;
+          for (let j = chunk.length - 1; j >= 0; j -= 1) {
+            if (chunk[j].ch === " ") {
+              br = j;
+              break;
+            }
+          }
+          if (br >= 0) {
+            const slice = chunk.slice(0, br + 1);
+            rows.push({ cells: pad(slice, cols), start: i, length: slice.length });
+            i += br + 1;
+          } else {
+            rows.push({ cells: pad(chunk, cols), start: i, length: chunk.length });
+            i += cols;
+          }
+        }
+        return rows;
+      }
+
+      function makeSpan(cell, isCursor) {
+        const span = document.createElement("span");
+        span.className = isCursor ? "cell cursor" : "cell";
+        span.textContent = cell.ch;
+        const style = groupStyles[cell.group] || {};
+        if (style.color) span.style.color = style.color;
+        if (style.fontWeight) span.style.fontWeight = style.fontWeight;
+        if (style.fontStyle) span.style.fontStyle = style.fontStyle;
+        return span;
+      }
+
+      function renderGrid(container, cols, statusText) {
+        const grid = document.createElement("div");
+        grid.className = "mono";
+        const allRows = [];
+        lines.forEach((chars, lineIndex) => {
+          wrapLine(chars, cols).forEach((row) => {
+            allRows.push({ ...row, lineIndex });
+          });
+        });
+        let cursorRow = -1;
+        let cursorOffset = -1;
+        for (let r = 0; r < allRows.length; r += 1) {
+          const row = allRows[r];
+          if (
+            row.lineIndex === CURSOR.line &&
+            CURSOR.col >= row.start &&
+            CURSOR.col < row.start + Math.max(row.length, 1)
+          ) {
+            cursorRow = r;
+            cursorOffset = CURSOR.col - row.start;
+            break;
+          }
+        }
+        allRows.forEach((row, r) => {
+          const div = document.createElement("div");
+          div.className = "row";
+          row.cells.forEach((cell, c) => {
+            div.appendChild(makeSpan(cell, r === cursorRow && c === cursorOffset));
+          });
+          grid.appendChild(div);
+        });
+        container.appendChild(grid);
+        const status = document.createElement("div");
+        status.className = "mono status";
+        status.textContent = statusText;
+        container.appendChild(status);
+      }
+
+      renderGrid(document.getElementById("grid-80"), 80, "/  3:10  NORMAL");
+      renderGrid(document.getElementById("grid-40"), 40, "no link under cursor");
+    </script>
+  </body>
+</html>
