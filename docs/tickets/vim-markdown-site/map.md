@@ -28,11 +28,13 @@ A spec precise enough for an implementation session to build the site from with 
 <!-- one line per closed ticket; zoom the link for the detail the ticket holds -->
 - [Tree-sitter markdown in Node](issues/01-tree-sitter-markdown-in-node.md): one npm package (`@tree-sitter-grammars/tree-sitter-markdown`) ships both grammars; parse blocks, then re-parse `inline` ranges with `includedRanges` using native `tree-sitter` (N-API prebuilds); priority is repo-owned (core has none, only pattern-level `#set!`); untagged text has no named node.
 - [Highlight group vocabulary](issues/02-highlight-group-vocabulary.md): 15 modern nvim-treesitter `markup.*` group names, the captures themselves with one `text` default; narrower span wins (block pass then inline), equal spans tie-break on pattern order.
+- [Char to cell mapping](issues/03-char-to-cell-mapping.md): one char is one cell, no width logic; normalise line endings and expand tabs at 4-column stops before the parse; blank line is an empty `Line`, trailing spaces kept.
 
 ## Not yet specified
 
 - **Images** — how a cell grid shows one: a keymap-into-dialog, a new tab, a placeholder cell?
 - **Search** — `/pattern`, `n`/`N`, a match highlight group (user: later).
+- **Display-width-aware cells** — CJK, emoji, combining marks: measuring advances or a `wcwidth` table, filler cells, grapheme segmentation.
 - **Code-block syntax highlighting** — tree-sitter injection + token groups (the vocabulary leaves room).
 - **Beyond core keys** — operators, visual mode, registers, text objects (user: maybe later).
 - **Deployment / hosting** — where the built site is served from, if the spec needs to say.
