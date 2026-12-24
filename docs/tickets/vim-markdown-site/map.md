@@ -46,6 +46,8 @@ A spec precise enough for an implementation session to build the site from with 
 
 - **Images** — how a cell grid shows one: a keymap-into-dialog, a new tab, a placeholder cell?
 - **Search** — `/pattern`, `n`/`N`, a match highlight group (user: later).
+- **Page search (Command+F)** — the browser's find-in-page against the virtualized grid: native Cmd+F vs an intercepted in-page find bar; only windowed Rows are in the DOM and `user-select` is disabled, so whether to keep a hidden mirror text layer or query the `Document`.
+- **Search matches and navigation** — how a match is highlighted (its own highlight group?), scrolls the virtualizer into view, and moves the `Cursor`; next/prev keys; how much it shares with `/pattern`, `n`/`N`.
 - **Display-width-aware cells** — CJK, emoji, combining marks: measuring advances or a `wcwidth` table, filler cells, grapheme segmentation.
 - **Code-block syntax highlighting** — tree-sitter injection + token groups (the vocabulary leaves room).
 - **Beyond core keys** — operators, visual mode, registers, text objects (user: maybe later).
