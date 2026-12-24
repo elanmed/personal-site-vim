@@ -1,0 +1,43 @@
+{
+  "name": "personal-site-vim",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@11.21.3",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:content": "node scripts/build.ts",
+    "preview": "vite preview",
+    "start": "node src/server.ts",
+    "lint": "eslint src scripts",
+    "types": "tsc",
+    "test": "node --test",
+    "test:e2e": "playwright test",
+    "prettier-format": "./scripts/prettier.sh write",
+    "prettier-check": "./scripts/prettier.sh check",
+    "ci": "npm run test && npm run lint && npm run types && npm run prettier-check"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.0",
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.13.0",
+    "eslint-import-resolver-typescript": "^4.4.5",
+    "eslint-plugin-import-x": "^4.17.1",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "prettier": "^3.9.10",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.72.1",
+    "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "@tanstack/react-virtual": "^3.15.0",
+    "@tanstack/redact": "^0.3.1"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
