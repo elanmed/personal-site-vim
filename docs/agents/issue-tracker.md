@@ -14,6 +14,8 @@ Issues and specs for this repo live as markdown files in `docs/tickets/`.
 
 When a ticket is done, set its `Status:` to `resolved`. When every ticket in `docs/tickets/<feature-slug>/issues/` is `resolved`, delete the whole `docs/tickets/<feature-slug>/` directory. There is no archive.
 
+Decision tickets (a wayfinder `map.md` and its `issues/`) are never deleted — resolved tickets stay as the record of the decisions.
+
 ## When a skill says "publish to the issue tracker"
 
 Create a new file under `docs/tickets/<feature-slug>/` (creating the directory if needed).
