@@ -19,4 +19,6 @@ How does the server answer a request, and when does it return raw markdown?
 
 **Raw body.** The untouched source `.md` file, byte-for-byte (ticket 03).
 
+**Raw markdown URLs.** `/markdown/*` serves the matching file from `dist/markdown/` statically (e.g. `/markdown/about.md`, `/markdown/index.md` for `/`) as `text/plain; charset=utf-8` so browsers display it, with `Cache-Control: no-cache`; missing files follow the unknown-path 404 rule. These are the targets of ticket 14's `<noscript>` redirect; the `Accept: text/markdown` route responses above are unchanged.
+
 **Headers and caching.** HTML `text/html; charset=utf-8`; markdown `text/markdown; charset=utf-8`; both route responses `Vary: Accept`; `Cache-Control: no-cache` on HTML/markdown; hashed `/assets/*` immutable (`public, max-age=31536000, immutable`).

@@ -11,7 +11,7 @@ Decide: the artifacts and their location (`dist/`?) — one page-data JSON per r
 
 ## Answer
 
-**Artifacts (`dist/`).** Vite emits `dist/index.html` and `dist/assets/`; the content build writes `dist/pages/` (a `.json` per route mirroring `content/`: `index.json` → `/`, `about.json` → `/about`, `blog/index.json` → `/blog`) and `dist/markdown/` (raw `.md` copies, same mirroring) for the SEO responses. No manifest — the server walks `dist/`.
+**Artifacts (`dist/`).** Vite emits `dist/index.html` and `dist/assets/`; the content build writes `dist/pages/` (a `.json` per route mirroring `content/`: `index.json` → `/`, `about.json` → `/about`, `blog/index.json` → `/blog`) and `dist/markdown/` (raw `.md` copies, same mirroring) for the SEO responses and the JS-disabled `/markdown/*` fallback (ticket 14). No manifest — the server walks `dist/`.
 
 **Page artifact shape.** `{ "title", "description", "lines": [...] }` — frontmatter metadata top-level beside the Document's lines (added by ticket 14); each line is an array of `{ ch, group, link? }`; no route wrapper — the route comes from the artifact path.
 
