@@ -29,6 +29,7 @@ A spec precise enough for an implementation session to build the site from with 
 - [Tree-sitter markdown in Node](issues/01-tree-sitter-markdown-in-node.md): one npm package (`@tree-sitter-grammars/tree-sitter-markdown`) ships both grammars; parse blocks, then re-parse `inline` ranges with `includedRanges` using native `tree-sitter` (N-API prebuilds); priority is repo-owned (core has none, only pattern-level `#set!`); untagged text has no named node.
 - [Highlight group vocabulary](issues/02-highlight-group-vocabulary.md): 15 modern nvim-treesitter `markup.*` group names, the captures themselves with one `text` default; narrower span wins (block pass then inline), equal spans tie-break on pattern order.
 - [Char to cell mapping](issues/03-char-to-cell-mapping.md): one char is one cell, no width logic; normalise line endings and expand tabs at 4-column stops before the parse; blank line is an empty `Line`, trailing spaces kept.
+- [Wrapping rules and row tails](issues/04-wrapping-rules.md): rows are greedy word-wrap slices of a `Line` (break space stays as the row's last char, overlong tokens break at the edge); no prefix or indent; every row exactly `cols` cells, tail spaces in `text`.
 
 ## Not yet specified
 

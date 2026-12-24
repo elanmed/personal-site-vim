@@ -21,3 +21,7 @@ _Avoid_: Style, class, token
 **Cell**:
 One **Char** occupying one column of the rendered grid. One char is one cell, always.
 _Avoid_: Column, slot
+
+**Row**:
+One horizontal band of the grid: `cols` **Cells**, produced by slicing a **Line**; a **Line** becomes one or more **Rows**.
+_Avoid_: Display line, screen line
