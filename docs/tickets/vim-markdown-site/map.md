@@ -42,6 +42,18 @@ A spec precise enough for an implementation session to build the site from with 
 - [Test tooling for the client stack](issues/16-test-tooling-for-the-client-stack.md): `node --test` on Node 24 native type stripping for pure logic, the build and the server; Vitest + jsdom under the `redact()` Vite plugin only for non-geometry React tests (inject a fixed rect / stub `clientWidth`/`offsetHeight`); Playwright in real Chromium for keys, scroll and reflow, since `@tanstack/react-virtual` reads `clientWidth`/`clientHeight`, `ResizeObserver`, `offsetHeight`, `scrollTop` and `scrollTo`, and jsdom reports zero sizes.
 - [Testing approach in the spec](issues/17-testing-approach-in-the-spec.md): two mandatory tiers — `node --test` (pure logic, build, server) and Playwright in Chromium on the built site (keys, scroll-end, reflow, SEO); tests are hard acceptance criteria mapped section by section; no jsdom tier, no visual/a11y/perf/coverage work; colocated `*.test.ts` and `e2e/*.spec.ts`, literal expectations, no sleeps (app-owned readiness marker).
 
+- [Statusline and messages](issues/09-statusline-and-messages.md): row reads route + logical 1-based line:col + NORMAL; failures only (`gf` no link, unknown route, unknown key) in plain lowercase replacing the whole row until the next key; `StatusLine` group for all.
+
+- [Link model and gf](issues/10-link-model-and-gf.md): the whole link source span carries the resolved target; internal `.md` links resolve to routes and navigate same-tab via full server nav, external `http(s)` opens a new tab; anchor-only links are fog; the build fails on unresolved internal targets; runtime reports `no link under cursor` / `unknown route: /x`.
+
+- [Content layout and route builder](issues/11-content-layout-and-route-builder.md): `content/` tree with nested dirs, `index.md` → directory route, no trailing slashes; build walks `content/` at build time, server walks `dist/` at startup (no manifest, no runtime `.md` reading); build fails on duplicate or uppercase routes and non-`.md` content files; built-in 404 page.
+
+- [Build artifacts and client bundle](issues/12-build-artifacts-and-client-bundle.md): Vite emits `dist/index.html` + `dist/assets/`; a separate content script (run after `vite build`) writes `dist/pages/` (`.json` mirroring `content/`) and `dist/markdown/` (raw `.md` copies), no manifest; page JSON is a bare `Document`, embedded in the shell `<head>` as `#page-data`; Redact `nano` + `memo: true`; dev loop is `vite build --watch`, content watch and `node --watch` server with manual reload.
+
+- [Server and SEO negotiation](issues/13-server-and-seo-negotiation.md): decode pathname, 308 trailing-slash redirect (except `/`), match against `URLPattern` objects built from routes; unknown paths 404 (shell without `#page-data` for browsers, plain `not found` for markdown); raw markdown only on `Accept: text/markdown` (no UA sniffing); raw body untouched `.md`; `Vary: Accept`, `no-cache` for routes, immutable hashed assets.
+
+- [Page head and metadata](issues/14-page-head-and-metadata.md): YAML frontmatter on every content file (`---` fences, `yaml` package, stripped before parse) with required `title` and `description` — missing/malformed fails the build, no fallbacks; metadata sits at the top level of the page artifact (`{ title, description, lines }`); head gets `<title>`, description meta, fixed `lang="en"`, standard viewport, `public/favicon.svg`, short `<noscript>` message.
+
 ## Not yet specified
 
 - **Images** — how a cell grid shows one: a keymap-into-dialog, a new tab, a placeholder cell?
@@ -51,7 +63,11 @@ A spec precise enough for an implementation session to build the site from with 
 - **Display-width-aware cells** — CJK, emoji, combining marks: measuring advances or a `wcwidth` table, filler cells, grapheme segmentation.
 - **Code-block syntax highlighting** — tree-sitter injection + token groups (the vocabulary leaves room).
 - **Beyond core keys** — operators, visual mode, registers, text objects (user: maybe later).
+- **Client-side navigation / page transitions** — v1 internal links do a full server navigation; revisit a History API document swap and/or view transitions later.
+- **Anchor links (`#section`)** — v1 gives them no target (`gf` → `no link under cursor`); figure out same-document fragment navigation later.
 - **Deployment / hosting** — where the built site is served from, if the spec needs to say.
+
+- **Screen-reader access** — a visually hidden semantic HTML copy of the current document (real headings, paragraphs, links; grid marked aria-hidden) for assistive tech; maybe later.
 
 ## Out of scope
 

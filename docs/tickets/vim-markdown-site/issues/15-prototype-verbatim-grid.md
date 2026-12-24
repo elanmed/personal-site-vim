@@ -1,7 +1,7 @@
 # Prototype: the verbatim grid at two widths
 
 Type: prototype
-Status: open
+Status: claimed
 
 ## Question
 
