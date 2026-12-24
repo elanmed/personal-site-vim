@@ -4,7 +4,7 @@ A markdown-backed personal site. Each document renders as a grid of character ce
 
 The domain vocabulary (**Document**, **Line**, **Char**, **Highlight group**, **Cell**, **Row**, **Cursor**, **Desired column**) is defined in [GLOSSARY.md](../../../GLOSSARY.md); this spec uses those terms and no synonyms.
 
-Every decision that shaped this spec is recorded in [map.md](map.md) and its `issues/`. Every section below names the tests that pin it (§19).
+Every decision that shaped this spec is recorded in [map.md](map.md) and its `decisions/`. Every section below names the tests that pin it (§19).
 
 ---
 
