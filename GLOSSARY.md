@@ -25,3 +25,11 @@ _Avoid_: Column, slot
 **Row**:
 One horizontal band of the grid: `cols` **Cells**, produced by slicing a **Line**; a **Line** becomes one or more **Rows**.
 _Avoid_: Display line, screen line
+
+**Cursor**:
+The position in a **Document** that keys act on: a **Line**, a **Cell** in it, and a **desired column**.
+_Avoid_: Pointer, caret
+
+**Desired column**:
+The screen column a vertical move aims for, kept while a short **Row** clamps the **Cursor**.
+_Avoid_: curswant, virtual column

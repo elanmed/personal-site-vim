@@ -17,7 +17,7 @@ A spec precise enough for an implementation session to build the site from with 
   - **Data model**: `Char` = `{ ch, group, link? }`; a `Line` is a logical line (a paragraph folds to one, code blocks keep authored newlines); the browser wraps lines to the viewport width, so reflow is client-only.
   - **Grid**: monospace, cell size measured; `cols = floor(width / cellW)`, rows less one bottom status/message row (`path  line:col  NORMAL` + transient messages).
   - **DOM**: one `<span>` per cell, virtualized to the visible rows; no `<a>` anchors — links are followed by `gf` in JS.
-  - **Cursor and keys**: cursor is `(line, col)`; `j`/`k` move by screen row, no `gj`/`gk`; core set only — `h j k l w b e 0 ^ $ gg G`, counts, `Ctrl-D`/`Ctrl-U`, `gf`. Operators, visual mode, registers, text objects, insert mode are out.
+  - **Cursor and keys**: cursor is `(line, col)` plus a desired column; `j`/`k` move by screen row, no `gj`/`gk`; core set only — `h j k l w b e 0 ^ $ gg G`, `Ctrl-D`/`Ctrl-U`, `gf`, no counts. Operators, visual mode, registers, text objects, insert mode are out.
   - **Theme**: two CSS-variable blocks keyed by group name (dark + light), toggled from a `<leader>` keymap; the dark palette comes from the user's nvim `colorscheme.lua`.
   - **SEO**: same-URL negotiation — raw markdown to crawler user agents and `Accept: text/markdown`, the HTML shell to everyone else.
 - **Environment**: the user's nvim config is at `/root/.dotfiles/neovim/.config/nvim` (`colorscheme.lua` under `lua/feature_complete/vim_plugins/`, `mapleader` = `<Space>`). Prior art: `/root/.dotfiles/neovim/.local/lib/vim-js`, their Vimium-like extension.
@@ -30,6 +30,7 @@ A spec precise enough for an implementation session to build the site from with 
 - [Highlight group vocabulary](issues/02-highlight-group-vocabulary.md): 15 modern nvim-treesitter `markup.*` group names, the captures themselves with one `text` default; narrower span wins (block pass then inline), equal spans tie-break on pattern order.
 - [Char to cell mapping](issues/03-char-to-cell-mapping.md): one char is one cell, no width logic; normalise line endings and expand tabs at 4-column stops before the parse; blank line is an empty `Line`, trailing spaces kept.
 - [Wrapping rules and row tails](issues/04-wrapping-rules.md): rows are greedy word-wrap slices of a `Line` (break space stays as the row's last char, overlong tokens break at the edge); no prefix or indent; every row exactly `cols` cells, tail spaces in `text`.
+- [Cursor position model and core motions](issues/05-cursor-and-core-motions.md): state is `{ line, col, curswant }` (logical position + desired screen column, re-applied on vertical moves, unclamped); `h`/`l` cross Row breaks and clamp at the Line's ends; `0`/`^`/`$` all target the logical Line; `w`/`b`/`e` are whitespace-run words crossing Lines; `gg`/`G` land on first non-blank; no counts in v1; `Ctrl-D`/`Ctrl-U` move `floor(rows/2)` Rows then keep the cursor visible; cursor paints via a `Cursor` highlight group.
 
 ## Not yet specified
 
@@ -43,3 +44,4 @@ A spec precise enough for an implementation session to build the site from with 
 ## Out of scope
 
 - **Tables and footnotes** — not in v1's markdown scope.
+- **Counts** (`5j`, `3w`, `5G`) — numeric prefixes ruled out of v1's key set.
