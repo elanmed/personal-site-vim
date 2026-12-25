@@ -5,14 +5,14 @@ A markdown-backed personal site that renders each document as a grid of characte
 ## Language
 
 **Document**:
-A parsed markdown source file as the site renders it: an ordered list of **MdLines**.
+A parsed markdown source file as the site renders it: an ordered list of **MdRows**.
 
-**MdLine**:
+**MdRow**:
 A logical line of a **Document** — a paragraph folds to one, a code block keeps its authored newlines.
 _Avoid_: Line, screen line
 
 **MdCell**:
-The unit of an **MdLine**: one character with exactly one **highlight group** and, when it is part of one, a link target.
+The unit of an **MdRow**: one character with exactly one **highlight group** and, when it is part of one, a link target.
 _Avoid_: Char, glyph
 
 **Highlight group**:
@@ -20,7 +20,7 @@ The named semantic role painted onto a **ScreenCell** (`text`, `markup.heading.1
 _Avoid_: Style, class, token
 
 **ScreenRow**:
-One band of the laid-out **Document**: up to `cols` **ScreenCells**, produced by slicing an **MdLine**; an **MdLine** becomes one or more **ScreenRows**. It depends on `cols` alone — scroll and viewport height leave it alone.
+One band of the laid-out **Document**: up to `cols` **ScreenCells**, produced by slicing an **MdRow**; an **MdRow** becomes one or more **ScreenRows**. It depends on `cols` alone — scroll and viewport height leave it alone.
 _Avoid_: Display line, md row
 
 **ScreenCell**:
@@ -34,7 +34,7 @@ The visible window onto the **ScreenRows**: a `topScreenRow` and a height in row
 A **ScreenRow** index and a cell in it — where the **MdCursor** sits in the laid-out **Document**. Derived, never stored.
 
 **MdCursor**:
-The position in a **Document** that keys act on: an **MdLine** (`mdLine`), an **MdCell** in it (`mdCol`), and a **desired column**.
+The position in a **Document** that keys act on: an **MdRow** (`mdRow`), an **MdCell** in it (`mdCol`), and a **desired column**.
 _Avoid_: Pointer, caret
 
 **Desired column**:

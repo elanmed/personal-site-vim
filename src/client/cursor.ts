@@ -1,9 +1,9 @@
 import { assertAtRuntime } from "#src/shared/asserts.ts";
 import type { ScreenRow, Viewport } from "#src/client/geometry.ts";
-import type { MdLine } from "#src/shared/types.ts";
+import type { MdRow } from "#src/shared/types.ts";
 
 export interface MdCursor {
-  mdLine: number;
+  mdRow: number;
   mdCol: number;
   desiredColumn: number;
 }
@@ -13,7 +13,7 @@ export interface ScreenCursor {
   screenCol: number;
 }
 
-export const MD_ORIGIN: MdCursor = { mdLine: 0, mdCol: 0, desiredColumn: 0 };
+export const MD_ORIGIN: MdCursor = { mdRow: 0, mdCol: 0, desiredColumn: 0 };
 
 export type Motion =
   | "down"
@@ -32,7 +32,7 @@ export type Motion =
   | "half-page-up";
 
 export interface MoveOptions {
-  mdLines: MdLine[];
+  mdRows: MdRow[];
   screenRows: ScreenRow[];
   mdCursor: MdCursor;
   motion: Motion;
@@ -52,7 +52,7 @@ export function toScreenCursor(
   const { mdCursor } = options;
   const screenRowIndex = screenRows.findLastIndex(
     (screenRow) =>
-      screenRow.fromMdLine === mdCursor.mdLine &&
+      screenRow.fromMdRow === mdCursor.mdRow &&
       screenRow.fromMdCol <= mdCursor.mdCol,
   );
   const screenRow = screenRows[screenRowIndex];
@@ -68,7 +68,15 @@ export function toMdCursor(
   screenRows: ScreenRow[],
   options: { screenCursor: ScreenCursor },
 ): MdCursor {
-  throw new Error("not implemented");
+  const { screenCursor } = options;
+  const screenRow = screenRows[screenCursor.screenRow];
+  assertAtRuntime(screenRow !== undefined);
+
+  return {
+    mdRow: screenRow.fromMdRow,
+    mdCol: screenRow.fromMdCol,
+    desiredColumn: screenCursor.screenCol,
+  };
 }
 
 export function moveMdCursor(options: MoveOptions): MdCursor {

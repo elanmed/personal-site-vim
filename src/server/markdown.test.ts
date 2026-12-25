@@ -6,7 +6,7 @@ function linesOf(source: string): string[][] {
   return parseDocument(source).lines.map((line) => line.map((char) => char.ch));
 }
 
-// Each MdLine as runs of `group[characters]`, so an expectation names the group
+// Each MdRow as runs of `group[characters]`, so an expectation names the group
 // of every char in one literal.
 function painted(source: string): string[] {
   return parseDocument(source).lines.map((line) => {
@@ -30,11 +30,11 @@ function painted(source: string): string[] {
 }
 
 describe("#parseDocument", () => {
-  it("drops the trailing newline instead of adding an empty MdLine", () => {
+  it("drops the trailing newline instead of adding an empty MdRow", () => {
     assert.deepEqual(linesOf("# Hi\n"), [["#", " ", "H", "i"]]);
   });
 
-  it("keeps an empty source line as an empty MdLine", () => {
+  it("keeps an empty source line as an empty MdRow", () => {
     assert.deepEqual(linesOf("one\n\ntwo\n"), [
       ["o", "n", "e"],
       [],
@@ -49,7 +49,7 @@ describe("#parseDocument", () => {
     ]);
   });
 
-  it("folds a hard-wrapped paragraph into one MdLine joined by a space", () => {
+  it("folds a hard-wrapped paragraph into one MdRow joined by a space", () => {
     assert.deepEqual(linesOf("one two\nthree four\n\nnext\n"), [
       [
         "o",

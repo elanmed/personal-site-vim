@@ -5,7 +5,7 @@ import {
   layoutScreenRows,
   wrap,
 } from "#src/client/geometry.ts";
-import type { MdLine, ScreenCell } from "#src/shared/types.ts";
+import type { MdRow, ScreenCell } from "#src/shared/types.ts";
 
 describe("#fitScreenGeometry", () => {
   it("derives cols and rows from the container box, keeping one cellH for the status Row", () => {
@@ -30,7 +30,7 @@ describe("#fitScreenGeometry", () => {
   });
 });
 
-function lineOf(text: string): MdLine {
+function lineOf(text: string): MdRow {
   return Array.from(text, (ch) => ({ ch, group: "text" as const }));
 }
 
@@ -42,49 +42,49 @@ function cellsOf(text: string, cols: number): ScreenCell[] {
 }
 
 describe("#wrap", () => {
-  it("wraps an empty MdLine into one blank ScreenRow", () => {
-    assert.deepEqual(wrap([], { cols: 4, fromMdLine: 0 }), [
-      { fromMdLine: 0, fromMdCol: 0, cells: cellsOf("", 4), usedCols: 0 },
+  it("wraps an empty MdRow into one blank ScreenRow", () => {
+    assert.deepEqual(wrap([], { cols: 4, fromMdRow: 0 }), [
+      { fromMdRow: 0, fromMdCol: 0, cells: cellsOf("", 4), usedCols: 0 },
     ]);
   });
 
-  it("keeps an MdLine that fits on one ScreenRow, tail-padded to cols", () => {
-    assert.deepEqual(wrap(lineOf("ab cd"), { cols: 10, fromMdLine: 0 }), [
-      { fromMdLine: 0, fromMdCol: 0, cells: cellsOf("ab cd", 10), usedCols: 5 },
+  it("keeps an MdRow that fits on one ScreenRow, tail-padded to cols", () => {
+    assert.deepEqual(wrap(lineOf("ab cd"), { cols: 10, fromMdRow: 0 }), [
+      { fromMdRow: 0, fromMdCol: 0, cells: cellsOf("ab cd", 10), usedCols: 5 },
     ]);
   });
 
   it("breaks at the last whitespace within cols, keeping the space as the ScreenRow's last ScreenCell", () => {
-    assert.deepEqual(wrap(lineOf("hello world"), { cols: 8, fromMdLine: 0 }), [
-      { fromMdLine: 0, fromMdCol: 0, cells: cellsOf("hello ", 8), usedCols: 6 },
-      { fromMdLine: 0, fromMdCol: 6, cells: cellsOf("world", 8), usedCols: 5 },
+    assert.deepEqual(wrap(lineOf("hello world"), { cols: 8, fromMdRow: 0 }), [
+      { fromMdRow: 0, fromMdCol: 0, cells: cellsOf("hello ", 8), usedCols: 6 },
+      { fromMdRow: 0, fromMdCol: 6, cells: cellsOf("world", 8), usedCols: 5 },
     ]);
   });
 
   it("breaks at the last whitespace of every chunk, resetting the search per ScreenRow", () => {
     assert.deepEqual(
-      wrap(lineOf("hello world abcdefghijkl"), { cols: 8, fromMdLine: 0 }),
+      wrap(lineOf("hello world abcdefghijkl"), { cols: 8, fromMdRow: 0 }),
       [
         {
-          fromMdLine: 0,
+          fromMdRow: 0,
           fromMdCol: 0,
           cells: cellsOf("hello ", 8),
           usedCols: 6,
         },
         {
-          fromMdLine: 0,
+          fromMdRow: 0,
           fromMdCol: 6,
           cells: cellsOf("world ", 8),
           usedCols: 6,
         },
         {
-          fromMdLine: 0,
+          fromMdRow: 0,
           fromMdCol: 12,
           cells: cellsOf("abcdefgh", 8),
           usedCols: 8,
         },
         {
-          fromMdLine: 0,
+          fromMdRow: 0,
           fromMdCol: 20,
           cells: cellsOf("ijkl", 8),
           usedCols: 4,
@@ -94,24 +94,24 @@ describe("#wrap", () => {
   });
 
   it("breaks a token longer than cols at the edge", () => {
-    assert.deepEqual(wrap(lineOf("abcdefghij"), { cols: 4, fromMdLine: 0 }), [
-      { fromMdLine: 0, fromMdCol: 0, cells: cellsOf("abcd", 4), usedCols: 4 },
-      { fromMdLine: 0, fromMdCol: 4, cells: cellsOf("efgh", 4), usedCols: 4 },
-      { fromMdLine: 0, fromMdCol: 8, cells: cellsOf("ij", 4), usedCols: 2 },
+    assert.deepEqual(wrap(lineOf("abcdefghij"), { cols: 4, fromMdRow: 0 }), [
+      { fromMdRow: 0, fromMdCol: 0, cells: cellsOf("abcd", 4), usedCols: 4 },
+      { fromMdRow: 0, fromMdCol: 4, cells: cellsOf("efgh", 4), usedCols: 4 },
+      { fromMdRow: 0, fromMdCol: 8, cells: cellsOf("ij", 4), usedCols: 2 },
     ]);
   });
 
   it("keeps runs of spaces intact when the last whitespace in the chunk is chosen", () => {
-    assert.deepEqual(wrap(lineOf("ab   cd"), { cols: 4, fromMdLine: 0 }), [
-      { fromMdLine: 0, fromMdCol: 0, cells: cellsOf("ab  ", 4), usedCols: 4 },
-      { fromMdLine: 0, fromMdCol: 4, cells: cellsOf(" cd", 4), usedCols: 3 },
+    assert.deepEqual(wrap(lineOf("ab   cd"), { cols: 4, fromMdRow: 0 }), [
+      { fromMdRow: 0, fromMdCol: 0, cells: cellsOf("ab  ", 4), usedCols: 4 },
+      { fromMdRow: 0, fromMdCol: 4, cells: cellsOf(" cd", 4), usedCols: 3 },
     ]);
   });
 
   it("keeps a trailing space in the final ScreenRow's length", () => {
-    assert.deepEqual(wrap(lineOf("abc "), { cols: 3, fromMdLine: 0 }), [
-      { fromMdLine: 0, fromMdCol: 0, cells: cellsOf("abc", 3), usedCols: 3 },
-      { fromMdLine: 0, fromMdCol: 3, cells: cellsOf(" ", 3), usedCols: 1 },
+    assert.deepEqual(wrap(lineOf("abc "), { cols: 3, fromMdRow: 0 }), [
+      { fromMdRow: 0, fromMdCol: 0, cells: cellsOf("abc", 3), usedCols: 3 },
+      { fromMdRow: 0, fromMdCol: 3, cells: cellsOf(" ", 3), usedCols: 1 },
     ]);
   });
 
@@ -122,9 +122,9 @@ describe("#wrap", () => {
       link: "/about",
     };
 
-    assert.deepEqual(wrap([linked], { cols: 4, fromMdLine: 0 }), [
+    assert.deepEqual(wrap([linked], { cols: 4, fromMdRow: 0 }), [
       {
-        fromMdLine: 0,
+        fromMdRow: 0,
         fromMdCol: 0,
         cells: [linked, ...cellsOf("", 3)],
         usedCols: 1,
@@ -134,23 +134,23 @@ describe("#wrap", () => {
 });
 
 describe("#layoutScreenRows", () => {
-  it("flattens every MdLine's ScreenRows into screen order, each carrying its fromMdLine", () => {
+  it("flattens every MdRow's ScreenRows into screen order, each carrying its fromMdRow", () => {
     assert.deepEqual(
       layoutScreenRows([lineOf("ab cd"), lineOf("x"), lineOf("ef")], 4),
       [
-        { fromMdLine: 0, fromMdCol: 0, cells: cellsOf("ab ", 4), usedCols: 3 },
-        { fromMdLine: 0, fromMdCol: 3, cells: cellsOf("cd", 4), usedCols: 2 },
-        { fromMdLine: 1, fromMdCol: 0, cells: cellsOf("x", 4), usedCols: 1 },
-        { fromMdLine: 2, fromMdCol: 0, cells: cellsOf("ef", 4), usedCols: 2 },
+        { fromMdRow: 0, fromMdCol: 0, cells: cellsOf("ab ", 4), usedCols: 3 },
+        { fromMdRow: 0, fromMdCol: 3, cells: cellsOf("cd", 4), usedCols: 2 },
+        { fromMdRow: 1, fromMdCol: 0, cells: cellsOf("x", 4), usedCols: 1 },
+        { fromMdRow: 2, fromMdCol: 0, cells: cellsOf("ef", 4), usedCols: 2 },
       ],
     );
   });
 
-  it("gives an empty MdLine its own blank ScreenRow at its fromMdLine", () => {
+  it("gives an empty MdRow its own blank ScreenRow at its fromMdRow", () => {
     assert.deepEqual(layoutScreenRows([lineOf("a"), [], lineOf("b")], 2), [
-      { fromMdLine: 0, fromMdCol: 0, cells: cellsOf("a", 2), usedCols: 1 },
-      { fromMdLine: 1, fromMdCol: 0, cells: cellsOf("", 2), usedCols: 0 },
-      { fromMdLine: 2, fromMdCol: 0, cells: cellsOf("b", 2), usedCols: 1 },
+      { fromMdRow: 0, fromMdCol: 0, cells: cellsOf("a", 2), usedCols: 1 },
+      { fromMdRow: 1, fromMdCol: 0, cells: cellsOf("", 2), usedCols: 0 },
+      { fromMdRow: 2, fromMdCol: 0, cells: cellsOf("b", 2), usedCols: 1 },
     ]);
   });
 

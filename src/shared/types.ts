@@ -11,10 +11,10 @@ export type MdCell = Readonly<z.infer<typeof mdCellSchema>>;
 
 export type ScreenCell = MdCell;
 
-export type MdLine = MdCell[];
+export type MdRow = MdCell[];
 
 export interface Document {
-  lines: MdLine[];
+  lines: MdRow[];
 }
 
 export type Page = z.infer<typeof pageSchema>;

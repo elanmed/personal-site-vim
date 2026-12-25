@@ -1,4 +1,4 @@
-import type { MdLine, ScreenCell } from "#src/shared/types.ts";
+import type { MdRow, ScreenCell } from "#src/shared/types.ts";
 
 export interface ScreenGeometry {
   cellW: number;
@@ -25,23 +25,23 @@ export function fitScreenGeometry(
 }
 
 export interface ScreenRow {
-  fromMdLine: number;
+  fromMdRow: number;
   fromMdCol: number;
   cells: ScreenCell[];
   usedCols: number;
 }
 
-export function layoutScreenRows(mdLines: MdLine[], cols: number): ScreenRow[] {
-  return mdLines.flatMap((mdLine, fromMdLine) =>
-    wrap(mdLine, { cols, fromMdLine }),
+export function layoutScreenRows(mdRows: MdRow[], cols: number): ScreenRow[] {
+  return mdRows.flatMap((mdRow, fromMdRow) =>
+    wrap(mdRow, { cols, fromMdRow }),
   );
 }
 
 export function wrap(
-  line: MdLine,
-  options: { cols: number; fromMdLine: number },
+  line: MdRow,
+  options: { cols: number; fromMdRow: number },
 ): ScreenRow[] {
-  const props = { fromMdLine: options.fromMdLine };
+  const props = { fromMdRow: options.fromMdRow };
   const rows: ScreenRow[] = [];
   let start = 0;
 
@@ -78,7 +78,7 @@ export function wrap(
 
 function padRow(
   cells: ScreenCell[],
-  options: { fromMdLine: number; fromMdCol: number; cols: number },
+  options: { fromMdRow: number; fromMdCol: number; cols: number },
 ): ScreenRow {
   const padding: ScreenCell[] = Array.from(
     { length: options.cols - cells.length },
@@ -86,7 +86,7 @@ function padRow(
   );
 
   return {
-    fromMdLine: options.fromMdLine,
+    fromMdRow: options.fromMdRow,
     fromMdCol: options.fromMdCol,
     cells: [...cells, ...padding],
     usedCols: cells.length,
