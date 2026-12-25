@@ -29,6 +29,8 @@ import type { Page, ScreenCell } from "#src/shared/types.ts";
 const PROBE_TEXT = "AAAAAAAAAA";
 const GRID_PADDING = 16;
 const OVERSCAN = 4;
+const CELL_WIDTH_PADDING = 1;
+const CELL_HEIGHT_PADDING = 8;
 
 interface GridProps {
   page: Page;
@@ -122,25 +124,38 @@ export function Grid({ page }: GridProps) {
   );
 
   useLayoutEffect(() => {
-    const container = containerRef.current;
-    const scroll = scrollRef.current;
-    const probe = probeRef.current;
-    if (container === null || scroll === null || probe === null) return;
+    let cancelled = false;
 
-    const probeRect = probe.getBoundingClientRect();
+    const measure = () => {
+      if (cancelled) return;
 
-    setGeometry(
-      fitScreenGeometry(
-        {
-          cellW: probeRect.width / PROBE_TEXT.length,
-          cellH: probeRect.height,
-        },
-        {
-          width: scroll.clientWidth,
-          height: container.clientHeight - GRID_PADDING * 2,
-        },
-      ),
-    );
+      const container = containerRef.current;
+      const scroll = scrollRef.current;
+      const probe = probeRef.current;
+      if (container === null || scroll === null || probe === null) return;
+
+      const probeRect = probe.getBoundingClientRect();
+
+      setGeometry(
+        fitScreenGeometry(
+          {
+            cellW: probeRect.width / PROBE_TEXT.length + CELL_WIDTH_PADDING,
+            cellH: probeRect.height + CELL_HEIGHT_PADDING,
+          },
+          {
+            width: scroll.clientWidth,
+            height: container.clientHeight - GRID_PADDING * 2,
+          },
+        ),
+      );
+    };
+
+    measure();
+    void document.fonts.ready.then(measure);
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useLayoutEffect(() => {
@@ -293,6 +308,8 @@ function ScreenCellSpan({ cell, geometry, isCursor }: ScreenCellSpanProps) {
       style={{
         width: geometry.cellW,
         height: geometry.cellH,
+        lineHeight: `${String(geometry.cellH)}px`,
+        textAlign: "center",
       }}
     >
       {cell.ch}

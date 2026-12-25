@@ -18,8 +18,17 @@ test("paints each MdRow as ScreenRows of ScreenCells, every ScreenRow exactly co
 }) => {
   const rows = page.locator("[data-grid-scroll] [data-row]");
   const cols = await rows.first().locator("span").count();
+  const box = await page.evaluate(() => {
+    const scroll = document.querySelector("[data-grid-scroll]");
+    const cell = document.querySelector("[data-row] span");
+    if (scroll === null || cell === null) throw new Error("no grid");
+    return {
+      clientWidth: scroll.clientWidth,
+      cellWidth: cell.getBoundingClientRect().width,
+    };
+  });
 
-  expect(cols).toBeGreaterThan(20);
+  expect(cols).toBe(Math.floor(box.clientWidth / box.cellWidth));
 
   const counts = await rows.evaluateAll((els) =>
     els.map((el) => el.querySelectorAll("span").length),
@@ -55,6 +64,57 @@ test("a paragraph wraps greedily with no prefix and loses no chars (§10.2)", as
   expect(texts.map((text) => text.replace(/\s+$/, "")).join(" ")).toBe(
     PARAGRAPH,
   );
+});
+
+test("re-measures cellH once the grid font has loaded (§10.1)", async ({
+  page,
+}) => {
+  await page.evaluate(() => document.fonts.ready);
+
+  const probeHeight = await page
+    .locator('[aria-hidden="true"]')
+    .evaluate((el) => el.getBoundingClientRect().height);
+  const rows = page.locator("[data-row]");
+  const first = await rows
+    .nth(0)
+    .evaluate((el) => el.getBoundingClientRect().top);
+  const second = await rows
+    .nth(1)
+    .evaluate((el) => el.getBoundingClientRect().top);
+
+  expect(second - first).toBe(probeHeight + 8);
+});
+
+test("each Cell is padded beyond the font box with the char centred (§10.1)", async ({
+  page,
+}) => {
+  await page.evaluate(() => document.fonts.ready);
+
+  const probe = await page
+    .locator('[aria-hidden="true"]')
+    .evaluate((el) => el.getBoundingClientRect());
+  const metrics = await page
+    .locator("[data-row] span")
+    .first()
+    .evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const text = range.getBoundingClientRect();
+      return {
+        height: box.height,
+        width: box.width,
+        cellCentreX: box.left + box.width / 2,
+        cellCentreY: box.top + box.height / 2,
+        textCentreX: text.left + text.width / 2,
+        textCentreY: text.top + text.height / 2,
+      };
+    });
+
+  expect(metrics.height).toBe(probe.height + 8);
+  expect(metrics.width).toBe(probe.width / "AAAAAAAAAA".length + 1);
+  expect(metrics.textCentreY).toBeCloseTo(metrics.cellCentreY, 0);
+  expect(metrics.textCentreX).toBeCloseTo(metrics.cellCentreX, 0);
 });
 
 test("the status row sits below the scroll container and never scrolls (§11.2)", async ({
@@ -196,7 +256,7 @@ test("the Cursor Cell pulses (§12.3)", async ({ page }) => {
       duration: getComputedStyle(el).animationDuration,
     }));
 
-  expect(animation).toEqual({ name: "cursor-pulse", duration: "1.2s" });
+  expect(animation).toEqual({ name: "cursor-pulse", duration: "1.8s" });
 });
 
 test("$ stops at the current ScreenRow's last Cell (§12.2)", async ({
