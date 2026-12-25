@@ -109,18 +109,32 @@ export function moveMdCursor(options: MoveOptions): MdCursor {
           lastCol(mdRowAt(mdRows, mdCursor.mdRow)),
         ),
       });
-    case "line-start":
-      return placeCursor(screenRows, { mdRow: mdCursor.mdRow, mdCol: 0 });
+    case "line-start": {
+      const screenCursor = toScreenCursor(screenRows, { mdCursor });
+      const screenRow = screenRows[screenCursor.screenRow];
+      assertAtRuntime(screenRow !== undefined);
+
+      return placeCursor(screenRows, {
+        mdRow: screenRow.fromMdRow,
+        mdCol: screenRow.fromMdCol,
+      });
+    }
     case "line-first-non-blank":
       return placeCursor(screenRows, {
         mdRow: mdCursor.mdRow,
         mdCol: firstNonBlank(mdRowAt(mdRows, mdCursor.mdRow)),
       });
-    case "line-end":
-      return placeCursor(screenRows, {
-        mdRow: mdCursor.mdRow,
-        mdCol: lastCol(mdRowAt(mdRows, mdCursor.mdRow)),
+    case "line-end": {
+      const screenCursor = toScreenCursor(screenRows, { mdCursor });
+      const screenRow = screenRows[screenCursor.screenRow];
+      assertAtRuntime(screenRow !== undefined);
+      const cell = clampToScreenRow(screenRows, {
+        screenRow: screenCursor.screenRow,
+        screenCol: Math.max(screenRow.usedCols - 1, 0),
       });
+
+      return placeCursor(screenRows, { mdRow: cell.mdRow, mdCol: cell.mdCol });
+    }
     case "word-forward":
       return placeCursor(screenRows, wordForward(mdRows, mdCursor));
     case "word-back":
@@ -140,6 +154,25 @@ export function moveMdCursor(options: MoveOptions): MdCursor {
       });
     }
   }
+}
+
+export function clampMdCursor(
+  mdRows: MdRow[],
+  options: { mdCursor: MdCursor },
+): MdCursor {
+  if (mdRows.length === 0) return MD_ORIGIN;
+
+  const mdRow = Math.min(
+    Math.max(options.mdCursor.mdRow, 0),
+    mdRows.length - 1,
+  );
+  const row = mdRowAt(mdRows, mdRow);
+
+  return {
+    mdRow,
+    mdCol: Math.min(Math.max(options.mdCursor.mdCol, 0), lastCol(row)),
+    desiredColumn: options.mdCursor.desiredColumn,
+  };
 }
 
 export function settleMdCursor(
@@ -323,15 +356,20 @@ function wordBack(mdRows: MdRow[], from: MdPosition): MdPosition {
 }
 
 function wordEnd(mdRows: MdRow[], from: MdPosition): MdPosition {
-  for (let mdRow = from.mdRow; mdRow < mdRows.length; mdRow++) {
+  let mdRow = from.mdRow;
+  let mdCol = from.mdCol + 1;
+
+  while (mdRow < mdRows.length) {
     const row = mdRowAt(mdRows, mdRow);
-    let mdCol = mdRow === from.mdRow ? from.mdCol : 0;
 
     while (mdCol < row.length && cellIsBlank(row, mdCol)) mdCol++;
     if (mdCol < row.length) {
       while (mdCol + 1 < row.length && !cellIsBlank(row, mdCol + 1)) mdCol++;
       return { mdRow, mdCol };
     }
+
+    mdRow++;
+    mdCol = 0;
   }
 
   return clampToDocumentEnd(mdRows, from);

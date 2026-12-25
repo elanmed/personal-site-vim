@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  MD_ORIGIN,
+  clampMdCursor,
   moveMdCursor,
   settleMdCursor,
   toMdCursor,
@@ -682,19 +684,19 @@ describe("#moveMdCursor", () => {
   });
 
   describe("when jumping within the MdRow", () => {
-    it("takes 0 to the MdRow's first MdCell", () => {
+    it("takes 0 to the current ScreenRow's first MdCell, not the MdRow's", () => {
       // "alpha "
       // "b[e]ta "
       // "gamma"
       //   → desiredColumn 0
-      // "[a]lpha "
-      // "beta "
+      // "alpha "
+      // "[b]eta "
       // "gamma"
       assert.deepEqual(
         move("line-start", { mdRow: 0, mdCol: 7, desiredColumn: 1 }),
         {
           mdRow: 0,
-          mdCol: 0,
+          mdCol: 6,
           desiredColumn: 0,
         },
       );
@@ -741,37 +743,37 @@ describe("#moveMdCursor", () => {
       );
     });
 
-    it("takes $ to the logical MdRow's last MdCell, not the current ScreenRow's", () => {
+    it("takes $ to the current ScreenRow's last MdCell, not the MdRow's", () => {
       // "[a]lpha "
       // "beta "
       // "gamma"
-      //   → desiredColumn 4
-      // "alpha "
+      //   → desiredColumn 5
+      // "alpha[ ]"
       // "beta "
-      // "gamm[a]"
+      // "gamma"
       assert.deepEqual(
         move("line-end", { mdRow: 0, mdCol: 0, desiredColumn: 0 }),
         {
           mdRow: 0,
-          mdCol: 15,
-          desiredColumn: 4,
+          mdCol: 5,
+          desiredColumn: 5,
         },
       );
     });
 
-    it("takes 0 from a later ScreenRow to col 0, setting desiredColumn", () => {
+    it("takes 0 from a later ScreenRow to that ScreenRow's first MdCell", () => {
       // "alpha "
       // "beta "
-      // "ga[m]ma"
+      // "g[a]mma"
       //   → desiredColumn 0
-      // "[a]lpha "
+      // "alpha "
       // "beta "
-      // "gamma"
+      // "[g]amma"
       assert.deepEqual(
         move("line-start", { mdRow: 0, mdCol: 12, desiredColumn: 4 }),
         {
           mdRow: 0,
-          mdCol: 0,
+          mdCol: 11,
           desiredColumn: 0,
         },
       );
@@ -831,21 +833,21 @@ describe("#moveMdCursor", () => {
       );
     });
 
-    it("takes $ to the last MdCell of a hard-broken MdRow, at its screen column", () => {
+    it("takes $ to the current ScreenRow's last MdCell of a hard-broken MdRow", () => {
       // "[a]bcd"
       // "efgh"
       // " ij"
-      //   → desiredColumn 2
-      // "abcd"
+      //   → desiredColumn 3
+      // "abc[d]"
       // "efgh"
-      // " [j]"
+      // " ij"
       assert.deepEqual(
         moveOn(LONG_TOKEN_LINES, {
           cols: 4,
           motion: "line-end",
           mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
         }),
-        { mdRow: 0, mdCol: 10, desiredColumn: 2 },
+        { mdRow: 0, mdCol: 3, desiredColumn: 3 },
       );
     });
   });
@@ -1205,6 +1207,57 @@ describe("#moveMdCursor", () => {
           mdRow: 0,
           mdCol: 9,
           desiredColumn: 3,
+        },
+      );
+    });
+
+    it("repeats e from a word's last MdCell to the next word's last MdCell", () => {
+      // "alph[a] "
+      // "beta "
+      // "gamma"
+      //   → desiredColumn 3
+      // "alpha "
+      // "bet[a] "
+      // "gamma"
+      assert.deepEqual(
+        move("word-end", { mdRow: 0, mdCol: 4, desiredColumn: 4 }),
+        {
+          mdRow: 0,
+          mdCol: 9,
+          desiredColumn: 3,
+        },
+      );
+    });
+
+    it("repeats e across a Line to the next Line's word's last MdCell", () => {
+      // "gamma"
+      // "[ ]"
+      // "one two"
+      //   → desiredColumn 2
+      // "gamma"
+      // " "
+      // "on[e] two"
+      assert.deepEqual(
+        move("word-end", { mdRow: 1, mdCol: 0, desiredColumn: 0 }),
+        {
+          mdRow: 2,
+          mdCol: 2,
+          desiredColumn: 2,
+        },
+      );
+    });
+
+    it("stays at the Document's last MdCell when e repeats on it", () => {
+      // "gamma"
+      // " "
+      // "one tw[o]"
+      //   → stays at md (2,6), desiredColumn 2
+      assert.deepEqual(
+        move("word-end", { mdRow: 2, mdCol: 6, desiredColumn: 6 }),
+        {
+          mdRow: 2,
+          mdCol: 6,
+          desiredColumn: 2,
         },
       );
     });
@@ -1624,6 +1677,53 @@ describe("#moveMdCursor", () => {
 
       assert.deepEqual(mdCursor, { mdRow: 0, mdCol: 0, desiredColumn: 5 });
     });
+  });
+});
+
+describe("#clampMdCursor", () => {
+  it("returns a MdCursor inside the Document untouched", () => {
+    assert.deepEqual(
+      clampMdCursor(PAGE_LINES, {
+        mdCursor: { mdRow: 0, mdCol: 4, desiredColumn: 7 },
+      }),
+      { mdRow: 0, mdCol: 4, desiredColumn: 7 },
+    );
+  });
+
+  it("clamps a MdRow past the Document's last MdRow", () => {
+    assert.deepEqual(
+      clampMdCursor(PAGE_LINES, {
+        mdCursor: { mdRow: 9, mdCol: 0, desiredColumn: 0 },
+      }),
+      { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+    );
+  });
+
+  it("clamps a MdCol past the MdRow's last MdCell, keeping the desired column", () => {
+    assert.deepEqual(
+      clampMdCursor(PAGE_LINES, {
+        mdCursor: { mdRow: 0, mdCol: 99, desiredColumn: 8 },
+      }),
+      { mdRow: 0, mdCol: 15, desiredColumn: 8 },
+    );
+  });
+
+  it("clamps a MdCol to 0 on an empty MdRow", () => {
+    assert.deepEqual(
+      clampMdCursor(PAGE_LINES, {
+        mdCursor: { mdRow: 1, mdCol: 5, desiredColumn: 5 },
+      }),
+      { mdRow: 1, mdCol: 0, desiredColumn: 5 },
+    );
+  });
+
+  it("returns the origin for an empty Document", () => {
+    assert.deepEqual(
+      clampMdCursor([], {
+        mdCursor: { mdRow: 3, mdCol: 3, desiredColumn: 3 },
+      }),
+      MD_ORIGIN,
+    );
   });
 });
 

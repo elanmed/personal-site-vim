@@ -97,7 +97,7 @@ test("paints Cells from the dark palette variables keyed by group name (§4.4, �
   await expect(page.locator("[data-app-ready]")).toBeVisible();
 
   const line = page.locator('[data-row][data-line="0"]');
-  const marker = line.locator('[data-group="punctuation.special"]').first();
+  const marker = page.locator('[data-group="punctuation.special"]').first();
   const heading = line.locator('[data-group="markup.heading.1"]').first();
   const strong = page.locator('[data-group="markup.strong"]').first();
 
@@ -113,6 +113,199 @@ test("paints Cells from the dark palette variables keyed by group name (§4.4, �
   expect(await strong.evaluate((el) => getComputedStyle(el).fontWeight)).toBe(
     "700",
   );
+});
+
+test("paints the Cursor group on the Cursor's Cell in place of the Char's own group (§12.3)", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect(page.locator("[data-app-ready]")).toBeVisible();
+
+  const painted = page.locator('[data-group="Cursor"]');
+
+  await expect(painted).toHaveCount(1);
+  expect(await painted.textContent()).toBe("#");
+
+  const row = page.locator('[data-row="0"]');
+  const cells = row.locator("span");
+
+  expect(await cells.nth(0).getAttribute("data-group")).toBe("Cursor");
+  expect(await cells.nth(2).getAttribute("data-group")).toBe(
+    "markup.heading.1",
+  );
+  expect(
+    await painted.evaluate((el) => getComputedStyle(el).backgroundColor),
+  ).toBe("rgb(197, 200, 198)");
+  expect(await painted.evaluate((el) => getComputedStyle(el).color)).toBe(
+    "rgb(29, 31, 33)",
+  );
+});
+
+async function cursorPosition(page: Page) {
+  return page.locator('[data-group="Cursor"]').evaluate((el) => {
+    const row = el.parentElement;
+    if (row === null) throw new Error("the cursor Cell has no Row");
+    return {
+      row: Number(row.getAttribute("data-row")),
+      col: Array.from(row.children).indexOf(el),
+      ch: el.textContent,
+    };
+  });
+}
+
+test("the keymap moves the Cursor across Rows and along the Line (§12.2)", async ({
+  page,
+}) => {
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+
+  await page.keyboard.press("l");
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 1, ch: " " });
+
+  await page.keyboard.press("$");
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 14, ch: "e" });
+
+  await page.keyboard.press("0");
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+
+  await page.keyboard.press("j");
+  expect(await cursorPosition(page)).toEqual({ row: 1, col: 0, ch: " " });
+
+  await page.keyboard.press("k");
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+});
+
+test("e repeats from one word's last Cell to the next word's last Cell (§12.2)", async ({
+  page,
+}) => {
+  await page.keyboard.press("e");
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 9, ch: "l" });
+
+  await page.keyboard.press("e");
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 14, ch: "e" });
+
+  await page.keyboard.press("e");
+  expect(await cursorPosition(page)).toEqual({ row: 2, col: 0, ch: "A" });
+});
+
+test("the Cursor Cell pulses (§12.3)", async ({ page }) => {
+  const animation = await page
+    .locator('[data-group="Cursor"]')
+    .evaluate((el) => ({
+      name: getComputedStyle(el).animationName,
+      duration: getComputedStyle(el).animationDuration,
+    }));
+
+  expect(animation).toEqual({ name: "cursor-pulse", duration: "1.2s" });
+});
+
+test("$ stops at the current ScreenRow's last Cell (§12.2)", async ({
+  page,
+}) => {
+  await page.keyboard.press("j");
+  await page.keyboard.press("j");
+  await page.keyboard.press("$");
+
+  const cols = await page
+    .locator('[data-row][data-line="2"]')
+    .first()
+    .locator("span")
+    .count();
+  const breakSpace = PARAGRAPH.slice(0, cols).lastIndexOf(" ");
+
+  expect(await cursorPosition(page)).toEqual({
+    row: 2,
+    col: breakSpace,
+    ch: " ",
+  });
+});
+
+test("0 stops at the current ScreenRow's first Cell (§12.2)", async ({
+  page,
+}) => {
+  await page.keyboard.press("j");
+  await page.keyboard.press("j");
+  await page.keyboard.press("$");
+  await page.keyboard.press("l");
+  await page.keyboard.press("l");
+
+  const text = await page.locator('[data-row="3"]').textContent();
+  if (text === null) throw new Error("the ScreenRow has no text");
+
+  expect(await cursorPosition(page)).toEqual({
+    row: 3,
+    col: 1,
+    ch: text.charAt(1),
+  });
+
+  await page.keyboard.press("0");
+  expect(await cursorPosition(page)).toEqual({
+    row: 3,
+    col: 0,
+    ch: text.charAt(0),
+  });
+});
+
+test("the Cursor is stored in localStorage and restored on refresh", async ({
+  page,
+}) => {
+  await page.keyboard.press("l");
+  await page.keyboard.press("l");
+
+  expect(await page.evaluate(() => localStorage.getItem("cursor"))).toBe(
+    '{"mdRow":0,"mdCol":2,"desiredColumn":2}',
+  );
+
+  await page.reload();
+  await expect(page.locator("[data-app-ready]")).toBeVisible();
+
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 2, ch: "P" });
+});
+
+test("a matched key suppresses the browser's own binding (§12.2)", async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    window.addEventListener("keydown", (event) => {
+      document.documentElement.dataset["keydownPrevented"] = String(
+        event.defaultPrevented,
+      );
+    });
+  });
+
+  await page.keyboard.press("Control+d");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.dataset["keydownPrevented"],
+    ),
+  ).toBe("true");
+
+  await page.keyboard.press("Control+u");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.dataset["keydownPrevented"],
+    ),
+  ).toBe("true");
+});
+
+test("gg moves only once the second g arrives (§12.2)", async ({ page }) => {
+  await page.keyboard.press("$");
+  await page.keyboard.press("g");
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 14, ch: "e" });
+
+  await page.keyboard.press("g");
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+});
+
+test("an unmatched key leaves the Cursor put and drops the pending key (§12.2, §13.2)", async ({
+  page,
+}) => {
+  await page.keyboard.press("l");
+  await page.keyboard.press("5");
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 1, ch: " " });
+
+  await page.keyboard.press("l");
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 2, ch: "P" });
 });
 
 const OVERSCAN = 4;

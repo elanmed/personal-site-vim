@@ -42,6 +42,14 @@ export const frontmatterSchema = z.object({
   description: nonEmptyString,
 });
 
+const indexSchema = z.number().int().min(0);
+
+export const mdCursorSchema = z.object({
+  mdRow: indexSchema,
+  mdCol: indexSchema,
+  desiredColumn: indexSchema,
+});
+
 export function describeIssues(error: z.ZodError): string {
   return error.issues
     .map((issue) =>
