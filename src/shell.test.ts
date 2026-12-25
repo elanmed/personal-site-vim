@@ -65,8 +65,9 @@ describe("#renderShell", () => {
         html,
       );
 
-    assert.notEqual(data?.[1], undefined);
-    assert.deepEqual(JSON.parse(data?.[1] ?? ""), {
+    assert.ok(data !== null);
+    assert.ok(data[1] !== undefined);
+    assert.deepEqual(JSON.parse(data[1]), {
       title: "Personal site",
       description: "A site",
       lines: [[{ ch: "<", group: "text" }]],
@@ -83,11 +84,13 @@ describe("#renderShell", () => {
 
     assert.match(
       html,
-      /<title>&lt;b&gt;bold&lt;\/b&gt; &amp; &quot;quoted&quot;<\/title>/,
+      new RegExp(
+        "<title>&lt;b&gt;bold&lt;/b&gt; &amp; &quot;quoted&quot;</title>",
+      ),
     );
     assert.match(
       html,
-      /<meta name="description" content="&lt;b&gt;tag&lt;\/b&gt;"\/>/,
+      new RegExp('<meta name="description" content="&lt;b&gt;tag&lt;/b&gt;"/>'),
     );
   });
 });
