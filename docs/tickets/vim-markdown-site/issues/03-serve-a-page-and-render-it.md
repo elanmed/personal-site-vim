@@ -11,9 +11,9 @@ The first visible page: the server answers `/` with the HTML shell carrying the 
 - [x] head filled per route: title, description, fixed `lang="en"`, viewport, favicon, `<noscript>` refresh to the `/markdown/` URL with a body link, `#page-data` (absent on 404) (§9, §5.2)
 - [x] path handling: percent-decode, 308 trailing slash except `/`, exact URLPattern match ignoring query, unknown → 404 shell without page data for browsers and plain `not found` for markdown (§8.1–8.2)
 - [x] `Accept: text/markdown` with q > 0 returns the untouched source bytes with `Vary: Accept`; `/markdown/*` serves `text/plain`; cache headers as specified (§8.3–8.4)
-- [ ] client measures `cellW`/`cellH` from a probe span, derives `cols`/`rows` from the container box, wraps greedily with no prefix and tail-pads with `text` spaces, and renders an empty Line as one blank Row (§10.1–10.2, §11.1)
-- [ ] the status row sits below the scroll container and never scrolls (§11.2)
-- [ ] a Playwright spec asserts the grid of a wrapped paragraph and the scroll-container/status-row layout (§19.2)
+- [x] client measures `cellW`/`cellH` from a probe span, derives `cols`/`rows` from the container box, wraps greedily with no prefix and tail-pads with `text` spaces, and renders an empty Line as one blank Row (§10.1–10.2, §11.1)
+- [x] the status row sits below the scroll container and never scrolls (§11.2)
+- [x] a Playwright spec asserts the grid of a wrapped paragraph and the scroll-container/status-row layout (§19.2)
 
 ## Notes
 

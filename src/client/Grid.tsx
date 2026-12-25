@@ -15,15 +15,15 @@ interface GridProps {
 
 export function Grid({ page }: GridProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const probeRef = useRef<HTMLSpanElement | null>(null);
   const [geometry, setGeometry] = useState<Geometry | null>(null);
 
   useLayoutEffect(() => {
-    document.getElementById("root")?.setAttribute("data-app-ready", "");
-
     const container = containerRef.current;
+    const scroll = scrollRef.current;
     const probe = probeRef.current;
-    if (container === null || probe === null) return;
+    if (container === null || scroll === null || probe === null) return;
 
     const probeRect = probe.getBoundingClientRect();
 
@@ -33,16 +33,24 @@ export function Grid({ page }: GridProps) {
           cellW: probeRect.width / PROBE_TEXT.length,
           cellH: probeRect.height,
         },
-        { width: container.clientWidth, height: container.clientHeight },
+        { width: scroll.clientWidth, height: container.clientHeight },
       ),
     );
   }, []);
+
+  useLayoutEffect(() => {
+    if (geometry === null) return;
+
+    document.getElementById("root")?.setAttribute("data-app-ready", "");
+  }, [geometry]);
 
   return (
     <div
       ref={containerRef}
       style={{
         position: "relative",
+        display: "flex",
+        flexDirection: "column",
         height: "100dvh",
         color: "inherit",
         fontFamily: '"Comic Mono", monospace',
@@ -60,7 +68,21 @@ export function Grid({ page }: GridProps) {
       >
         {PROBE_TEXT}
       </span>
-      <Rows page={page} geometry={geometry} />
+      <div
+        ref={scrollRef}
+        data-grid-scroll=""
+        style={{
+          overflowY: "auto",
+          scrollbarGutter: "stable",
+          height: geometry === null ? 0 : geometry.rows * geometry.cellH,
+        }}
+      >
+        <Rows page={page} geometry={geometry} />
+      </div>
+      <div
+        data-status=""
+        style={{ height: geometry === null ? 0 : geometry.cellH }}
+      />
     </div>
   );
 }
@@ -77,9 +99,14 @@ function Rows({ page, geometry }: RowsProps) {
 
   return (
     <>
-      {page.lines.flatMap((line) =>
+      {page.lines.flatMap((line, lineIndex) =>
         wrap(line, geometry.cols).map((row) => (
-          <Row key={screenRow++} row={row} geometry={geometry} />
+          <Row
+            key={screenRow++}
+            lineIndex={lineIndex}
+            row={row}
+            geometry={geometry}
+          />
         )),
       )}
     </>
@@ -87,13 +114,18 @@ function Rows({ page, geometry }: RowsProps) {
 }
 
 interface RowProps {
+  lineIndex: number;
   row: WrappedRow;
   geometry: Geometry;
 }
 
-function Row({ row, geometry }: RowProps) {
+function Row({ lineIndex, row, geometry }: RowProps) {
   return (
-    <div style={{ display: "flex" }}>
+    <div
+      data-row=""
+      data-line={lineIndex}
+      style={{ display: "flex", height: geometry.cellH }}
+    >
       {row.cells.map((cell, cellIndex) => (
         <Cell key={cellIndex} cell={cell} geometry={geometry} />
       ))}
