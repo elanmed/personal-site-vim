@@ -71,11 +71,13 @@ export function toMdCursor(
   const { screenCursor } = options;
   const screenRow = screenRows[screenCursor.screenRow];
   assertAtRuntime(screenRow !== undefined);
+  const usedCols_0i = Math.max(screenRow.usedCols - 1, 0);
+  const screenCol = Math.min(screenCursor.screenCol, usedCols_0i);
 
   return {
     mdRow: screenRow.fromMdRow,
-    mdCol: screenRow.fromMdCol,
-    desiredColumn: screenCursor.screenCol,
+    mdCol: screenRow.fromMdCol + screenCol,
+    desiredColumn: screenCol,
   };
 }
 
