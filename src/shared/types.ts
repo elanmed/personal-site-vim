@@ -7,7 +7,7 @@ import type {
 
 export type GroupName = z.infer<typeof groupNameSchema>;
 
-export type Char = z.infer<typeof charSchema>;
+export type Char = Readonly<z.infer<typeof charSchema>>;
 
 export type Line = Char[];
 
