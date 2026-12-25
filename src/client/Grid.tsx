@@ -1,6 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "@tanstack/redact";
-import { fitGeometry, type Geometry } from "#src/client/geometry.ts";
-import { wrap, type WrappedRow } from "#src/client/wrap.ts";
+import {
+  fitGeometry,
+  wrap,
+  type Geometry,
+  type WrappedRow,
+} from "#src/client/geometry.ts";
 import type { Char, Page } from "#src/shared/types.ts";
 
 const PROBE_TEXT = "AAAAAAAAAA";
