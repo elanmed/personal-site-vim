@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isExisty, isNullish, tryCatch, tryCatchAsync } from "#src/utils.ts";
+import {
+  isExisty,
+  isNullish,
+  stripPathExtension,
+  toJsonPath,
+  toMdPath,
+  tryCatch,
+  tryCatchAsync,
+} from "#src/utils.ts";
 
 describe("#tryCatch", () => {
   it("returns ok with the value when the callback returns", () => {
@@ -65,5 +73,47 @@ describe("#isExisty", () => {
     assert.equal(isExisty(""), true);
     assert.equal(isExisty(false), true);
     assert.equal(isExisty({}), true);
+  });
+});
+
+describe("#toJsonPath", () => {
+  it("swaps a .md extension for .json", () => {
+    assert.equal(toJsonPath("blog/post.md"), "blog/post.json");
+  });
+
+  it("leaves a path that is already .json alone", () => {
+    assert.equal(toJsonPath("blog/post.json"), "blog/post.json");
+  });
+
+  it("adds .json when there is no extension", () => {
+    assert.equal(toJsonPath("blog/post"), "blog/post.json");
+  });
+});
+
+describe("#toMdPath", () => {
+  it("swaps a .json extension for .md", () => {
+    assert.equal(toMdPath("blog/post.json"), "blog/post.md");
+  });
+
+  it("leaves a path that is already .md alone", () => {
+    assert.equal(toMdPath("blog/post.md"), "blog/post.md");
+  });
+
+  it("adds .md when there is no extension", () => {
+    assert.equal(toMdPath("blog/post"), "blog/post.md");
+  });
+});
+
+describe("#stripPathExtension", () => {
+  it("drops a .md extension", () => {
+    assert.equal(stripPathExtension("blog/post.md"), "blog/post");
+  });
+
+  it("drops a .json extension", () => {
+    assert.equal(stripPathExtension("blog/post.json"), "blog/post");
+  });
+
+  it("leaves a path with another extension alone", () => {
+    assert.equal(stripPathExtension("blog/post.txt"), "blog/post.txt");
   });
 });

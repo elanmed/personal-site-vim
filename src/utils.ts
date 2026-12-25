@@ -10,6 +10,26 @@ interface OptionError {
 
 export type Option<T> = OptionSuccess<T> | OptionError;
 
+export function toJsonPath(path: string): string {
+  return swapExtension(path, ".json");
+}
+
+export function toMdPath(path: string): string {
+  return swapExtension(path, ".md");
+}
+
+export function stripPathExtension(path: string): string {
+  for (const ext of [".md", ".json"]) {
+    if (path.endsWith(ext)) return path.slice(0, -ext.length);
+  }
+
+  return path;
+}
+
+function swapExtension(path: string, ext: string): string {
+  return `${stripPathExtension(path)}${ext}`;
+}
+
 export function isNullish(value: unknown): value is null | undefined {
   return value === null || value === undefined;
 }
