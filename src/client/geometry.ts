@@ -25,6 +25,16 @@ export interface WrappedRow {
   length: number;
 }
 
+export interface GridRow extends WrappedRow {
+  lineIndex: number;
+}
+
+export function layoutRows(lines: Line[], cols: number): GridRow[] {
+  return lines.flatMap((line, lineIndex) =>
+    wrap(line, cols).map((row) => ({ ...row, lineIndex })),
+  );
+}
+
 export function wrap(line: Line, cols: number): WrappedRow[] {
   const rows: WrappedRow[] = [];
   let start = 0;

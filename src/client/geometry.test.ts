@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { fitGeometry, wrap } from "#src/client/geometry.ts";
+import { fitGeometry, layoutRows, wrap } from "#src/client/geometry.ts";
 import type { Char, Line } from "#src/shared/types.ts";
 
 describe("#fitGeometry", () => {
@@ -98,5 +98,31 @@ describe("#wrap", () => {
         length: 1,
       },
     ]);
+  });
+});
+
+describe("#layoutRows", () => {
+  it("flattens every Line's Rows into screen order, each carrying its lineIndex", () => {
+    assert.deepEqual(
+      layoutRows([lineOf("ab cd"), lineOf("x"), lineOf("ef")], 4),
+      [
+        { lineIndex: 0, startCol: 0, cells: cellsOf("ab ", 4), length: 3 },
+        { lineIndex: 0, startCol: 3, cells: cellsOf("cd", 4), length: 2 },
+        { lineIndex: 1, startCol: 0, cells: cellsOf("x", 4), length: 1 },
+        { lineIndex: 2, startCol: 0, cells: cellsOf("ef", 4), length: 2 },
+      ],
+    );
+  });
+
+  it("gives an empty Line its own blank Row at its lineIndex", () => {
+    assert.deepEqual(layoutRows([lineOf("a"), [], lineOf("b")], 2), [
+      { lineIndex: 0, startCol: 0, cells: cellsOf("a", 2), length: 1 },
+      { lineIndex: 1, startCol: 0, cells: cellsOf("", 2), length: 0 },
+      { lineIndex: 2, startCol: 0, cells: cellsOf("b", 2), length: 1 },
+    ]);
+  });
+
+  it("gives no Rows for an empty page", () => {
+    assert.deepEqual(layoutRows([], 4), []);
   });
 });

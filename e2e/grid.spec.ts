@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 test.use({ viewport: { width: 360, height: 240 } });
 
@@ -92,6 +92,7 @@ test("paints Cells from the dark palette variables keyed by group name (§4.4, �
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "dark" });
+  await page.setViewportSize({ width: 720, height: 480 });
   await page.goto("/");
   await expect(page.locator("[data-app-ready]")).toBeVisible();
 
@@ -112,4 +113,62 @@ test("paints Cells from the dark palette variables keyed by group name (§4.4, �
   expect(await strong.evaluate((el) => getComputedStyle(el).fontWeight)).toBe(
     "700",
   );
+});
+
+const OVERSCAN = 4;
+
+async function gridWindow(page: Page) {
+  const indices = await page
+    .locator("[data-grid-scroll] [data-row]")
+    .evaluateAll((els) => els.map((el) => Number(el.getAttribute("data-row"))));
+  const { clientHeight, scrollHeight } = await page
+    .locator("[data-grid-scroll]")
+    .evaluate((el) => ({
+      clientHeight: el.clientHeight,
+      scrollHeight: el.scrollHeight,
+    }));
+  const rowBox = await page.locator("[data-row]").first().boundingBox();
+  if (rowBox === null) throw new Error("no Row rendered");
+
+  const cellH = rowBox.height;
+
+  return {
+    indices,
+    cellH,
+    visibleRows: Math.round(clientHeight / cellH),
+    totalRows: Math.round(scrollHeight / cellH),
+  };
+}
+
+test("windows Rows: the visible ones plus an overscan of 4 (§11.2)", async ({
+  page,
+}) => {
+  const { indices, visibleRows, totalRows } = await gridWindow(page);
+
+  expect(indices).toEqual(
+    Array.from({ length: visibleRows + OVERSCAN }, (_, index) => index),
+  );
+  expect(totalRows).toBeGreaterThan(visibleRows);
+});
+
+test("the wheel reaches the last Row of a long document, still windowed (§11.2)", async ({
+  page,
+}) => {
+  await page.goto("/long");
+  await expect(page.locator("[data-app-ready]")).toBeVisible();
+
+  const { visibleRows, totalRows } = await gridWindow(page);
+
+  await page.mouse.move(180, 100);
+  await page.mouse.wheel(0, 100000);
+
+  await expect
+    .poll(async () => (await gridWindow(page)).indices.at(-1))
+    .toBe(totalRows - 1);
+  await expect(
+    page.locator(`[data-row="${String(totalRows - 1)}"]`),
+  ).toBeVisible();
+
+  const { indices } = await gridWindow(page);
+  expect(indices.length).toBeLessThanOrEqual(visibleRows + OVERSCAN * 2 + 1);
 });
