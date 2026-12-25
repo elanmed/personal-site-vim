@@ -156,10 +156,10 @@ function ScreenRows({ mdRows, items, geometry }: ScreenRowsProps) {
         return (
           <ScreenRow
             key={item.key}
-            rowIndex={item.index}
+            mdRowIndex={item.index}
             mdRow={mdRow}
             geometry={geometry}
-            start={item.start}
+            offsetY={item.start}
           />
         );
       })}
@@ -168,21 +168,21 @@ function ScreenRows({ mdRows, items, geometry }: ScreenRowsProps) {
 }
 
 interface ScreenRowProps {
-  rowIndex: number;
+  mdRowIndex: number;
   mdRow: MdRow;
   geometry: ScreenGeometry;
-  start: number;
+  offsetY: number;
 }
 
 const ScreenRow = memo(function ScreenRow({
-  rowIndex,
+  mdRowIndex,
   mdRow,
   geometry,
-  start,
+  offsetY,
 }: ScreenRowProps) {
   return (
     <div
-      data-row={rowIndex}
+      data-row={mdRowIndex}
       data-line={mdRow.lineIndex}
       style={{
         position: "absolute",
@@ -190,7 +190,7 @@ const ScreenRow = memo(function ScreenRow({
         left: 0,
         display: "flex",
         height: geometry.cellH,
-        transform: `translateY(${String(start)}px)`,
+        transform: `translateY(${String(offsetY)}px)`,
       }}
     >
       {mdRow.cells.map((cell, cellIndex) => (

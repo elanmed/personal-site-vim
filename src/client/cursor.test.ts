@@ -78,6 +78,23 @@ describe("#toScreenCursor", () => {
       { row: 5, cell: 2 },
     );
   });
+
+  it("counts the row from the Viewport's topRow, going negative for an off-screen MdCursor", () => {
+    assert.deepEqual(
+      toScreenCursor(PAGE_ROWS, {
+        cursor: { line: 2, col: 4, desiredColumn: 0 },
+        viewport: viewport(4, 2),
+      }),
+      { row: 3, cell: 0 },
+    );
+    assert.deepEqual(
+      toScreenCursor(PAGE_ROWS, {
+        cursor: { line: 0, col: 0, desiredColumn: 0 },
+        viewport: viewport(4, 2),
+      }),
+      { row: -2, cell: 0 },
+    );
+  });
 });
 
 describe("#toMdCursor", () => {

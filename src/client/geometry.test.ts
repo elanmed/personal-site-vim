@@ -40,20 +40,20 @@ function cellsOf(text: string, cols: number): ScreenCell[] {
 describe("#wrap", () => {
   it("wraps an empty MdLine into one blank MdRow", () => {
     assert.deepEqual(wrap([], { cols: 4, lineIndex: 0 }), [
-      { lineIndex: 0, startCol: 0, cells: cellsOf("", 4), length: 0 },
+      { lineIndex: 0, startMdCol: 0, cells: cellsOf("", 4), usedCols: 0 },
     ]);
   });
 
   it("keeps an MdLine that fits on one MdRow, tail-padded to cols", () => {
     assert.deepEqual(wrap(lineOf("ab cd"), { cols: 10, lineIndex: 0 }), [
-      { lineIndex: 0, startCol: 0, cells: cellsOf("ab cd", 10), length: 5 },
+      { lineIndex: 0, startMdCol: 0, cells: cellsOf("ab cd", 10), usedCols: 5 },
     ]);
   });
 
   it("breaks at the last whitespace within cols, keeping the space as the MdRow's last ScreenCell", () => {
     assert.deepEqual(wrap(lineOf("hello world"), { cols: 8, lineIndex: 0 }), [
-      { lineIndex: 0, startCol: 0, cells: cellsOf("hello ", 8), length: 6 },
-      { lineIndex: 0, startCol: 6, cells: cellsOf("world", 8), length: 5 },
+      { lineIndex: 0, startMdCol: 0, cells: cellsOf("hello ", 8), usedCols: 6 },
+      { lineIndex: 0, startMdCol: 6, cells: cellsOf("world", 8), usedCols: 5 },
     ]);
   });
 
@@ -61,38 +61,53 @@ describe("#wrap", () => {
     assert.deepEqual(
       wrap(lineOf("hello world abcdefghijkl"), { cols: 8, lineIndex: 0 }),
       [
-        { lineIndex: 0, startCol: 0, cells: cellsOf("hello ", 8), length: 6 },
-        { lineIndex: 0, startCol: 6, cells: cellsOf("world ", 8), length: 6 },
         {
           lineIndex: 0,
-          startCol: 12,
-          cells: cellsOf("abcdefgh", 8),
-          length: 8,
+          startMdCol: 0,
+          cells: cellsOf("hello ", 8),
+          usedCols: 6,
         },
-        { lineIndex: 0, startCol: 20, cells: cellsOf("ijkl", 8), length: 4 },
+        {
+          lineIndex: 0,
+          startMdCol: 6,
+          cells: cellsOf("world ", 8),
+          usedCols: 6,
+        },
+        {
+          lineIndex: 0,
+          startMdCol: 12,
+          cells: cellsOf("abcdefgh", 8),
+          usedCols: 8,
+        },
+        {
+          lineIndex: 0,
+          startMdCol: 20,
+          cells: cellsOf("ijkl", 8),
+          usedCols: 4,
+        },
       ],
     );
   });
 
   it("breaks a token longer than cols at the edge", () => {
     assert.deepEqual(wrap(lineOf("abcdefghij"), { cols: 4, lineIndex: 0 }), [
-      { lineIndex: 0, startCol: 0, cells: cellsOf("abcd", 4), length: 4 },
-      { lineIndex: 0, startCol: 4, cells: cellsOf("efgh", 4), length: 4 },
-      { lineIndex: 0, startCol: 8, cells: cellsOf("ij", 4), length: 2 },
+      { lineIndex: 0, startMdCol: 0, cells: cellsOf("abcd", 4), usedCols: 4 },
+      { lineIndex: 0, startMdCol: 4, cells: cellsOf("efgh", 4), usedCols: 4 },
+      { lineIndex: 0, startMdCol: 8, cells: cellsOf("ij", 4), usedCols: 2 },
     ]);
   });
 
   it("keeps runs of spaces intact when the last whitespace in the chunk is chosen", () => {
     assert.deepEqual(wrap(lineOf("ab   cd"), { cols: 4, lineIndex: 0 }), [
-      { lineIndex: 0, startCol: 0, cells: cellsOf("ab  ", 4), length: 4 },
-      { lineIndex: 0, startCol: 4, cells: cellsOf(" cd", 4), length: 3 },
+      { lineIndex: 0, startMdCol: 0, cells: cellsOf("ab  ", 4), usedCols: 4 },
+      { lineIndex: 0, startMdCol: 4, cells: cellsOf(" cd", 4), usedCols: 3 },
     ]);
   });
 
   it("keeps a trailing space in the final MdRow's length", () => {
     assert.deepEqual(wrap(lineOf("abc "), { cols: 3, lineIndex: 0 }), [
-      { lineIndex: 0, startCol: 0, cells: cellsOf("abc", 3), length: 3 },
-      { lineIndex: 0, startCol: 3, cells: cellsOf(" ", 3), length: 1 },
+      { lineIndex: 0, startMdCol: 0, cells: cellsOf("abc", 3), usedCols: 3 },
+      { lineIndex: 0, startMdCol: 3, cells: cellsOf(" ", 3), usedCols: 1 },
     ]);
   });
 
@@ -106,9 +121,9 @@ describe("#wrap", () => {
     assert.deepEqual(wrap([linked], { cols: 4, lineIndex: 0 }), [
       {
         lineIndex: 0,
-        startCol: 0,
+        startMdCol: 0,
         cells: [linked, ...cellsOf("", 3)],
-        length: 1,
+        usedCols: 1,
       },
     ]);
   });
@@ -119,19 +134,19 @@ describe("#layoutMdRows", () => {
     assert.deepEqual(
       layoutMdRows([lineOf("ab cd"), lineOf("x"), lineOf("ef")], 4),
       [
-        { lineIndex: 0, startCol: 0, cells: cellsOf("ab ", 4), length: 3 },
-        { lineIndex: 0, startCol: 3, cells: cellsOf("cd", 4), length: 2 },
-        { lineIndex: 1, startCol: 0, cells: cellsOf("x", 4), length: 1 },
-        { lineIndex: 2, startCol: 0, cells: cellsOf("ef", 4), length: 2 },
+        { lineIndex: 0, startMdCol: 0, cells: cellsOf("ab ", 4), usedCols: 3 },
+        { lineIndex: 0, startMdCol: 3, cells: cellsOf("cd", 4), usedCols: 2 },
+        { lineIndex: 1, startMdCol: 0, cells: cellsOf("x", 4), usedCols: 1 },
+        { lineIndex: 2, startMdCol: 0, cells: cellsOf("ef", 4), usedCols: 2 },
       ],
     );
   });
 
   it("gives an empty MdLine its own blank MdRow at its lineIndex", () => {
     assert.deepEqual(layoutMdRows([lineOf("a"), [], lineOf("b")], 2), [
-      { lineIndex: 0, startCol: 0, cells: cellsOf("a", 2), length: 1 },
-      { lineIndex: 1, startCol: 0, cells: cellsOf("", 2), length: 0 },
-      { lineIndex: 2, startCol: 0, cells: cellsOf("b", 2), length: 1 },
+      { lineIndex: 0, startMdCol: 0, cells: cellsOf("a", 2), usedCols: 1 },
+      { lineIndex: 1, startMdCol: 0, cells: cellsOf("", 2), usedCols: 0 },
+      { lineIndex: 2, startMdCol: 0, cells: cellsOf("b", 2), usedCols: 1 },
     ]);
   });
 

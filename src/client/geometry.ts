@@ -13,22 +13,22 @@ export interface Viewport {
 }
 
 export function fitScreenGeometry(
-  cell: { cellW: number; cellH: number },
+  cellSize: { cellW: number; cellH: number },
   box: { width: number; height: number },
 ): ScreenGeometry {
   return {
-    cellW: cell.cellW,
-    cellH: cell.cellH,
-    cols: Math.floor(box.width / cell.cellW),
-    rows: Math.floor((box.height - cell.cellH) / cell.cellH),
+    cellW: cellSize.cellW,
+    cellH: cellSize.cellH,
+    cols: Math.floor(box.width / cellSize.cellW),
+    rows: Math.floor((box.height - cellSize.cellH) / cellSize.cellH),
   };
 }
 
 export interface MdRow {
   lineIndex: number;
-  startCol: number;
+  startMdCol: number;
   cells: ScreenCell[];
-  length: number;
+  usedCols: number;
 }
 
 export function layoutMdRows(lines: MdLine[], cols: number): MdRow[] {
@@ -48,7 +48,7 @@ export function wrap(
 
     if (rest.length <= options.cols) {
       rows.push(
-        padRow(rest, { ...props, startCol: start, cols: options.cols }),
+        padRow(rest, { ...props, startMdCol: start, cols: options.cols }),
       );
       break;
     }
@@ -60,7 +60,7 @@ export function wrap(
     rows.push(
       padRow(line.slice(start, start + end), {
         ...props,
-        startCol: start,
+        startMdCol: start,
         cols: options.cols,
       }),
     );
@@ -68,7 +68,7 @@ export function wrap(
   }
 
   if (rows.length === 0) {
-    rows.push(padRow([], { ...props, startCol: 0, cols: options.cols }));
+    rows.push(padRow([], { ...props, startMdCol: 0, cols: options.cols }));
   }
 
   return rows;
@@ -76,7 +76,7 @@ export function wrap(
 
 function padRow(
   cells: ScreenCell[],
-  options: { lineIndex: number; startCol: number; cols: number },
+  options: { lineIndex: number; startMdCol: number; cols: number },
 ): MdRow {
   const padding: ScreenCell[] = Array.from(
     { length: options.cols - cells.length },
@@ -85,8 +85,8 @@ function padRow(
 
   return {
     lineIndex: options.lineIndex,
-    startCol: options.startCol,
+    startMdCol: options.startMdCol,
     cells: [...cells, ...padding],
-    length: cells.length,
+    usedCols: cells.length,
   };
 }

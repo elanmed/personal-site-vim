@@ -1,3 +1,4 @@
+import { assertAtRuntime } from "#src/shared/asserts.ts";
 import type { MdRow, Viewport } from "#src/client/geometry.ts";
 import type { MdLine } from "#src/shared/types.ts";
 
@@ -48,7 +49,18 @@ export function toScreenCursor(
   mdRows: MdRow[],
   options: { cursor: MdCursor; viewport: Viewport },
 ): ScreenCursor {
-  throw new Error("not implemented");
+  const { cursor, viewport } = options;
+  const mdRowIndex = mdRows.findLastIndex(
+    (mdRow) =>
+      mdRow.lineIndex === cursor.line && mdRow.startMdCol <= cursor.col,
+  );
+  const mdRow = mdRows[mdRowIndex];
+  assertAtRuntime(mdRow !== undefined);
+
+  return {
+    row: mdRowIndex - viewport.topRow,
+    cell: cursor.col - mdRow.startMdCol,
+  };
 }
 
 export function toMdCursor(
