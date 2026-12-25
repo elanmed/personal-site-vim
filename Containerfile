@@ -16,4 +16,4 @@ RUN git clone --quiet https://github.com/elanmed/dotfiles "$HOME/.dotfiles" && \
 RUN cd ~/.dotfiles && bash bootstrap.sh -p apt -d headless
 
 RUN . "$HOME/.nvm/nvm.sh" && nvm use node >/dev/null && \
-    out=$(npx --yes playwright install && npx --yes playwright install-deps 2>&1) || { printf '%s\n' "$out" >&2; exit 1; }
+    out=$(npx --yes playwright install-deps chromium 2>&1) || { printf '%s\n' "$out" >&2; exit 1; }
