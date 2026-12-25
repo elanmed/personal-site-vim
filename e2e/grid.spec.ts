@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test.use({ viewport: { width: 360, height: 240 } });
 
 const PARAGRAPH =
-  "A markdown-backed personal site renders each document as a grid of character cells.";
+  "A markdown-backed personal site that renders each document as a grid of character cells, navigated with vim normal-mode keys.";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
