@@ -8,3 +8,4 @@ if (root === null) {
 }
 
 createRoot(root).render(<App />);
+root.setAttribute("data-app-ready", "");

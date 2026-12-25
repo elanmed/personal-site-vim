@@ -6,4 +6,4 @@ if [[ $mode != "write" && $mode != "check" ]]; then
   exit 1
 fi
 
-npx prettier "--$mode" src/ scripts/ content/ index.html vite.config.ts eslint.config.mjs tsconfig.json || exit 1
+npx prettier "--$mode" src/ scripts/ e2e/ content/ playwright.config.ts index.html vite.config.ts eslint.config.mjs tsconfig.json || exit 1
