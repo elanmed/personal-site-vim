@@ -17,3 +17,19 @@ Single-context. See `docs/agents/domain.md`.
 ### Collaboration mode
 
 The user generally wants to implement code themselves. Act as a product manager: guide the user on which tasks to complete and, at a high level, how to complete them. Don't write the implementation for them unless explicitly asked. Always write the tests yourself.
+
+### Test style
+
+Node-tier tests use `describe`/`it` from `node:test`: a top-level `describe("#<function name>")`, and a nested `describe("when <situation>")` per case with one `it` inside. When a situation would hold a single `it`, collapse the pair into one `it("...")` unless the combined line gets long.
+
+- Tests never touch the real filesystem: production code reads files through `fsDeps` (`src/deps.ts`); a test calls `setupTestContext()` (`src/test-helpers.ts`) to mock the deps onto the in-memory `testFs`, seeding it with `testFs._files.set(...)` and `testFs._dirs.add(...)`. Pure functions take no deps — import and call them directly
+- All changes must have test coverage
+- Extract a helper into `src/test-helpers.ts` once more than one test file uses it; a helper only one test file uses belongs in that file
+- When moving a function between files, move its tests to the new file's test file too
+- Prefer `assert.deepEqual` over several individual field assertions — check the whole object in one call
+- Never write `as unknown as ...` casts inline in tests — put the cast in a helper and call that
+- Inline expected values as literals instead of interpolating or recomputing them from the code under test
+- Never assert `assert.ok(value.includes(...))` — assert on the whole string with `assert.equal`
+- Only use `===` and `!==`; never `==`, `!=`, or truthy/falsy coercions. Use `!` only on boolean expressions
+- For sequential mocks prefer array-based helpers over manual call-count tracking; avoid call-count assertions unless the count itself is the behaviour under test
+- Mock built-ins with `mock.method` from `node:test`; restore with `mock.restoreAll()` in `afterEach`
