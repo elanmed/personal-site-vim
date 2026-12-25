@@ -1,5 +1,6 @@
-import { createElement, Fragment } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { createElement, Fragment } from "@tanstack/redact";
+import { renderToStaticMarkup } from "@tanstack/redact/server";
+import { assertAtRuntime } from "#src/asserts.ts";
 import type { Page } from "#src/types.ts";
 
 const TITLE_MARKER = "<!--page-title-->";
@@ -66,9 +67,7 @@ function ShellBody({ markdownUrl }: { markdownUrl: string }) {
 
 export function renderShell(shell: string, fill: ShellFill): string {
   for (const marker of [TITLE_MARKER, HEAD_MARKER, BODY_MARKER]) {
-    if (!shell.includes(marker)) {
-      throw new Error(`shell is missing the ${marker} marker`);
-    }
+    assertAtRuntime(shell.includes(marker));
   }
 
   const head = renderToStaticMarkup(

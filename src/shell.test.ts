@@ -84,9 +84,7 @@ describe("#renderShell", () => {
 
     assert.match(
       html,
-      new RegExp(
-        "<title>&lt;b&gt;bold&lt;/b&gt; &amp; &quot;quoted&quot;</title>",
-      ),
+      new RegExp('<title>&lt;b&gt;bold&lt;/b&gt; &amp; "quoted"</title>'),
     );
     assert.match(
       html,

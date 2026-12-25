@@ -1,4 +1,4 @@
-import { createRoot } from "react-dom/client";
+import { createRoot } from "@tanstack/redact/dom-client";
 import { App } from "./App.tsx";
 
 const root = document.getElementById("root");
