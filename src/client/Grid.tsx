@@ -1,3 +1,4 @@
+import { useHotkey } from "@tanstack/react-hotkeys";
 import { useLayoutEffect, useRef, useState } from "@tanstack/redact";
 import {
   fitGeometry,
@@ -5,9 +6,11 @@ import {
   type Geometry,
   type WrappedRow,
 } from "#src/client/geometry.ts";
+import { toggleTheme } from "#src/client/theme.ts";
 import type { Char, Page } from "#src/shared/types.ts";
 
 const PROBE_TEXT = "AAAAAAAAAA";
+const GRID_PADDING = 8;
 
 interface GridProps {
   page: Page;
@@ -18,6 +21,17 @@ export function Grid({ page }: GridProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const probeRef = useRef<HTMLSpanElement | null>(null);
   const [geometry, setGeometry] = useState<Geometry | null>(null);
+
+  useHotkey(
+    "T",
+    () => {
+      toggleTheme({
+        root: document.documentElement,
+        storage: window.localStorage,
+      });
+    },
+    { requireReset: true },
+  );
 
   useLayoutEffect(() => {
     const container = containerRef.current;
@@ -33,7 +47,10 @@ export function Grid({ page }: GridProps) {
           cellW: probeRect.width / PROBE_TEXT.length,
           cellH: probeRect.height,
         },
-        { width: scroll.clientWidth, height: container.clientHeight },
+        {
+          width: scroll.clientWidth,
+          height: container.clientHeight - GRID_PADDING * 2,
+        },
       ),
     );
   }, []);
@@ -52,6 +69,8 @@ export function Grid({ page }: GridProps) {
         display: "flex",
         flexDirection: "column",
         height: "100dvh",
+        boxSizing: "border-box",
+        padding: GRID_PADDING,
         color: "inherit",
         fontFamily: '"Comic Mono", monospace',
         whiteSpace: "pre",

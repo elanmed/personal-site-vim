@@ -527,7 +527,7 @@ One CSS-variable block per palette (`[data-theme="dark"]`, `[data-theme="light"]
 
 ### 15.3 Toggle
 
-`<Space>t`. `<Space>` enters a leader-pending state; `t` toggles the theme; any other second key cancels both (the key is consumed, not re-dispatched). The toggle flips `data-theme` on the root element between `dark` and `light`, writes `localStorage.theme`, and triggers **no React re-render** — the palette is pure CSS.
+`t` toggles the theme. The toggle flips `data-theme` on the root element between `dark` and `light`, writes `localStorage.theme`, and triggers **no React re-render** — the palette is pure CSS.
 
 ### 15.4 Default and persistence
 
@@ -545,15 +545,15 @@ Opens automatically on the first visit. `localStorage` records that it has been 
 
 ### 16.2 Content
 
-Rendered from the keymap table the key handler dispatches on — one entry per binding `{ keys, action, description }` — so help cannot drift from behaviour. Grouped: move (`h j k l`), word (`w b e`), line (`0 ^ $ gg G`), scroll (`Ctrl-D`, `Ctrl-U`), links (`gf`), app (`<Space>t`, `?`, `q`/`Esc`). Each binding carries a one-line description.
+Rendered from the keymap table the key handler dispatches on — one entry per binding `{ keys, action, description }` — so help cannot drift from behaviour. Grouped: move (`h j k l`), word (`w b e`), line (`0 ^ $ gg G`), scroll (`Ctrl-D`, `Ctrl-U`), links (`gf`), app (`t`, `?`, `q`/`Esc`). Each binding carries a one-line description.
 
 ### 16.3 Rendering
 
-A native `<dialog>` element opened with `showModal()`, styled from the root palette CSS variables (so it follows `<Space>t`), two text columns: keys, description.
+A native `<dialog>` element opened with `showModal()`, styled from the root palette CSS variables (so it follows `t`), two text columns: keys, description.
 
 ### 16.4 Modal
 
-While open the grid is inert: no motions, no scroll, no scroll-end snapping, no `<Space>t`; only the close keys are read. Native modal inertness covers the pointer.
+While open the grid is inert: no motions, no scroll, no scroll-end snapping, no `t`; only the close keys are read. Native modal inertness covers the pointer.
 
 ### 16.5 Closing
 
@@ -569,7 +569,6 @@ One gesture: a **single left click**.
 - Clicking any other Cell moves the **Cursor** to that Cell's `(line, col)` and sets the desired column to the clicked screen column.
 - A click on a filler Cell (a Row tail, an empty Line) clamps to the last **Char** of that Row (col 0 for an empty Line).
 - A click on the status Row or outside the grid does nothing.
-- A click clears a pending `<Space>` leader state.
 - A click that arrives mid-scroll settles the scroll first (§11.3), then applies to the Cell under the pointer.
 - Everything else is inert: text selection is disabled on the grid (`user-select: none`), so drag and double click paint no browser selection; double click is simply two single clicks; drag, right click (the browser's own context menu stays) and middle click have no app behaviour; no hover styling or pointer change over link Cells. The wheel remains the native scroll.
 
@@ -591,7 +590,7 @@ The shared pure modules must load in Node without a build step: relative imports
 
 ### 18.3 Packages and scripts
 
-`"type": "module"`, `engines.node >= 24`, runtime deps `@tanstack/redact` + `@tanstack/react-virtual` + `yaml` + `zod` + `tree-sitter` + `@tree-sitter-grammars/tree-sitter-markdown`; dev deps Vite, TypeScript `^6`, eslint `^10`, typescript-eslint `^8`, prettier `^3`, `@types/react` (JSX typechecking only), `@playwright/test`, `eslint-plugin-react-hooks`. No `react` or `react-dom`. Package manager: npm (`packageManager: npm@11.21.3`, the repo's existing choice).
+`"type": "module"`, `engines.node >= 24`, runtime deps `@tanstack/redact` + `@tanstack/react-virtual` + `@tanstack/hotkeys` + `@tanstack/react-hotkeys` + `yaml` + `zod` + `tree-sitter` + `@tree-sitter-grammars/tree-sitter-markdown`; dev deps Vite, TypeScript `^6`, eslint `^10`, typescript-eslint `^8`, prettier `^3`, `@types/react` (JSX typechecking only), `@playwright/test`, `eslint-plugin-react-hooks`. No `react` or `react-dom`. Package manager: npm (`packageManager: npm@11.21.3`, the repo's existing choice).
 
 Scripts: `build` (`vite build && node scripts/build.ts`), `build:content`, `start` (`node src/server/server.ts`), `lint`, `types` (`tsc`), `test` (`node --test`), `test:e2e` (`playwright test`), `prettier-check`, `prettier-format`, `ci` and `pre-push` (test → lint → types → prettier-check).
 

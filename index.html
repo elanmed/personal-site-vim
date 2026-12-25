@@ -43,6 +43,27 @@
         --StatusLine: #c5c8c6;
         --StatusLine-bg: #282a2e;
       }
+      [data-theme="light"] {
+        --text: #373b41;
+        --text-bg: #ffffff;
+        --markup\.heading\.1: #f5871f;
+        --markup\.heading\.2: #eab700;
+        --markup\.heading\.3: #718c00;
+        --markup\.heading\.4: #3e999f;
+        --markup\.heading\.5: #4271ae;
+        --markup\.heading\.6: #a3685a;
+        --markup\.raw: #718c00;
+        --punctuation\.delimiter: #a3685a;
+        --punctuation\.special: #b4b7b4;
+        --markup\.quote: #b4b7b4;
+        --markup\.list: #4271ae;
+        --markup\.link\.label: #eab700;
+        --markup\.link\.url: #3e999f;
+        --Cursor: #ffffff;
+        --Cursor-bg: #373b41;
+        --StatusLine: #373b41;
+        --StatusLine-bg: #e0e0e0;
+      }
       body {
         margin: 0;
         background: var(--text-bg);
@@ -107,13 +128,14 @@
     </style>
     <script>
       (() => {
-        const stored = localStorage.getItem("theme");
-        const theme =
-          stored ??
-          (matchMedia("(prefers-color-scheme: light)").matches
+        function resolveTheme() {
+          const stored = localStorage.getItem("theme");
+          if (stored === "dark" || stored === "light") return stored;
+          return matchMedia("(prefers-color-scheme: light)").matches
             ? "light"
-            : "dark");
-        document.documentElement.dataset.theme = theme;
+            : "dark";
+        }
+        document.documentElement.dataset.theme = resolveTheme();
       })();
     </script>
   </head>
