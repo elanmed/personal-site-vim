@@ -30,6 +30,18 @@ Use `tryCatch` / `tryCatchAsync` from `src/shared/utils.ts` instead of `try`/`ca
 
 A function takes at most two arguments. With more than two values to pass, the second argument is an object: `fn(mainThing, options)` when one argument is the main subject, otherwise a single object holding everything.
 
+### Component props
+
+Declare props as an interface named `<Component>Props` directly above the component, destructured in the signature:
+
+```tsx
+interface GridProps {
+  page: Page;
+}
+
+export function Grid({ page }: GridProps) {
+```
+
 ### Test style
 
 Node-tier tests use `describe`/`it` from `node:test`: a top-level `describe("#<function name>")`, and a nested `describe("when <situation>")` per case with one `it` inside. When a situation would hold a single `it`, collapse the pair into one `it("...")` unless the combined line gets long.
