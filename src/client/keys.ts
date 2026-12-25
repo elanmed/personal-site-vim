@@ -40,9 +40,38 @@ export interface ResolveOptions {
 }
 
 export function keyLabel(press: KeyPress): string {
-  throw new Error("not implemented");
+  if (press.ctrlKey) {
+    return `Ctrl-${press.key.toUpperCase()}`;
+  }
+
+  return press.key;
 }
 
 export function resolveKey(options: ResolveOptions): KeyResolution {
-  throw new Error("not implemented");
+  const { pending, label } = options;
+
+  if (pending !== "") {
+    const resolved = resolveLabel(pending + label);
+    if (resolved.kind !== "unmatched") {
+      return resolved;
+    }
+  }
+
+  return resolveLabel(label);
+}
+
+function resolveLabel(label: string): KeyResolution {
+  const entry = KEYMAP.find((keymapEntry) => keymapEntry.key === label);
+  if (entry !== undefined) {
+    return { kind: "motion", motion: entry.motion };
+  }
+
+  const waiting = KEYMAP.some((keymapEntry) =>
+    keymapEntry.key.startsWith(label),
+  );
+  if (waiting) {
+    return { kind: "pending" };
+  }
+
+  return { kind: "unmatched", message: `unknown key: ${label}` };
 }
