@@ -28,13 +28,13 @@ One **MdCell** occupying one column of a **ScreenRow**, or the filler that pads 
 _Avoid_: Column, slot
 
 **Viewport**:
-The visible window onto the **ScreenRows**: a `topRow` and a height in rows.
+The visible window onto the **ScreenRows**: a `topScreenRow` and a height in rows.
 
 **ScreenCursor**:
 A **ScreenRow** index and a cell in it — where the **MdCursor** sits in the laid-out **Document**. Derived, never stored.
 
 **MdCursor**:
-The position in a **Document** that keys act on: an **MdLine**, an **MdCell** in it, and a **desired column**.
+The position in a **Document** that keys act on: an **MdLine** (`mdLine`), an **MdCell** in it (`mdCol`), and a **desired column**.
 _Avoid_: Pointer, caret
 
 **Desired column**:

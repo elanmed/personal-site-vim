@@ -3,17 +3,17 @@ import type { ScreenRow, Viewport } from "#src/client/geometry.ts";
 import type { MdLine } from "#src/shared/types.ts";
 
 export interface MdCursor {
-  line: number;
-  col: number;
+  mdLine: number;
+  mdCol: number;
   desiredColumn: number;
 }
 
 export interface ScreenCursor {
-  row: number;
-  cell: number;
+  screenRow: number;
+  screenCol: number;
 }
 
-export const MD_ORIGIN: MdCursor = { line: 0, col: 0, desiredColumn: 0 };
+export const MD_ORIGIN: MdCursor = { mdLine: 0, mdCol: 0, desiredColumn: 0 };
 
 export type Motion =
   | "down"
@@ -52,15 +52,15 @@ export function toScreenCursor(
   const { mdCursor } = options;
   const screenRowIndex = screenRows.findLastIndex(
     (screenRow) =>
-      screenRow.lineIndex === mdCursor.line &&
-      screenRow.fromMdCol <= mdCursor.col,
+      screenRow.fromMdLine === mdCursor.mdLine &&
+      screenRow.fromMdCol <= mdCursor.mdCol,
   );
   const screenRow = screenRows[screenRowIndex];
   assertAtRuntime(screenRow !== undefined);
 
   return {
-    row: screenRowIndex,
-    cell: mdCursor.col - screenRow.fromMdCol,
+    screenRow: screenRowIndex,
+    screenCol: mdCursor.mdCol - screenRow.fromMdCol,
   };
 }
 

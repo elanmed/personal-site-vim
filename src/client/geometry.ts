@@ -8,7 +8,7 @@ export interface ScreenGeometry {
 }
 
 export interface Viewport {
-  topRow: number;
+  topScreenRow: number;
   rows: number;
 }
 
@@ -25,21 +25,23 @@ export function fitScreenGeometry(
 }
 
 export interface ScreenRow {
-  lineIndex: number;
+  fromMdLine: number;
   fromMdCol: number;
   cells: ScreenCell[];
   usedCols: number;
 }
 
-export function layoutScreenRows(lines: MdLine[], cols: number): ScreenRow[] {
-  return lines.flatMap((line, lineIndex) => wrap(line, { cols, lineIndex }));
+export function layoutScreenRows(mdLines: MdLine[], cols: number): ScreenRow[] {
+  return mdLines.flatMap((mdLine, fromMdLine) =>
+    wrap(mdLine, { cols, fromMdLine }),
+  );
 }
 
 export function wrap(
   line: MdLine,
-  options: { cols: number; lineIndex: number },
+  options: { cols: number; fromMdLine: number },
 ): ScreenRow[] {
-  const props = { lineIndex: options.lineIndex };
+  const props = { fromMdLine: options.fromMdLine };
   const rows: ScreenRow[] = [];
   let start = 0;
 
@@ -76,7 +78,7 @@ export function wrap(
 
 function padRow(
   cells: ScreenCell[],
-  options: { lineIndex: number; fromMdCol: number; cols: number },
+  options: { fromMdLine: number; fromMdCol: number; cols: number },
 ): ScreenRow {
   const padding: ScreenCell[] = Array.from(
     { length: options.cols - cells.length },
@@ -84,7 +86,7 @@ function padRow(
   );
 
   return {
-    lineIndex: options.lineIndex,
+    fromMdLine: options.fromMdLine,
     fromMdCol: options.fromMdCol,
     cells: [...cells, ...padding],
     usedCols: cells.length,

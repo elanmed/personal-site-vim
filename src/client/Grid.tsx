@@ -183,7 +183,7 @@ const RowView = memo(function RowView({
   return (
     <div
       data-row={screenRowIndex}
-      data-line={screenRow.lineIndex}
+      data-line={screenRow.fromMdLine}
       style={{
         position: "absolute",
         top: 0,
