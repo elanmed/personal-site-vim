@@ -146,7 +146,23 @@ export function settleMdCursor(
   screenRows: ScreenRow[],
   options: SettleOptions,
 ): MdCursor {
-  throw new Error("not implemented");
+  const { mdCursor, previousViewport, nextViewport } = options;
+  const screenCursor = toScreenCursor(screenRows, { mdCursor });
+  const cell = clampToScreenRow(screenRows, {
+    screenRow: clampScreenRow(
+      screenRows,
+      screenCursor.screenRow +
+        nextViewport.topScreenRow -
+        previousViewport.topScreenRow,
+    ),
+    screenCol: mdCursor.desiredColumn,
+  });
+
+  return {
+    mdRow: cell.mdRow,
+    mdCol: cell.mdCol,
+    desiredColumn: cell.screenCol,
+  };
 }
 
 interface MdPosition {
@@ -174,10 +190,7 @@ function landOnScreenRow(
   screenRows: ScreenRow[],
   options: { screenRow: number; desiredColumn: number },
 ): MdCursor {
-  const screenRow = Math.min(
-    Math.max(options.screenRow, 0),
-    screenRows.length - 1,
-  );
+  const screenRow = clampScreenRow(screenRows, options.screenRow);
   const cell = clampToScreenRow(screenRows, {
     screenRow,
     screenCol: options.desiredColumn,
@@ -188,6 +201,10 @@ function landOnScreenRow(
     mdCol: cell.mdCol,
     desiredColumn: options.desiredColumn,
   };
+}
+
+function clampScreenRow(screenRows: ScreenRow[], screenRow: number): number {
+  return Math.min(Math.max(screenRow, 0), screenRows.length - 1);
 }
 
 function moveVertically(
