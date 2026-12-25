@@ -50,7 +50,7 @@ Node-tier tests use `describe`/`it` from `node:test`: a top-level `describe("#<f
 
 ### Assertions
 
-`src/server/asserts.ts` has two asserts, both narrowing types:
+`src/shared/asserts.ts` has two asserts, both narrowing types:
 
 - `assertAtBuildtime(value)` — something we know is true but the type checker can't see (indexing into an array whose length we checked). Makes the type checker happy.
 - `assertAtRuntime(value)` — a function's requirement that can't be expressed as a type (the argument must be in the state the caller promises). Guards against misuse of the function.

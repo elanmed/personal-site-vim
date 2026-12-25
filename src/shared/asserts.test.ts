@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { assertAtBuildtime, assertAtRuntime } from "#src/server/asserts.ts";
+import { assertAtBuildtime, assertAtRuntime } from "#src/shared/asserts.ts";
 
 describe("#assertAtBuildtime", () => {
   it("passes when the value is true", () => {

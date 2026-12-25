@@ -1,6 +1,6 @@
 import Markdown from "@tree-sitter-grammars/tree-sitter-markdown";
 import Parser from "tree-sitter";
-import { assertAtBuildtime, assertAtRuntime } from "#src/server/asserts.ts";
+import { assertAtBuildtime, assertAtRuntime } from "#src/shared/asserts.ts";
 import type { Char, Document, Line } from "#src/shared/types.ts";
 
 export interface TextSpan {

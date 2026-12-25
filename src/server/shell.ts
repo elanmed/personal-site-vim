@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { createElement, Fragment } from "@tanstack/redact";
 import { renderToStaticMarkup } from "@tanstack/redact/server";
-import { assertAtRuntime } from "#src/server/asserts.ts";
+import { assertAtRuntime } from "#src/shared/asserts.ts";
 import { fsDeps } from "#src/server/deps.ts";
 import { DIST_DIR } from "#src/server/paths.ts";
 import type { Page } from "#src/shared/types.ts";

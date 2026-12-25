@@ -1,4 +1,4 @@
-import { assertAtBuildtime } from "#src/server/asserts.ts";
+import { assertAtBuildtime } from "#src/shared/asserts.ts";
 import type { Char, Line } from "#src/shared/types.ts";
 
 export interface WrappedRow {
