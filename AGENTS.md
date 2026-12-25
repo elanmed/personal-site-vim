@@ -18,6 +18,14 @@ Single-context. See `docs/agents/domain.md`.
 
 The user generally wants to implement code themselves. Act as a product manager: guide the user on which tasks to complete and, at a high level, how to complete them. Don't write the implementation for them unless explicitly asked. Always write the tests yourself.
 
+### String handling
+
+Avoid regular expressions — use plain string operations (`endsWith`, `slice`, `split`, `join`) unless the regex is really simple.
+
+### Function signatures
+
+A function takes at most two arguments. With more than two values to pass, the second argument is an object: `fn(mainThing, options)` when one argument is the main subject, otherwise a single object holding everything.
+
 ### Test style
 
 Node-tier tests use `describe`/`it` from `node:test`: a top-level `describe("#<function name>")`, and a nested `describe("when <situation>")` per case with one `it` inside. When a situation would hold a single `it`, collapse the pair into one `it("...")` unless the combined line gets long.
@@ -30,6 +38,7 @@ Node-tier tests use `describe`/`it` from `node:test`: a top-level `describe("#<f
 - Never write `as unknown as ...` casts inline in tests — put the cast in a helper and call that
 - Inline expected values as literals instead of interpolating or recomputing them from the code under test
 - Never assert `assert.ok(value.includes(...))` — assert on the whole string with `assert.equal`
+- Never paper over a possibly-undefined value with `?? ""` (or similar) — assert it exists with `assert.ok(x !== undefined)`, then use it directly
 - Only use `===` and `!==`; never `==`, `!=`, or truthy/falsy coercions. Use `!` only on boolean expressions
 - For sequential mocks prefer array-based helpers over manual call-count tracking; avoid call-count assertions unless the count itself is the behaviour under test
 - Mock built-ins with `mock.method` from `node:test`; restore with `mock.restoreAll()` in `afterEach`
