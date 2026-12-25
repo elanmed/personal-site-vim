@@ -30,6 +30,10 @@ Use `tryCatch` / `tryCatchAsync` from `src/shared/utils.ts` instead of `try`/`ca
 
 A function takes at most two arguments. With more than two values to pass, the second argument is an object: `fn(mainThing, options)` when one argument is the main subject, otherwise a single object holding everything.
 
+### Object construction
+
+Don't spread objects to build a new one — write out the fields, unless the object is too large to reconstruct or is a dynamic bag (a headers record, a `Record<string, string>` options object).
+
 ### Component props
 
 Declare props as an interface named `<Component>Props` directly above the component, destructured in the signature:
@@ -57,6 +61,7 @@ Node-tier tests use `describe`/`it` from `node:test`: a top-level `describe("#<f
 - Never assert `assert.ok(value.includes(...))` — assert on the whole string with `assert.equal`
 - Never paper over a possibly-undefined value with `?? ""` (or similar) — assert it exists with `assert.ok(x !== undefined)`, then use it directly
 - Only use `===` and `!==`; never `==`, `!=`, or truthy/falsy coercions. Use `!` only on boolean expressions
+- Geometry and cursor tests open each `it` with a comment drawing the ScreenRows: one quoted row per line, `[x]` bracketing the cursor's MdCell, `[ ]` for col 0 of an empty or all-blank row, `→` marking the move, prose on indented lines
 - For sequential mocks prefer array-based helpers over manual call-count tracking; avoid call-count assertions unless the count itself is the behaviour under test
 - Mock built-ins with `mock.method` from `node:test`; restore with `mock.restoreAll()` in `afterEach`
 
