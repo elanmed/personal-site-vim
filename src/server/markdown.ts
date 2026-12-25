@@ -1,7 +1,8 @@
 import Markdown from "@tree-sitter-grammars/tree-sitter-markdown";
 import Parser from "tree-sitter";
+import { captures, highlightQueries, paint } from "#src/server/highlights.ts";
 import { assertAtBuildtime, assertAtRuntime } from "#src/shared/asserts.ts";
-import type { Char, Document, Line } from "#src/shared/types.ts";
+import type { Document, GroupName } from "#src/shared/types.ts";
 
 export interface TextSpan {
   start: number;
@@ -16,14 +17,39 @@ blockParser.setLanguage(Markdown);
 const inlineParser = new Parser();
 inlineParser.setLanguage(Markdown.inline);
 
+interface PositionedChar {
+  ch: string;
+  offset: number;
+}
+
+interface SourceRow {
+  text: string;
+  start: number;
+}
+
 // Two passes: blocks, then inline content over the placeholder ranges.
 export function parseDocument(source: string): Document {
   assertNoTabs(source);
 
   const blockTree = blockParser.parse(source);
-  parseInlines(source, blockTree);
+  const inlineTree = parseInlines(source, blockTree);
+  const groups = paint(source.length, [
+    captures(blockTree.rootNode, highlightQueries.block),
+    captures(inlineTree.rootNode, highlightQueries.inline),
+  ]);
 
-  return { lines: buildLines(source, blockTree) };
+  return {
+    lines: buildLines(source, blockTree).map((line) =>
+      line.map(({ ch, offset }) => ({ ch, group: groupAt(groups, offset) })),
+    ),
+  };
+}
+
+function groupAt(groups: GroupName[], offset: number): GroupName {
+  const group = groups[offset];
+  assertAtBuildtime(group !== undefined);
+
+  return group;
 }
 
 export function inlineSpans(source: string): TextSpan[] {
@@ -90,11 +116,11 @@ function rangesWithout(node: Parser.SyntaxNode): Parser.Range[] {
 
 // One Line per source row. A paragraph that spans several rows folds into one
 // Line, its rows joined by a space; code blocks keep their authored newlines.
-function buildLines(text: string, tree: Parser.Tree): Line[] {
+function buildLines(text: string, tree: Parser.Tree): PositionedChar[][] {
   const rows = splitRows(text);
   const owners = paragraphOwners(tree);
-  const lines: Line[] = [];
-  let current: Line | undefined;
+  const lines: PositionedChar[][] = [];
+  let current: PositionedChar[] | undefined;
   let owner: number | undefined;
 
   for (let index = 0; index < rows.length; index++) {
@@ -104,16 +130,30 @@ function buildLines(text: string, tree: Parser.Tree): Line[] {
     const rowOwner = owners.get(index);
 
     if (current !== undefined && rowOwner !== undefined && rowOwner === owner) {
-      current.push(spaceChar(), ...toChars(row));
-      continue;
+      // The fold swaps the row's newline for a space, at the newline's offset.
+      current.push({ ch: " ", offset: row.start - 1 });
+    } else {
+      current = [];
+      lines.push(current);
+      owner = rowOwner;
     }
 
-    current = toChars(row);
-    owner = rowOwner;
-    lines.push(current);
+    current.push(...positionedChars(row));
   }
 
   return lines;
+}
+
+function positionedChars(row: SourceRow): PositionedChar[] {
+  const chars: PositionedChar[] = [];
+  let offset = row.start;
+
+  for (const ch of row.text) {
+    chars.push({ ch, offset });
+    offset += ch.length;
+  }
+
+  return chars;
 }
 
 // Maps every source row a paragraph covers to that paragraph, so buildLines
@@ -139,7 +179,7 @@ function paragraphOwners(tree: Parser.Tree): Map<number, number> {
   return owners;
 }
 
-function splitRows(text: string): string[] {
+function splitRows(text: string): SourceRow[] {
   const rows = text.split("\n");
 
   // A trailing newline ends the last row; it does not start an empty one.
@@ -147,15 +187,13 @@ function splitRows(text: string): string[] {
     rows.pop();
   }
 
-  return rows;
-}
+  let start = 0;
 
-function toChars(row: string): Line {
-  return Array.from(row, (ch): Char => ({ ch, group: "text" }));
-}
-
-function spaceChar(): Char {
-  return { ch: " ", group: "text" };
+  return rows.map((row) => {
+    const sourceRow = { text: row, start };
+    start += row.length + 1;
+    return sourceRow;
+  });
 }
 
 // Prettier writes spaces; a tab that survives (in code fences or inline code)

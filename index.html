@@ -21,6 +21,89 @@
         font-style: normal;
         font-display: swap;
       }
+
+      [data-theme="dark"] {
+        --text: #c5c8c6;
+        --text-bg: #1d1f21;
+        --markup\.heading\.1: #de935f;
+        --markup\.heading\.2: #f0c674;
+        --markup\.heading\.3: #b5bd68;
+        --markup\.heading\.4: #8abeb7;
+        --markup\.heading\.5: #81a2be;
+        --markup\.heading\.6: #a3685a;
+        --markup\.raw: #b5bd68;
+        --punctuation\.delimiter: #a3685a;
+        --punctuation\.special: #969896;
+        --markup\.quote: #969896;
+        --markup\.list: #81a2be;
+        --markup\.link\.label: #f0c674;
+        --markup\.link\.url: #8abeb7;
+        --Cursor: #1d1f21;
+        --Cursor-bg: #c5c8c6;
+        --StatusLine: #c5c8c6;
+        --StatusLine-bg: #282a2e;
+      }
+      body {
+        margin: 0;
+        background: var(--text-bg);
+        color: var(--text);
+      }
+      [data-group="text"] {
+        color: var(--text);
+      }
+      [data-group="markup.heading.1"] {
+        color: var(--markup\.heading\.1);
+      }
+      [data-group="markup.heading.2"] {
+        color: var(--markup\.heading\.2);
+      }
+      [data-group="markup.heading.3"] {
+        color: var(--markup\.heading\.3);
+      }
+      [data-group="markup.heading.4"] {
+        color: var(--markup\.heading\.4);
+      }
+      [data-group="markup.heading.5"] {
+        color: var(--markup\.heading\.5);
+      }
+      [data-group="markup.heading.6"] {
+        color: var(--markup\.heading\.6);
+      }
+      [data-group="markup.strong"] {
+        font-weight: 700;
+      }
+      [data-group="markup.italic"] {
+        font-style: italic;
+      }
+      [data-group="markup.raw"] {
+        color: var(--markup\.raw);
+      }
+      [data-group="punctuation.delimiter"] {
+        color: var(--punctuation\.delimiter);
+      }
+      [data-group="punctuation.special"] {
+        color: var(--punctuation\.special);
+      }
+      [data-group="markup.quote"] {
+        color: var(--markup\.quote);
+      }
+      [data-group="markup.list"] {
+        color: var(--markup\.list);
+      }
+      [data-group="markup.link.label"] {
+        color: var(--markup\.link\.label);
+      }
+      [data-group="markup.link.url"] {
+        color: var(--markup\.link\.url);
+      }
+      [data-group="Cursor"] {
+        color: var(--Cursor);
+        background: var(--Cursor-bg);
+      }
+      [data-group="StatusLine"] {
+        color: var(--StatusLine);
+        background: var(--StatusLine-bg);
+      }
     </style>
     <script>
       (() => {

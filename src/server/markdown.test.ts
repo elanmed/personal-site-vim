@@ -1,21 +1,35 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { inlineSpans, parseDocument } from "#src/server/markdown.ts";
-import type { Line } from "#src/shared/types.ts";
-
-function text(value: string): Line {
-  return Array.from(value, (ch) => ({ ch, group: "text" }));
-}
 
 function linesOf(source: string): string[][] {
   return parseDocument(source).lines.map((line) => line.map((char) => char.ch));
 }
 
-describe("#parseDocument", () => {
-  it("gives every char the text group", () => {
-    assert.deepEqual(parseDocument("# Hi\n").lines, [[...text("# Hi")]]);
-  });
+// Each Line as runs of `group[characters]`, so an expectation names the group
+// of every char in one literal.
+function painted(source: string): string[] {
+  return parseDocument(source).lines.map((line) => {
+    const runs: string[] = [];
+    let group: string | undefined;
+    let text = "";
 
+    for (const char of line) {
+      if (char.group !== group) {
+        if (group !== undefined) runs.push(`${group}[${text}]`);
+        group = char.group;
+        text = "";
+      }
+      text += char.ch;
+    }
+
+    if (group !== undefined && text !== "") runs.push(`${group}[${text}]`);
+
+    return runs.join(" ");
+  });
+}
+
+describe("#parseDocument", () => {
   it("drops the trailing newline instead of adding an empty Line", () => {
     assert.deepEqual(linesOf("# Hi\n"), [["#", " ", "H", "i"]]);
   });
@@ -75,6 +89,142 @@ describe("#parseDocument", () => {
       () => parseDocument("one\n\n- \titem\n"),
       new RegExp("source contains a tab on line 3"),
     );
+  });
+
+  describe("when highlighting ATX headings", () => {
+    it("paints the marker punctuation.special and the content its level group", () => {
+      assert.deepEqual(
+        painted(
+          "# One\n## Two\n### Three\n#### Four\n##### Five\n###### Six\n",
+        ),
+        [
+          "punctuation.special[#] text[ ] markup.heading.1[One]",
+          "punctuation.special[##] text[ ] markup.heading.2[Two]",
+          "punctuation.special[###] text[ ] markup.heading.3[Three]",
+          "punctuation.special[####] text[ ] markup.heading.4[Four]",
+          "punctuation.special[#####] text[ ] markup.heading.5[Five]",
+          "punctuation.special[######] text[ ] markup.heading.6[Six]",
+        ],
+      );
+    });
+  });
+
+  describe("when highlighting setext headings", () => {
+    it("paints the content its level group and the underline punctuation.special", () => {
+      assert.deepEqual(painted("Title\n=====\n\nSub\n---\n"), [
+        "markup.heading.1[Title]",
+        "punctuation.special[=====]",
+        "",
+        "markup.heading.2[Sub]",
+        "punctuation.special[---]",
+      ]);
+    });
+  });
+
+  describe("when highlighting prose", () => {
+    it("paints paragraph text with the default text group", () => {
+      assert.deepEqual(painted("Just prose.\n"), ["text[Just prose.]"]);
+    });
+  });
+
+  describe("when highlighting emphasis", () => {
+    it("paints strong and italic content with their delimiters punctuation.delimiter", () => {
+      assert.deepEqual(painted("a **bold** and _it_ here\n"), [
+        "text[a ] punctuation.delimiter[**] markup.strong[bold] punctuation.delimiter[**] text[ and ] punctuation.delimiter[_] markup.italic[it] punctuation.delimiter[_] text[ here]",
+      ]);
+    });
+
+    it("paints the inner capture over the outer one", () => {
+      assert.deepEqual(painted("**bold *nest* bold** and ***both***\n"), [
+        "punctuation.delimiter[**] markup.strong[bold ] punctuation.delimiter[*] markup.italic[nest] punctuation.delimiter[*] markup.strong[ bold] punctuation.delimiter[**] text[ and ] punctuation.delimiter[***] markup.strong[both] punctuation.delimiter[***]",
+      ]);
+    });
+  });
+
+  describe("when highlighting inline code", () => {
+    it("paints the content markup.raw and the backticks punctuation.delimiter", () => {
+      assert.deepEqual(painted("see `code` here\n"), [
+        "text[see ] punctuation.delimiter[`] markup.raw[code] punctuation.delimiter[`] text[ here]",
+      ]);
+    });
+  });
+
+  describe("when highlighting a link", () => {
+    it("paints the brackets punctuation.delimiter, the label label and the destination url", () => {
+      assert.deepEqual(painted('[lab](dest "title")\n'), [
+        'punctuation.delimiter[[] markup.link.label[lab] punctuation.delimiter[](] markup.link.url[dest] text[ ] punctuation.delimiter["] text[title] punctuation.delimiter[")]',
+      ]);
+    });
+  });
+
+  describe("when highlighting lists", () => {
+    it("paints the markers markup.list and the continuation indent punctuation.special", () => {
+      assert.deepEqual(
+        painted("- one\n  cont\n- two\n\n1. first\n2) second\n"),
+        [
+          "markup.list[- ] text[one ] punctuation.special[  ] text[cont]",
+          "markup.list[- ] text[two]",
+          "",
+          "markup.list[1. ] text[first]",
+          "markup.list[2) ] text[second]",
+        ],
+      );
+    });
+  });
+
+  describe("when highlighting blockquotes", () => {
+    it("paints the > chars markup.quote and the indentation punctuation.special", () => {
+      assert.deepEqual(painted("> quote\n> more\n"), [
+        "markup.quote[>] punctuation.special[ ] text[quote ] markup.quote[>] punctuation.special[ ] text[more]",
+      ]);
+    });
+
+    it("paints nested quote markers one marker at a time", () => {
+      assert.deepEqual(painted("> > deep\n"), [
+        "markup.quote[>] punctuation.special[ ] markup.quote[>] punctuation.special[ ] text[deep]",
+      ]);
+    });
+  });
+
+  describe("when highlighting a fenced code block", () => {
+    it("paints the fences punctuation.delimiter and the info string and content markup.raw", () => {
+      assert.deepEqual(painted("```ts\nconst a = 1;\n```\n"), [
+        "punctuation.delimiter[```] markup.raw[ts]",
+        "markup.raw[const a = 1;]",
+        "punctuation.delimiter[```]",
+      ]);
+    });
+  });
+
+  describe("when the source has out-of-scope constructs", () => {
+    it("leaves tables, strikethrough and images in the text group", () => {
+      assert.deepEqual(
+        painted("| a | b |\n| - | - |\n\n~~gone~~ and ![alt](pic.png)\n"),
+        [
+          "text[| a | b |]",
+          "text[| - | - |]",
+          "",
+          "text[~~gone~~ and ![alt](pic.png)]",
+        ],
+      );
+    });
+
+    it("leaves raw HTML, autolinks, entities, reference links and thematic breaks in text", () => {
+      assert.deepEqual(
+        painted(
+          "<div>raw</div>\n\n<https://x.com> &amp; &#35;\n\n[ref][x]\n\n---\n",
+        ),
+        [
+          "text[<div>raw</div>]",
+          "",
+          "text[<https://x.com> &amp; &#35;]",
+          "",
+          "text[[ref][x]]",
+          "",
+          "text[---]",
+        ],
+      );
+    });
   });
 });
 

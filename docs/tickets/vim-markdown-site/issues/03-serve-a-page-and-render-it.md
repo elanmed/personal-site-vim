@@ -1,6 +1,7 @@
 # 03: Serve a page and render it as a cell grid
 
-Status: ready-for-agent Blocked by: 01
+Status: resolved
+Blocked by: 01
 
 ## What to build
 

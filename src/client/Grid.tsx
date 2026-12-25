@@ -141,6 +141,7 @@ interface CellProps {
 function Cell({ cell, geometry }: CellProps) {
   return (
     <span
+      data-group={cell.group}
       style={{
         width: geometry.cellW,
         height: geometry.cellH,

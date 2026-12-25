@@ -87,3 +87,29 @@ test("the status row sits below the scroll container and never scrolls (§11.2)"
   const afterBox = await status.boundingBox();
   expect(afterBox?.y).toBeCloseTo(statusBox.y, 0);
 });
+
+test("paints Cells from the dark palette variables keyed by group name (§4.4, §15.2)", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect(page.locator("[data-app-ready]")).toBeVisible();
+
+  const line = page.locator('[data-row][data-line="0"]');
+  const marker = line.locator('[data-group="punctuation.special"]').first();
+  const heading = line.locator('[data-group="markup.heading.1"]').first();
+  const strong = page.locator('[data-group="markup.strong"]').first();
+
+  expect(
+    await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
+  ).toBe("rgb(29, 31, 33)");
+  expect(await marker.evaluate((el) => getComputedStyle(el).color)).toBe(
+    "rgb(150, 152, 150)",
+  );
+  expect(await heading.evaluate((el) => getComputedStyle(el).color)).toBe(
+    "rgb(222, 147, 95)",
+  );
+  expect(await strong.evaluate((el) => getComputedStyle(el).fontWeight)).toBe(
+    "700",
+  );
+});

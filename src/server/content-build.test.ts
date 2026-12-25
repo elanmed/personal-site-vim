@@ -39,7 +39,7 @@ describe("#buildContent", () => {
     mock.restoreAll();
   });
 
-  it("writes the page artifact with text-group lines and the raw markdown copy", () => {
+  it("writes the page artifact with highlighted lines and the raw markdown copy", () => {
     buildContent();
 
     assert.deepEqual(writtenPage(join(PAGES_DIR, "index.json")), {
@@ -47,10 +47,10 @@ describe("#buildContent", () => {
       description: "A site",
       lines: [
         [
-          { ch: "#", group: "text" },
+          { ch: "#", group: "punctuation.special" },
           { ch: " ", group: "text" },
-          { ch: "H", group: "text" },
-          { ch: "i", group: "text" },
+          { ch: "H", group: "markup.heading.1" },
+          { ch: "i", group: "markup.heading.1" },
         ],
         [],
         [
