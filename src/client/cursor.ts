@@ -1,5 +1,5 @@
 import { assertAtRuntime } from "#src/shared/asserts.ts";
-import type { MdRow, Viewport } from "#src/client/geometry.ts";
+import type { ScreenRow, Viewport } from "#src/client/geometry.ts";
 import type { MdLine } from "#src/shared/types.ts";
 
 export interface MdCursor {
@@ -33,39 +33,40 @@ export type Motion =
 
 export interface MoveOptions {
   mdLines: MdLine[];
-  mdRows: MdRow[];
-  cursor: MdCursor;
+  screenRows: ScreenRow[];
+  mdCursor: MdCursor;
   motion: Motion;
   viewport: Viewport;
 }
 
 export interface SettleOptions {
-  cursor: MdCursor;
-  previous: Viewport;
-  next: Viewport;
+  mdCursor: MdCursor;
+  previousViewport: Viewport;
+  nextViewport: Viewport;
 }
 
 export function toScreenCursor(
-  mdRows: MdRow[],
-  options: { cursor: MdCursor; viewport: Viewport },
+  screenRows: ScreenRow[],
+  options: { mdCursor: MdCursor },
 ): ScreenCursor {
-  const { cursor, viewport } = options;
-  const mdRowIndex = mdRows.findLastIndex(
-    (mdRow) =>
-      mdRow.lineIndex === cursor.line && mdRow.startMdCol <= cursor.col,
+  const { mdCursor } = options;
+  const screenRowIndex = screenRows.findLastIndex(
+    (screenRow) =>
+      screenRow.lineIndex === mdCursor.line &&
+      screenRow.fromMdCol <= mdCursor.col,
   );
-  const mdRow = mdRows[mdRowIndex];
-  assertAtRuntime(mdRow !== undefined);
+  const screenRow = screenRows[screenRowIndex];
+  assertAtRuntime(screenRow !== undefined);
 
   return {
-    row: mdRowIndex - viewport.topRow,
-    cell: cursor.col - mdRow.startMdCol,
+    row: screenRowIndex,
+    cell: mdCursor.col - screenRow.fromMdCol,
   };
 }
 
 export function toMdCursor(
-  mdRows: MdRow[],
-  options: { screen: ScreenCursor; viewport: Viewport },
+  screenRows: ScreenRow[],
+  options: { screenCursor: ScreenCursor },
 ): MdCursor {
   throw new Error("not implemented");
 }
@@ -75,7 +76,7 @@ export function moveMdCursor(options: MoveOptions): MdCursor {
 }
 
 export function settleMdCursor(
-  mdRows: MdRow[],
+  screenRows: ScreenRow[],
   options: SettleOptions,
 ): MdCursor {
   throw new Error("not implemented");

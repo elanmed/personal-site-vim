@@ -8,7 +8,7 @@ import {
   type MdCursor,
   type Motion,
 } from "#src/client/cursor.ts";
-import { layoutMdRows, type Viewport } from "#src/client/geometry.ts";
+import { layoutScreenRows, type Viewport } from "#src/client/geometry.ts";
 import type { MdLine } from "#src/shared/types.ts";
 
 function lineOf(text: string): MdLine {
@@ -20,79 +20,59 @@ const PAGE_LINES: MdLine[] = [
   [],
   lineOf("one two"),
 ];
-const PAGE_ROWS = layoutMdRows(PAGE_LINES, 6);
+const PAGE_ROWS = layoutScreenRows(PAGE_LINES, 6);
 const INDENTED_LINES: MdLine[] = [lineOf("  deep"), lineOf("   "), []];
-const INDENTED_ROWS = layoutMdRows(INDENTED_LINES, 10);
+const INDENTED_ROWS = layoutScreenRows(INDENTED_LINES, 10);
 
 function viewport(rows: number, topRow = 0): Viewport {
   return { topRow, rows };
 }
 
-function move(motion: Motion, cursor: MdCursor, rows = 6): MdCursor {
+function move(motion: Motion, mdCursor: MdCursor, rows = 6): MdCursor {
   return moveMdCursor({
     mdLines: PAGE_LINES,
-    mdRows: PAGE_ROWS,
-    cursor,
+    screenRows: PAGE_ROWS,
+    mdCursor,
     motion,
     viewport: viewport(rows),
   });
 }
 
-function moveIndented(motion: Motion, cursor: MdCursor): MdCursor {
+function moveIndented(motion: Motion, mdCursor: MdCursor): MdCursor {
   return moveMdCursor({
     mdLines: INDENTED_LINES,
-    mdRows: INDENTED_ROWS,
-    cursor,
+    screenRows: INDENTED_ROWS,
+    mdCursor,
     motion,
     viewport: viewport(2),
   });
 }
 
 describe("#toScreenCursor", () => {
-  it("puts an MdCursor on the MdRow of its MdLine that holds its MdCell", () => {
+  it("puts an MdCursor on the ScreenRow of its MdLine that holds its MdCell", () => {
     assert.deepEqual(
       toScreenCursor(PAGE_ROWS, {
-        cursor: { line: 0, col: 7, desiredColumn: 7 },
-        viewport: viewport(6),
+        mdCursor: { line: 0, col: 7, desiredColumn: 7 },
       }),
       { row: 1, cell: 1 },
     );
   });
 
-  it("puts an MdCursor on an empty MdLine's blank MdRow at cell 0", () => {
+  it("puts an MdCursor on an empty MdLine's blank ScreenRow at cell 0", () => {
     assert.deepEqual(
       toScreenCursor(PAGE_ROWS, {
-        cursor: { line: 1, col: 0, desiredColumn: 0 },
-        viewport: viewport(6),
+        mdCursor: { line: 1, col: 0, desiredColumn: 0 },
       }),
       { row: 3, cell: 0 },
     );
   });
 
-  it("puts an MdCursor on the last MdCell of the MdLine's final MdRow", () => {
+  it("puts an MdCursor on the last MdCell of the MdLine's final ScreenRow", () => {
     assert.deepEqual(
       toScreenCursor(PAGE_ROWS, {
-        cursor: { line: 2, col: 6, desiredColumn: 2 },
-        viewport: viewport(6),
+        mdCursor: { line: 2, col: 6, desiredColumn: 2 },
       }),
       { row: 5, cell: 2 },
-    );
-  });
-
-  it("counts the row from the Viewport's topRow, going negative for an off-screen MdCursor", () => {
-    assert.deepEqual(
-      toScreenCursor(PAGE_ROWS, {
-        cursor: { line: 2, col: 4, desiredColumn: 0 },
-        viewport: viewport(4, 2),
-      }),
-      { row: 3, cell: 0 },
-    );
-    assert.deepEqual(
-      toScreenCursor(PAGE_ROWS, {
-        cursor: { line: 0, col: 0, desiredColumn: 0 },
-        viewport: viewport(4, 2),
-      }),
-      { row: -2, cell: 0 },
     );
   });
 });
@@ -101,8 +81,7 @@ describe("#toMdCursor", () => {
   it("reads back the logical position and the landed screen column", () => {
     assert.deepEqual(
       toMdCursor(PAGE_ROWS, {
-        screen: { row: 5, cell: 2 },
-        viewport: viewport(6),
+        screenCursor: { row: 5, cell: 2 },
       }),
       {
         line: 2,
@@ -112,11 +91,10 @@ describe("#toMdCursor", () => {
     );
   });
 
-  it("clamps a cell past the MdRow's last MdCell onto it, re-setting desiredColumn", () => {
+  it("clamps a cell past the ScreenRow's last MdCell onto it, re-setting desiredColumn", () => {
     assert.deepEqual(
       toMdCursor(PAGE_ROWS, {
-        screen: { row: 5, cell: 4 },
-        viewport: viewport(6),
+        screenCursor: { row: 5, cell: 4 },
       }),
       {
         line: 2,
@@ -126,11 +104,10 @@ describe("#toMdCursor", () => {
     );
   });
 
-  it("puts any cell of a blank MdRow at col 0", () => {
+  it("puts any cell of a blank ScreenRow at col 0", () => {
     assert.deepEqual(
       toMdCursor(PAGE_ROWS, {
-        screen: { row: 3, cell: 3 },
-        viewport: viewport(6),
+        screenCursor: { row: 3, cell: 3 },
       }),
       {
         line: 1,
@@ -142,7 +119,7 @@ describe("#toMdCursor", () => {
 });
 
 describe("#moveMdCursor", () => {
-  describe("when moving down by MdRow", () => {
+  describe("when moving down by ScreenRow", () => {
     it("lands at desiredColumn, keeping desiredColumn unclamped so the way back restores it", () => {
       const down = move("down", { line: 0, col: 0, desiredColumn: 5 });
 
@@ -159,7 +136,7 @@ describe("#moveMdCursor", () => {
       });
     });
 
-    it("lands at col 0 on an empty MdLine's blank MdRow", () => {
+    it("lands at col 0 on an empty MdLine's blank ScreenRow", () => {
       assert.deepEqual(move("down", { line: 0, col: 11, desiredColumn: 3 }), {
         line: 1,
         col: 0,
@@ -167,7 +144,7 @@ describe("#moveMdCursor", () => {
       });
     });
 
-    it("clamps at the Document's last MdRow", () => {
+    it("clamps at the Document's last ScreenRow", () => {
       assert.deepEqual(move("down", { line: 2, col: 4, desiredColumn: 0 }), {
         line: 2,
         col: 4,
@@ -176,8 +153,8 @@ describe("#moveMdCursor", () => {
     });
   });
 
-  describe("when moving up by MdRow", () => {
-    it("clamps at the Document's first MdRow", () => {
+  describe("when moving up by ScreenRow", () => {
+    it("clamps at the Document's first ScreenRow", () => {
       assert.deepEqual(move("up", { line: 0, col: 0, desiredColumn: 0 }), {
         line: 0,
         col: 0,
@@ -185,7 +162,7 @@ describe("#moveMdCursor", () => {
       });
     });
 
-    it("crosses an MdLine boundary onto the previous MdLine's last MdRow", () => {
+    it("crosses an MdLine boundary onto the previous MdLine's last ScreenRow", () => {
       assert.deepEqual(move("up", { line: 2, col: 0, desiredColumn: 0 }), {
         line: 1,
         col: 0,
@@ -195,7 +172,7 @@ describe("#moveMdCursor", () => {
   });
 
   describe("when moving left", () => {
-    it("crosses an MdRow break to the previous MdRow's last MdCell", () => {
+    it("crosses an ScreenRow break to the previous ScreenRow's last MdCell", () => {
       assert.deepEqual(move("left", { line: 0, col: 6, desiredColumn: 0 }), {
         line: 0,
         col: 5,
@@ -213,7 +190,7 @@ describe("#moveMdCursor", () => {
   });
 
   describe("when moving right", () => {
-    it("crosses an MdRow break to the next MdRow's first MdCell", () => {
+    it("crosses an ScreenRow break to the next ScreenRow's first MdCell", () => {
       assert.deepEqual(move("right", { line: 0, col: 5, desiredColumn: 5 }), {
         line: 0,
         col: 6,
@@ -275,7 +252,7 @@ describe("#moveMdCursor", () => {
       );
     });
 
-    it("takes $ to the logical MdLine's last MdCell, not the current MdRow's", () => {
+    it("takes $ to the logical MdLine's last MdCell, not the current ScreenRow's", () => {
       assert.deepEqual(
         move("line-end", { line: 0, col: 0, desiredColumn: 0 }),
         {
@@ -383,7 +360,7 @@ describe("#moveMdCursor", () => {
   });
 
   describe("when paging half a screen", () => {
-    it("moves Ctrl-D floor(rows / 2) MdRows down, honouring desiredColumn", () => {
+    it("moves Ctrl-D floor(rows / 2) ScreenRows down, honouring desiredColumn", () => {
       assert.deepEqual(
         move("half-page-down", { line: 0, col: 0, desiredColumn: 0 }),
         {
@@ -394,14 +371,14 @@ describe("#moveMdCursor", () => {
       );
     });
 
-    it("moves Ctrl-D at least one MdRow on a one-MdRow screen", () => {
+    it("moves Ctrl-D at least one ScreenRow on a one-ScreenRow screen", () => {
       assert.deepEqual(
         move("half-page-down", { line: 0, col: 0, desiredColumn: 0 }, 1),
         { line: 0, col: 6, desiredColumn: 0 },
       );
     });
 
-    it("clamps Ctrl-D at the Document's last MdRow", () => {
+    it("clamps Ctrl-D at the Document's last ScreenRow", () => {
       assert.deepEqual(
         move("half-page-down", { line: 2, col: 0, desiredColumn: 0 }),
         {
@@ -412,7 +389,7 @@ describe("#moveMdCursor", () => {
       );
     });
 
-    it("moves Ctrl-U floor(rows / 2) MdRows up", () => {
+    it("moves Ctrl-U floor(rows / 2) ScreenRows up", () => {
       assert.deepEqual(
         move("half-page-up", { line: 2, col: 0, desiredColumn: 0 }),
         {
@@ -423,7 +400,7 @@ describe("#moveMdCursor", () => {
       );
     });
 
-    it("clamps Ctrl-U at the Document's first MdRow", () => {
+    it("clamps Ctrl-U at the Document's first ScreenRow", () => {
       assert.deepEqual(
         move("half-page-up", { line: 0, col: 6, desiredColumn: 0 }),
         {
@@ -437,34 +414,34 @@ describe("#moveMdCursor", () => {
 });
 
 describe("#settleMdCursor", () => {
-  it("moves the MdCursor the MdRows the scroll moved, at its desired column", () => {
+  it("moves the MdCursor the ScreenRows the scroll moved, at its desired column", () => {
     assert.deepEqual(
       settleMdCursor(PAGE_ROWS, {
-        cursor: { line: 0, col: 0, desiredColumn: 0 },
-        previous: viewport(6, 0),
-        next: viewport(6, 1),
+        mdCursor: { line: 0, col: 0, desiredColumn: 0 },
+        previousViewport: viewport(6, 0),
+        nextViewport: viewport(6, 1),
       }),
       { line: 0, col: 6, desiredColumn: 0 },
     );
   });
 
-  it("clamps the desired column to the landed MdRow and re-sets desiredColumn to it", () => {
+  it("clamps the desired column to the landed ScreenRow and re-sets desiredColumn to it", () => {
     assert.deepEqual(
       settleMdCursor(PAGE_ROWS, {
-        cursor: { line: 0, col: 0, desiredColumn: 5 },
-        previous: viewport(6, 0),
-        next: viewport(6, 1),
+        mdCursor: { line: 0, col: 0, desiredColumn: 5 },
+        previousViewport: viewport(6, 0),
+        nextViewport: viewport(6, 1),
       }),
       { line: 0, col: 10, desiredColumn: 4 },
     );
   });
 
-  it("clamps the landed MdRow at the Document's first MdRow", () => {
+  it("clamps the landed ScreenRow at the Document's first ScreenRow", () => {
     assert.deepEqual(
       settleMdCursor(PAGE_ROWS, {
-        cursor: { line: 0, col: 3, desiredColumn: 3 },
-        previous: viewport(6, 2),
-        next: viewport(6, 1),
+        mdCursor: { line: 0, col: 3, desiredColumn: 3 },
+        previousViewport: viewport(6, 2),
+        nextViewport: viewport(6, 1),
       }),
       { line: 0, col: 3, desiredColumn: 3 },
     );

@@ -9,8 +9,8 @@ import {
 } from "@tanstack/redact";
 import {
   fitScreenGeometry,
-  layoutMdRows,
-  type MdRow,
+  layoutScreenRows,
+  type ScreenRow,
   type ScreenGeometry,
 } from "#src/client/geometry.ts";
 import { toggleTheme } from "#src/client/theme.ts";
@@ -31,13 +31,13 @@ export function Grid({ page }: GridProps) {
   const [geometry, setGeometry] = useState<ScreenGeometry | null>(null);
 
   const cols = geometry === null ? null : geometry.cols;
-  const mdRows = useMemo(
-    () => (cols === null ? [] : layoutMdRows(page.lines, cols)),
+  const screenRows = useMemo(
+    () => (cols === null ? [] : layoutScreenRows(page.lines, cols)),
     [page.lines, cols],
   );
 
   const virtualizer = useVirtualizer({
-    count: mdRows.length,
+    count: screenRows.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => geometry?.cellH ?? 0,
     overscan: OVERSCAN,
@@ -124,8 +124,8 @@ export function Grid({ page }: GridProps) {
           }}
         >
           {geometry === null ? null : (
-            <ScreenRows
-              mdRows={mdRows}
+            <RowViews
+              screenRows={screenRows}
               items={virtualizer.getVirtualItems()}
               geometry={geometry}
             />
@@ -140,24 +140,24 @@ export function Grid({ page }: GridProps) {
   );
 }
 
-interface ScreenRowsProps {
-  mdRows: MdRow[];
+interface RowViewsProps {
+  screenRows: ScreenRow[];
   items: VirtualItem[];
   geometry: ScreenGeometry;
 }
 
-function ScreenRows({ mdRows, items, geometry }: ScreenRowsProps) {
+function RowViews({ screenRows, items, geometry }: RowViewsProps) {
   return (
     <>
       {items.map((item) => {
-        const mdRow = mdRows[item.index];
-        if (mdRow === undefined) return null;
+        const screenRow = screenRows[item.index];
+        if (screenRow === undefined) return null;
 
         return (
-          <ScreenRow
+          <RowView
             key={item.key}
-            mdRowIndex={item.index}
-            mdRow={mdRow}
+            screenRowIndex={item.index}
+            screenRow={screenRow}
             geometry={geometry}
             offsetY={item.start}
           />
@@ -167,23 +167,23 @@ function ScreenRows({ mdRows, items, geometry }: ScreenRowsProps) {
   );
 }
 
-interface ScreenRowProps {
-  mdRowIndex: number;
-  mdRow: MdRow;
+interface RowViewProps {
+  screenRowIndex: number;
+  screenRow: ScreenRow;
   geometry: ScreenGeometry;
   offsetY: number;
 }
 
-const ScreenRow = memo(function ScreenRow({
-  mdRowIndex,
-  mdRow,
+const RowView = memo(function RowView({
+  screenRowIndex,
+  screenRow,
   geometry,
   offsetY,
-}: ScreenRowProps) {
+}: RowViewProps) {
   return (
     <div
-      data-row={mdRowIndex}
-      data-line={mdRow.lineIndex}
+      data-row={screenRowIndex}
+      data-line={screenRow.lineIndex}
       style={{
         position: "absolute",
         top: 0,
@@ -193,7 +193,7 @@ const ScreenRow = memo(function ScreenRow({
         transform: `translateY(${String(offsetY)}px)`,
       }}
     >
-      {mdRow.cells.map((cell, cellIndex) => (
+      {screenRow.cells.map((cell, cellIndex) => (
         <ScreenCellSpan key={cellIndex} cell={cell} geometry={geometry} />
       ))}
     </div>

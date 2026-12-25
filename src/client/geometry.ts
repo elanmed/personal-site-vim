@@ -24,23 +24,23 @@ export function fitScreenGeometry(
   };
 }
 
-export interface MdRow {
+export interface ScreenRow {
   lineIndex: number;
-  startMdCol: number;
+  fromMdCol: number;
   cells: ScreenCell[];
   usedCols: number;
 }
 
-export function layoutMdRows(lines: MdLine[], cols: number): MdRow[] {
+export function layoutScreenRows(lines: MdLine[], cols: number): ScreenRow[] {
   return lines.flatMap((line, lineIndex) => wrap(line, { cols, lineIndex }));
 }
 
 export function wrap(
   line: MdLine,
   options: { cols: number; lineIndex: number },
-): MdRow[] {
+): ScreenRow[] {
   const props = { lineIndex: options.lineIndex };
-  const rows: MdRow[] = [];
+  const rows: ScreenRow[] = [];
   let start = 0;
 
   while (start < line.length) {
@@ -48,7 +48,7 @@ export function wrap(
 
     if (rest.length <= options.cols) {
       rows.push(
-        padRow(rest, { ...props, startMdCol: start, cols: options.cols }),
+        padRow(rest, { ...props, fromMdCol: start, cols: options.cols }),
       );
       break;
     }
@@ -60,7 +60,7 @@ export function wrap(
     rows.push(
       padRow(line.slice(start, start + end), {
         ...props,
-        startMdCol: start,
+        fromMdCol: start,
         cols: options.cols,
       }),
     );
@@ -68,7 +68,7 @@ export function wrap(
   }
 
   if (rows.length === 0) {
-    rows.push(padRow([], { ...props, startMdCol: 0, cols: options.cols }));
+    rows.push(padRow([], { ...props, fromMdCol: 0, cols: options.cols }));
   }
 
   return rows;
@@ -76,8 +76,8 @@ export function wrap(
 
 function padRow(
   cells: ScreenCell[],
-  options: { lineIndex: number; startMdCol: number; cols: number },
-): MdRow {
+  options: { lineIndex: number; fromMdCol: number; cols: number },
+): ScreenRow {
   const padding: ScreenCell[] = Array.from(
     { length: options.cols - cells.length },
     () => ({ ch: " ", group: "text" }),
@@ -85,7 +85,7 @@ function padRow(
 
   return {
     lineIndex: options.lineIndex,
-    startMdCol: options.startMdCol,
+    fromMdCol: options.fromMdCol,
     cells: [...cells, ...padding],
     usedCols: cells.length,
   };
