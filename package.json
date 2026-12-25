@@ -9,7 +9,7 @@
   "packageManager": "npm@11.21.3",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/build.ts",
     "build:content": "node scripts/build.ts",
     "preview": "vite preview",
     "start": "node src/server.ts",
