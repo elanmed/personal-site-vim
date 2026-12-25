@@ -24,6 +24,11 @@ export type Next = () => Promise<void>;
 
 export type Middleware = (ctx: Context, next: Next) => Promise<void> | void;
 
+export interface Matcher {
+  pattern: URLPattern;
+  handle: (ctx: Context) => Promise<void>;
+}
+
 export function runMiddleware(middleware: Middleware[]) {
   return async (ctx: Context): Promise<void> => {
     let index = 0;

@@ -1,16 +1,18 @@
 import { createServer } from "node:http";
-import { serveStatic } from "#src/middleware.ts";
+import { buildPageRoutes } from "./page-routes";
+import { serveStatic, type Matcher } from "#src/middleware.ts";
 import { ASSETS_DIR } from "#src/paths.ts";
 import { isNullish } from "#src/utils.ts";
 
 const port = 3000;
 const serveAsset = serveStatic(ASSETS_DIR);
 
-const matchers = [
+const matchers: Matcher[] = [
   {
     pattern: new URLPattern({ pathname: "/assets/:file" }),
     handle: serveAsset,
   },
+  ...buildPageRoutes(),
 ];
 
 const server = createServer((request, response) => {
