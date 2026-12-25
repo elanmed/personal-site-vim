@@ -36,6 +36,7 @@ Node-tier tests use `describe`/`it` from `node:test`: a top-level `describe("#<f
 
 - Tests never touch the real filesystem: production code reads files through `fsDeps` (`src/server/deps.ts`); a test calls `setupTestContext()` (`src/server/test-helpers.ts`) to mock the deps onto the in-memory `testFs`, seeding it with `testFs._files.set(...)` and `testFs._dirs.add(...)`. Pure functions take no deps — import and call them directly
 - All changes must have test coverage
+- Don't test zod schemas — a schema is self-describing; test the behaviour that consumes it
 - Extract a helper into `src/server/test-helpers.ts` once more than one test file uses it; a helper only one test file uses belongs in that file
 - When moving a function between files, move its tests to the new file's test file too
 - Prefer `assert.deepEqual` over several individual field assertions — check the whole object in one call
