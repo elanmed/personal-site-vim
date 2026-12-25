@@ -69,20 +69,77 @@ export function toMdCursor(
   options: { screenCursor: ScreenCursor },
 ): MdCursor {
   const { screenCursor } = options;
-  const screenRow = screenRows[screenCursor.screenRow];
-  assertAtRuntime(screenRow !== undefined);
-  const usedCols_0i = Math.max(screenRow.usedCols - 1, 0);
-  const screenCol = Math.min(screenCursor.screenCol, usedCols_0i);
+  const cell = clampToScreenRow(screenRows, screenCursor);
 
   return {
-    mdRow: screenRow.fromMdRow,
-    mdCol: screenRow.fromMdCol + screenCol,
-    desiredColumn: screenCol,
+    mdRow: cell.mdRow,
+    mdCol: cell.mdCol,
+    desiredColumn: cell.screenCol,
   };
 }
 
 export function moveMdCursor(options: MoveOptions): MdCursor {
-  throw new Error("not implemented");
+  const { mdRows, screenRows, mdCursor, motion, viewport } = options;
+
+  switch (motion) {
+    case "down":
+      return moveVertically(screenRows, { mdCursor, rowDelta: 1 });
+    case "up":
+      return moveVertically(screenRows, { mdCursor, rowDelta: -1 });
+    case "half-page-down":
+      return moveVertically(screenRows, {
+        mdCursor,
+        rowDelta: halfPageRows(viewport),
+      });
+    case "half-page-up":
+      return moveVertically(screenRows, {
+        mdCursor,
+        rowDelta: -halfPageRows(viewport),
+      });
+    case "left":
+      return placeCursor(screenRows, {
+        mdRow: mdCursor.mdRow,
+        mdCol: Math.max(mdCursor.mdCol - 1, 0),
+      });
+    case "right":
+      return placeCursor(screenRows, {
+        mdRow: mdCursor.mdRow,
+        mdCol: Math.min(
+          mdCursor.mdCol + 1,
+          lastCol(mdRowAt(mdRows, mdCursor.mdRow)),
+        ),
+      });
+    case "line-start":
+      return placeCursor(screenRows, { mdRow: mdCursor.mdRow, mdCol: 0 });
+    case "line-first-non-blank":
+      return placeCursor(screenRows, {
+        mdRow: mdCursor.mdRow,
+        mdCol: firstNonBlank(mdRowAt(mdRows, mdCursor.mdRow)),
+      });
+    case "line-end":
+      return placeCursor(screenRows, {
+        mdRow: mdCursor.mdRow,
+        mdCol: lastCol(mdRowAt(mdRows, mdCursor.mdRow)),
+      });
+    case "word-forward":
+      return placeCursor(screenRows, wordForward(mdRows, mdCursor));
+    case "word-back":
+      return placeCursor(screenRows, wordBack(mdRows, mdCursor));
+    case "word-end":
+      return placeCursor(screenRows, wordEnd(mdRows, mdCursor));
+    case "document-start":
+      return placeCursor(screenRows, {
+        mdRow: 0,
+        mdCol: firstNonBlank(mdRowAt(mdRows, 0)),
+      });
+    case "document-end": {
+      const mdRow = mdRows.length - 1;
+      return placeCursor(screenRows, {
+        mdRow,
+        mdCol: firstNonBlank(mdRowAt(mdRows, mdRow)),
+      });
+    }
+  }
 }
 
 export function settleMdCursor(
@@ -90,4 +147,167 @@ export function settleMdCursor(
   options: SettleOptions,
 ): MdCursor {
   throw new Error("not implemented");
+}
+
+interface MdPosition {
+  mdRow: number;
+  mdCol: number;
+}
+
+function clampToScreenRow(
+  screenRows: ScreenRow[],
+  options: { screenRow: number; screenCol: number },
+): MdPosition & { screenCol: number } {
+  const screenRow = screenRows[options.screenRow];
+  assertAtRuntime(screenRow !== undefined);
+  const usedCols_0i = Math.max(screenRow.usedCols - 1, 0);
+  const screenCol = Math.min(options.screenCol, usedCols_0i);
+
+  return {
+    mdRow: screenRow.fromMdRow,
+    mdCol: screenRow.fromMdCol + screenCol,
+    screenCol,
+  };
+}
+
+function landOnScreenRow(
+  screenRows: ScreenRow[],
+  options: { screenRow: number; desiredColumn: number },
+): MdCursor {
+  const screenRow = Math.min(
+    Math.max(options.screenRow, 0),
+    screenRows.length - 1,
+  );
+  const cell = clampToScreenRow(screenRows, {
+    screenRow,
+    screenCol: options.desiredColumn,
+  });
+
+  return {
+    mdRow: cell.mdRow,
+    mdCol: cell.mdCol,
+    desiredColumn: options.desiredColumn,
+  };
+}
+
+function moveVertically(
+  screenRows: ScreenRow[],
+  options: { mdCursor: MdCursor; rowDelta: number },
+): MdCursor {
+  const { mdCursor, rowDelta } = options;
+  const screenCursor = toScreenCursor(screenRows, { mdCursor });
+
+  return landOnScreenRow(screenRows, {
+    screenRow: screenCursor.screenRow + rowDelta,
+    desiredColumn: mdCursor.desiredColumn,
+  });
+}
+
+function placeCursor(screenRows: ScreenRow[], position: MdPosition): MdCursor {
+  const screenCursor = toScreenCursor(screenRows, {
+    mdCursor: { ...position, desiredColumn: 0 },
+  });
+
+  return { ...position, desiredColumn: screenCursor.screenCol };
+}
+
+function halfPageRows(viewport: Viewport): number {
+  return Math.max(1, Math.floor(viewport.rows / 2));
+}
+
+function mdRowAt(mdRows: MdRow[], mdRow: number): MdRow {
+  const row = mdRows[mdRow];
+  assertAtRuntime(row !== undefined);
+  return row;
+}
+
+function lastCol(mdRow: MdRow): number {
+  return Math.max(mdRow.length - 1, 0);
+}
+
+function firstNonBlank(mdRow: MdRow): number {
+  const mdCol = mdRow.findIndex((cell) => cell.ch !== " ");
+  return mdCol === -1 ? lastCol(mdRow) : mdCol;
+}
+
+function cellIsBlank(mdRow: MdRow, mdCol: number): boolean {
+  const cell = mdRow[mdCol];
+  assertAtRuntime(cell !== undefined);
+  return cell.ch === " ";
+}
+
+function firstCell(mdRows: MdRow[]): MdPosition {
+  for (let mdRow = 0; mdRow < mdRows.length; mdRow++) {
+    if (mdRowAt(mdRows, mdRow).length > 0) return { mdRow, mdCol: 0 };
+  }
+  return { mdRow: 0, mdCol: 0 };
+}
+
+function lastCell(mdRows: MdRow[]): MdPosition {
+  for (let mdRow = mdRows.length - 1; mdRow >= 0; mdRow--) {
+    const row = mdRowAt(mdRows, mdRow);
+    if (row.length > 0) return { mdRow, mdCol: lastCol(row) };
+  }
+  return { mdRow: 0, mdCol: 0 };
+}
+
+function comesBefore(a: MdPosition, b: MdPosition): boolean {
+  return a.mdRow < b.mdRow || (a.mdRow === b.mdRow && a.mdCol < b.mdCol);
+}
+
+function clampToDocumentEnd(mdRows: MdRow[], from: MdPosition): MdPosition {
+  const last = lastCell(mdRows);
+  return comesBefore(from, last) ? last : from;
+}
+
+function clampToDocumentStart(mdRows: MdRow[], from: MdPosition): MdPosition {
+  const first = firstCell(mdRows);
+  return comesBefore(first, from) ? first : from;
+}
+
+function wordForward(mdRows: MdRow[], from: MdPosition): MdPosition {
+  let mdCol = from.mdCol;
+
+  for (let mdRow = from.mdRow; mdRow < mdRows.length; mdRow++) {
+    const row = mdRowAt(mdRows, mdRow);
+    if (mdRow === from.mdRow) {
+      while (mdCol < row.length && !cellIsBlank(row, mdCol)) mdCol++;
+    }
+    while (mdCol < row.length && cellIsBlank(row, mdCol)) mdCol++;
+    if (mdCol < row.length) return { mdRow, mdCol };
+    mdCol = 0;
+  }
+
+  return clampToDocumentEnd(mdRows, from);
+}
+
+function wordBack(mdRows: MdRow[], from: MdPosition): MdPosition {
+  let mdCol = from.mdCol - 1;
+
+  for (let mdRow = from.mdRow; mdRow >= 0; mdRow--) {
+    const row = mdRowAt(mdRows, mdRow);
+    while (mdCol >= 0 && cellIsBlank(row, mdCol)) mdCol--;
+    if (mdCol >= 0) {
+      while (mdCol > 0 && !cellIsBlank(row, mdCol - 1)) mdCol--;
+      return { mdRow, mdCol };
+    }
+    if (mdRow > 0) mdCol = mdRowAt(mdRows, mdRow - 1).length - 1;
+  }
+
+  return clampToDocumentStart(mdRows, from);
+}
+
+function wordEnd(mdRows: MdRow[], from: MdPosition): MdPosition {
+  for (let mdRow = from.mdRow; mdRow < mdRows.length; mdRow++) {
+    const row = mdRowAt(mdRows, mdRow);
+    let mdCol = mdRow === from.mdRow ? from.mdCol : 0;
+
+    while (mdCol < row.length && cellIsBlank(row, mdCol)) mdCol++;
+    if (mdCol < row.length) {
+      while (mdCol + 1 < row.length && !cellIsBlank(row, mdCol + 1)) mdCol++;
+      return { mdRow, mdCol };
+    }
+  }
+
+  return clampToDocumentEnd(mdRows, from);
 }
