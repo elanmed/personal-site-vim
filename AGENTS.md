@@ -22,6 +22,10 @@ The user generally wants to implement code themselves. Act as a product manager:
 
 Avoid regular expressions — use plain string operations (`endsWith`, `slice`, `split`, `join`) unless the regex is really simple.
 
+### Error handling
+
+Use `tryCatch` / `tryCatchAsync` from `src/shared/utils.ts` instead of `try`/`catch` blocks — they return an `Option<T>` to branch on.
+
 ### Function signatures
 
 A function takes at most two arguments. With more than two values to pass, the second argument is an object: `fn(mainThing, options)` when one argument is the main subject, otherwise a single object holding everything.
