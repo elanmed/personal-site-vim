@@ -33,7 +33,11 @@ describe("#renderShell", () => {
       title: "Personal site",
       description: "A site",
       markdownUrl: "/markdown/index.md",
-      page: { ...testPage, lines: [[{ ch: "<", group: "text" }]] },
+      page: {
+        title: "Personal site",
+        description: "A site",
+        lines: [[{ ch: "<", group: "text" }]],
+      },
     });
 
     const data =

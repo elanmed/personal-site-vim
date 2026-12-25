@@ -162,7 +162,11 @@ describe("#buildPageRoutes", () => {
   it("throws naming the file when an artifact fails the page schema", () => {
     testFs._files.set(
       join(PAGES_DIR, "index.json"),
-      JSON.stringify({ ...testPage, lines: [[{ ch: "ab", group: "nope" }]] }),
+      JSON.stringify({
+        title: "Personal site",
+        description: "A site",
+        lines: [[{ ch: "ab", group: "nope" }]],
+      }),
     );
 
     assert.throws(

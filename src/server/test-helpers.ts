@@ -177,16 +177,28 @@ export function makeResponse(res: StubResponse): ServerResponse {
 
 export function makeContext(
   res: StubResponse,
-  {
-    file,
-    method = "GET",
-    accept,
-  }: { file: string; method?: string | null; accept?: string },
+  options: {
+    file: string;
+    method?: string | null;
+    accept?: string;
+    filePath?: string;
+  },
 ): Context {
+  const req = makeRequest({
+    method: options.method === undefined ? "GET" : options.method,
+    accept: options.accept,
+  });
+  const response = makeResponse(res);
+
+  if (options.filePath === undefined) {
+    return { req, res: response, file: options.file };
+  }
+
   return {
-    req: makeRequest({ method, accept }),
-    res: makeResponse(res),
-    file,
+    req,
+    res: response,
+    file: options.file,
+    filePath: options.filePath,
   };
 }
 

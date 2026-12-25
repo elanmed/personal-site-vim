@@ -171,10 +171,10 @@ describe("#restrictedToDir", () => {
 describe("#sendFile", () => {
   it("writes the file with a content type from its extension", async () => {
     const res = new StubResponse();
-    const ctx = {
-      ...makeContext(res, { file: "app.js" }),
+    const ctx = makeContext(res, {
+      file: "app.js",
       filePath: "/assets/app.js",
-    };
+    });
 
     await sendFile()(ctx, () => Promise.resolve());
 
@@ -188,10 +188,10 @@ describe("#sendFile", () => {
 
   it("falls back to octet-stream for an unknown extension", async () => {
     const res = new StubResponse();
-    const ctx = {
-      ...makeContext(res, { file: "blob.bin" }),
+    const ctx = makeContext(res, {
+      file: "blob.bin",
       filePath: "/assets/blob.bin",
-    };
+    });
 
     await sendFile()(ctx, () => Promise.resolve());
 
@@ -201,10 +201,10 @@ describe("#sendFile", () => {
 
   it("writes the extra headers it was given (§8.4)", async () => {
     const res = new StubResponse();
-    const ctx = {
-      ...makeContext(res, { file: "app.js" }),
+    const ctx = makeContext(res, {
+      file: "app.js",
       filePath: "/assets/app.js",
-    };
+    });
 
     await sendFile({ headers: { "cache-control": "no-cache" } })(ctx, () =>
       Promise.resolve(),
@@ -218,10 +218,10 @@ describe("#sendFile", () => {
 
   it("calls next when the file is missing (§8.2)", async () => {
     const res = new StubResponse();
-    const ctx = {
-      ...makeContext(res, { file: "nope.js" }),
+    const ctx = makeContext(res, {
+      file: "nope.js",
       filePath: "/assets/nope.js",
-    };
+    });
 
     assert.equal(await runOne(sendFile(), ctx), true);
     assert.equal(res.status, undefined);
@@ -229,7 +229,7 @@ describe("#sendFile", () => {
 
   it("500s when the read fails for another reason", async () => {
     const res = new StubResponse();
-    const ctx = { ...makeContext(res, { file: "app.js" }), filePath: dir };
+    const ctx = makeContext(res, { file: "app.js", filePath: dir });
 
     await sendFile()(ctx, () => Promise.resolve());
 

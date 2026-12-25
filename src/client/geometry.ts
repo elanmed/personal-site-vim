@@ -41,7 +41,6 @@ export function wrap(
   line: MdRow,
   options: { cols: number; fromMdRow: number },
 ): ScreenRow[] {
-  const props = { fromMdRow: options.fromMdRow };
   const rows: ScreenRow[] = [];
   let start = 0;
 
@@ -50,7 +49,11 @@ export function wrap(
 
     if (rest.length <= options.cols) {
       rows.push(
-        padRow(rest, { ...props, fromMdCol: start, cols: options.cols }),
+        padRow(rest, {
+          fromMdRow: options.fromMdRow,
+          fromMdCol: start,
+          cols: options.cols,
+        }),
       );
       break;
     }
@@ -61,7 +64,7 @@ export function wrap(
 
     rows.push(
       padRow(line.slice(start, start + end), {
-        ...props,
+        fromMdRow: options.fromMdRow,
         fromMdCol: start,
         cols: options.cols,
       }),
@@ -70,7 +73,13 @@ export function wrap(
   }
 
   if (rows.length === 0) {
-    rows.push(padRow([], { ...props, fromMdCol: 0, cols: options.cols }));
+    rows.push(
+      padRow([], {
+        fromMdRow: options.fromMdRow,
+        fromMdCol: 0,
+        cols: options.cols,
+      }),
+    );
   }
 
   return rows;

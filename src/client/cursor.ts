@@ -205,10 +205,18 @@ function moveVertically(
 
 function placeCursor(screenRows: ScreenRow[], position: MdPosition): MdCursor {
   const screenCursor = toScreenCursor(screenRows, {
-    mdCursor: { ...position, desiredColumn: 0 },
+    mdCursor: {
+      mdRow: position.mdRow,
+      mdCol: position.mdCol,
+      desiredColumn: 0,
+    },
   });
 
-  return { ...position, desiredColumn: screenCursor.screenCol };
+  return {
+    mdRow: position.mdRow,
+    mdCol: position.mdCol,
+    desiredColumn: screenCursor.screenCol,
+  };
 }
 
 function halfPageRows(viewport: Viewport): number {

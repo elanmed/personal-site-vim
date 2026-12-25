@@ -3,5 +3,9 @@ export function noCacheHeaders(contentType: string): Record<string, string> {
 }
 
 export function negotiatedHeaders(contentType: string): Record<string, string> {
-  return { ...noCacheHeaders(contentType), vary: "Accept" };
+  return {
+    "content-type": contentType,
+    "cache-control": "no-cache",
+    vary: "Accept",
+  };
 }
