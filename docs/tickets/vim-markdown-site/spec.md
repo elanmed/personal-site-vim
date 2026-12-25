@@ -234,13 +234,15 @@ Vite + **TanStack Redact** via `@tanstack/redact/vite` with `preset: "nano"` and
 
 ### 7.4 Dev loop
 
-No Vite dev server in v1. Three watchers run alongside:
+No Vite dev server in v1. `npm run dev` (`scripts/dev.ts`) builds the content once, then runs three watchers alongside:
 
 ```
-vite build --watch
+vite build --watch --emptyOutDir false
 node --watch-path=content scripts/build.ts
-node --watch src/server/server.ts
+node --watch-path=dist --watch-path=src/server src/server/server.ts
 ```
+
+Vite's empty-outDir clean is off so a client rebuild does not wipe `dist/pages` and `dist/markdown`; the server watches `dist/`, so a content rebuild restarts it.
 
 Browser reload is manual.
 
