@@ -1,6 +1,6 @@
 # 01: Test harness for both tiers
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: none
 
 ## What to build

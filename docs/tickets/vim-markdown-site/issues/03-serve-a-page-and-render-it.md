@@ -1,7 +1,6 @@
 # 03: Serve a page and render it as a cell grid
 
-Status: ready-for-agent
-Blocked by: 01, 02
+Status: ready-for-agent Blocked by: 01
 
 ## What to build
 
@@ -15,3 +14,8 @@ The first visible page: the server answers `/` with the HTML shell carrying the 
 - [ ] client measures `cellW`/`cellH` from a probe span, derives `cols`/`rows` from the container box, wraps greedily with no prefix and tail-pads with `text` spaces, and renders an empty Line as one blank Row (§10.1–10.2, §11.1)
 - [ ] the status row sits below the scroll container and never scrolls (§11.2)
 - [ ] a Playwright spec asserts the grid of a wrapped paragraph and the scroll-container/status-row layout (§19.2)
+
+## Notes
+
+- **Placeholder Lines until 02 lands.** `scripts/build.ts` writes `dist/pages/index.json` in the §5.2 Page shape (`{ title, description, lines }`, Lines hardcoded or read from `content/index.md`) and `dist/markdown/index.md` (raw copy of the source), and `npm run build` runs Vite first then the content build (§7.1). 02 swaps the placeholder Lines for the real parse without moving the shape.
+- **Test-facing DOM contract** (what the Playwright spec queries): `data-grid-scroll` on the scroll container, `data-row` (0-based screen Row) and `data-line` (0-based **Line** index) on each Row wrapper, `data-status` on the status Row, `data-app-ready` on `#root`.
