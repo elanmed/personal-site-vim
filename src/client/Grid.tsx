@@ -8,13 +8,13 @@ import {
   useState,
 } from "@tanstack/redact";
 import {
-  fitGeometry,
-  layoutRows,
-  type Geometry,
-  type GridRow,
+  fitScreenGeometry,
+  layoutMdRows,
+  type MdRow,
+  type ScreenGeometry,
 } from "#src/client/geometry.ts";
 import { toggleTheme } from "#src/client/theme.ts";
-import type { Char, Page } from "#src/shared/types.ts";
+import type { Page, ScreenCell } from "#src/shared/types.ts";
 
 const PROBE_TEXT = "AAAAAAAAAA";
 const GRID_PADDING = 16;
@@ -28,16 +28,16 @@ export function Grid({ page }: GridProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const probeRef = useRef<HTMLSpanElement | null>(null);
-  const [geometry, setGeometry] = useState<Geometry | null>(null);
+  const [geometry, setGeometry] = useState<ScreenGeometry | null>(null);
 
   const cols = geometry === null ? null : geometry.cols;
-  const rows = useMemo(
-    () => (cols === null ? [] : layoutRows(page.lines, cols)),
+  const mdRows = useMemo(
+    () => (cols === null ? [] : layoutMdRows(page.lines, cols)),
     [page.lines, cols],
   );
 
   const virtualizer = useVirtualizer({
-    count: rows.length,
+    count: mdRows.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => geometry?.cellH ?? 0,
     overscan: OVERSCAN,
@@ -63,7 +63,7 @@ export function Grid({ page }: GridProps) {
     const probeRect = probe.getBoundingClientRect();
 
     setGeometry(
-      fitGeometry(
+      fitScreenGeometry(
         {
           cellW: probeRect.width / PROBE_TEXT.length,
           cellH: probeRect.height,
@@ -124,8 +124,8 @@ export function Grid({ page }: GridProps) {
           }}
         >
           {geometry === null ? null : (
-            <Rows
-              rows={rows}
+            <ScreenRows
+              mdRows={mdRows}
               items={virtualizer.getVirtualItems()}
               geometry={geometry}
             />
@@ -140,25 +140,24 @@ export function Grid({ page }: GridProps) {
   );
 }
 
-interface RowsProps {
-  rows: GridRow[];
+interface ScreenRowsProps {
+  mdRows: MdRow[];
   items: VirtualItem[];
-  geometry: Geometry;
+  geometry: ScreenGeometry;
 }
 
-function Rows({ rows, items, geometry }: RowsProps) {
+function ScreenRows({ mdRows, items, geometry }: ScreenRowsProps) {
   return (
     <>
       {items.map((item) => {
-        const row = rows[item.index];
-        if (row === undefined) return null;
+        const mdRow = mdRows[item.index];
+        if (mdRow === undefined) return null;
 
         return (
-          <Row
+          <ScreenRow
             key={item.key}
             rowIndex={item.index}
-            lineIndex={row.lineIndex}
-            row={row}
+            mdRow={mdRow}
             geometry={geometry}
             start={item.start}
           />
@@ -168,25 +167,23 @@ function Rows({ rows, items, geometry }: RowsProps) {
   );
 }
 
-interface RowProps {
+interface ScreenRowProps {
   rowIndex: number;
-  lineIndex: number;
-  row: GridRow;
-  geometry: Geometry;
+  mdRow: MdRow;
+  geometry: ScreenGeometry;
   start: number;
 }
 
-const Row = memo(function Row({
+const ScreenRow = memo(function ScreenRow({
   rowIndex,
-  lineIndex,
-  row,
+  mdRow,
   geometry,
   start,
-}: RowProps) {
+}: ScreenRowProps) {
   return (
     <div
       data-row={rowIndex}
-      data-line={lineIndex}
+      data-line={mdRow.lineIndex}
       style={{
         position: "absolute",
         top: 0,
@@ -196,19 +193,19 @@ const Row = memo(function Row({
         transform: `translateY(${String(start)}px)`,
       }}
     >
-      {row.cells.map((cell, cellIndex) => (
-        <Cell key={cellIndex} cell={cell} geometry={geometry} />
+      {mdRow.cells.map((cell, cellIndex) => (
+        <ScreenCellSpan key={cellIndex} cell={cell} geometry={geometry} />
       ))}
     </div>
   );
 });
 
-interface CellProps {
-  cell: Char;
-  geometry: Geometry;
+interface ScreenCellSpanProps {
+  cell: ScreenCell;
+  geometry: ScreenGeometry;
 }
 
-function Cell({ cell, geometry }: CellProps) {
+function ScreenCellSpan({ cell, geometry }: ScreenCellSpanProps) {
   return (
     <span
       data-group={cell.group}

@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
   ).toBeVisible();
 });
 
-test("paints each Line as Rows of Cells, every Row exactly cols Cells (§10.1–10.2, §11.1)", async ({
+test("paints each MdLine as MdRows of ScreenCells, every MdRow exactly cols ScreenCells (§10.1–10.2, §11.1)", async ({
   page,
 }) => {
   const rows = page.locator("[data-grid-scroll] [data-row]");
@@ -31,7 +31,7 @@ test("paints each Line as Rows of Cells, every Row exactly cols Cells (§10.1–
   expect(await heading.textContent()).toBe("# Personal site".padEnd(cols, " "));
 });
 
-test("an empty Line is one blank Row (§10.2)", async ({ page }) => {
+test("an empty MdLine is one blank MdRow (§10.2)", async ({ page }) => {
   const blank = page.locator('[data-row][data-line="1"]');
 
   await expect(blank).toHaveCount(1);

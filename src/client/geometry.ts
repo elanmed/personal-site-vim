@@ -1,16 +1,21 @@
-import type { Char, Line } from "#src/shared/types.ts";
+import type { MdLine, ScreenCell } from "#src/shared/types.ts";
 
-export interface Geometry {
+export interface ScreenGeometry {
   cellW: number;
   cellH: number;
   cols: number;
   rows: number;
 }
 
-export function fitGeometry(
+export interface Viewport {
+  topRow: number;
+  rows: number;
+}
+
+export function fitScreenGeometry(
   cell: { cellW: number; cellH: number },
   box: { width: number; height: number },
-): Geometry {
+): ScreenGeometry {
   return {
     cellW: cell.cellW,
     cellH: cell.cellH,
@@ -19,59 +24,69 @@ export function fitGeometry(
   };
 }
 
-export interface WrappedRow {
+export interface MdRow {
+  lineIndex: number;
   startCol: number;
-  cells: Char[];
+  cells: ScreenCell[];
   length: number;
 }
 
-export interface GridRow extends WrappedRow {
-  lineIndex: number;
+export function layoutMdRows(lines: MdLine[], cols: number): MdRow[] {
+  return lines.flatMap((line, lineIndex) => wrap(line, { cols, lineIndex }));
 }
 
-export function layoutRows(lines: Line[], cols: number): GridRow[] {
-  return lines.flatMap((line, lineIndex) =>
-    wrap(line, cols).map((row) => ({ ...row, lineIndex })),
-  );
-}
-
-export function wrap(line: Line, cols: number): WrappedRow[] {
-  const rows: WrappedRow[] = [];
+export function wrap(
+  line: MdLine,
+  options: { cols: number; lineIndex: number },
+): MdRow[] {
+  const props = { lineIndex: options.lineIndex };
+  const rows: MdRow[] = [];
   let start = 0;
 
   while (start < line.length) {
     const rest = line.slice(start);
 
-    if (rest.length <= cols) {
-      rows.push(padRow(rest, { startCol: start, cols }));
+    if (rest.length <= options.cols) {
+      rows.push(
+        padRow(rest, { ...props, startCol: start, cols: options.cols }),
+      );
       break;
     }
 
-    const chunk = rest.slice(0, cols);
-    const spaceAt = chunk.findLastIndex((char) => char.ch === " ");
-    const end = spaceAt === -1 ? cols : spaceAt + 1;
+    const chunk = rest.slice(0, options.cols);
+    const spaceAt = chunk.findLastIndex((cell) => cell.ch === " ");
+    const end = spaceAt === -1 ? options.cols : spaceAt + 1;
 
     rows.push(
-      padRow(line.slice(start, start + end), { startCol: start, cols }),
+      padRow(line.slice(start, start + end), {
+        ...props,
+        startCol: start,
+        cols: options.cols,
+      }),
     );
     start += end;
   }
 
   if (rows.length === 0) {
-    rows.push(padRow([], { startCol: 0, cols }));
+    rows.push(padRow([], { ...props, startCol: 0, cols: options.cols }));
   }
 
   return rows;
 }
 
 function padRow(
-  cells: Char[],
-  { startCol, cols }: { startCol: number; cols: number },
-): WrappedRow {
-  const padding: Char[] = Array.from({ length: cols - cells.length }, () => ({
-    ch: " ",
-    group: "text",
-  }));
+  cells: ScreenCell[],
+  options: { lineIndex: number; startCol: number; cols: number },
+): MdRow {
+  const padding: ScreenCell[] = Array.from(
+    { length: options.cols - cells.length },
+    () => ({ ch: " ", group: "text" }),
+  );
 
-  return { startCol, cells: [...cells, ...padding], length: cells.length };
+  return {
+    lineIndex: options.lineIndex,
+    startCol: options.startCol,
+    cells: [...cells, ...padding],
+    length: cells.length,
+  };
 }

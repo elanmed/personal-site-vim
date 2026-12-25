@@ -25,7 +25,7 @@ const nonEmptyString = z.string().min(1);
 
 export const groupNameSchema = z.enum(groupNames);
 
-export const charSchema = z.object({
+export const mdCellSchema = z.object({
   ch: z.string().length(1),
   group: groupNameSchema,
   link: z.string().optional(),
@@ -34,7 +34,7 @@ export const charSchema = z.object({
 export const pageSchema = z.object({
   title: nonEmptyString,
   description: nonEmptyString,
-  lines: z.array(z.array(charSchema)),
+  lines: z.array(z.array(mdCellSchema)),
 });
 
 export const frontmatterSchema = z.object({

@@ -1,18 +1,20 @@
 import type { z } from "zod";
 import type {
-  charSchema,
   groupNameSchema,
+  mdCellSchema,
   pageSchema,
 } from "#src/shared/schema.ts";
 
 export type GroupName = z.infer<typeof groupNameSchema>;
 
-export type Char = Readonly<z.infer<typeof charSchema>>;
+export type MdCell = Readonly<z.infer<typeof mdCellSchema>>;
 
-export type Line = Char[];
+export type ScreenCell = MdCell;
+
+export type MdLine = MdCell[];
 
 export interface Document {
-  lines: Line[];
+  lines: MdLine[];
 }
 
 export type Page = z.infer<typeof pageSchema>;

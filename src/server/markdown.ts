@@ -114,8 +114,8 @@ function rangesWithout(node: Parser.SyntaxNode): Parser.Range[] {
   return ranges;
 }
 
-// One Line per source row. A paragraph that spans several rows folds into one
-// Line, its rows joined by a space; code blocks keep their authored newlines.
+// One MdLine per source row. A paragraph that spans several rows folds into one
+// MdLine, its rows joined by a space; code blocks keep their authored newlines.
 function buildLines(text: string, tree: Parser.Tree): PositionedChar[][] {
   const rows = splitRows(text);
   const owners = paragraphOwners(tree);
