@@ -1,1 +1,1 @@
-{ "proseWrap": "never" }
+{ "proseWrap": "never", "useTabs": false }

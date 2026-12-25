@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { dirname, join } from "node:path";
 import { mock } from "node:test";
-import { join } from "node:path";
 import { fsDeps } from "#src/deps.ts";
 import type { Context } from "#src/middleware.ts";
 
@@ -16,12 +16,14 @@ interface FakeFsDeps {
   _files: Map<string, string>;
   _dirs: Set<string>;
   _restore: () => void;
+  mkdirSync: (path: string, options?: { recursive?: boolean }) => void;
   readFile: (path: string, options?: ReadOptions) => Promise<Buffer | string>;
   readFileSync: (path: string, options?: ReadOptions) => Buffer | string;
   readdirSync: (
     path: string,
     options?: { recursive?: boolean; withFileTypes?: boolean },
   ) => FakeDirent[];
+  writeFileSync: (path: string, data: string | Buffer) => void;
 }
 
 const EXCLUDED_KEYS = ["_files", "_dirs", "_restore"];
@@ -59,6 +61,19 @@ function makeFakeFsDeps(): FakeFsDeps {
   return {
     _files,
     _dirs,
+    mkdirSync: (path, options) => {
+      if (options?.recursive !== true) {
+        _dirs.add(path);
+        return;
+      }
+
+      let current = path;
+
+      while (current !== "/" && current !== "") {
+        _dirs.add(current);
+        current = dirname(current);
+      }
+    },
     readFile: (path, options) =>
       new Promise((resolve, reject) => {
         try {
@@ -85,6 +100,15 @@ function makeFakeFsDeps(): FakeFsDeps {
         .filter(
           (entry) => options?.recursive === true || entry.parentPath === path,
         );
+    },
+    writeFileSync: (path, data) => {
+      const parent = dirname(path);
+
+      if (!_dirs.has(parent)) {
+        throw makeErrnoError("ENOENT", `ENOENT: no such directory: ${parent}`);
+      }
+
+      _files.set(path, data.toString());
     },
     _restore: () => {
       _files.clear();

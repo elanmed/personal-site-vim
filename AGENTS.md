@@ -42,3 +42,15 @@ Node-tier tests use `describe`/`it` from `node:test`: a top-level `describe("#<f
 - Only use `===` and `!==`; never `==`, `!=`, or truthy/falsy coercions. Use `!` only on boolean expressions
 - For sequential mocks prefer array-based helpers over manual call-count tracking; avoid call-count assertions unless the count itself is the behaviour under test
 - Mock built-ins with `mock.method` from `node:test`; restore with `mock.restoreAll()` in `afterEach`
+
+### Assertions
+
+`src/asserts.ts` has two asserts, both narrowing types:
+
+- `assertAtBuildtime(value)` — something we know is true but the type checker can't see (indexing into an array whose length we checked). Makes the type checker happy.
+- `assertAtRuntime(value)` — a function's requirement that can't be expressed as a type (the argument must be in the state the caller promises). Guards against misuse of the function.
+
+### Platform and client runtime
+
+- macOS and Linux only — no Windows, so no CRLF handling anywhere.
+- The client runs on TanStack Redact, not React: import from `@tanstack/redact` (`dom-client`, `server`), never `react` or `react-dom`. `@types/react` stays in devDeps for JSX typechecking only.

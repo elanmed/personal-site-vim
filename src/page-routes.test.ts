@@ -116,6 +116,20 @@ describe("#buildPageRoutes", () => {
     );
   });
 
+  it("throws naming the file when an artifact fails the page schema", () => {
+    testFs._files.set(
+      join(PAGES_DIR, "index.json"),
+      JSON.stringify({ ...page, lines: [[{ ch: "ab", group: "nope" }]] }),
+    );
+
+    assert.throws(
+      () => buildPageRoutes(),
+      new RegExp(
+        "dist/pages/index\\.json: invalid page: lines\\.0\\.0\\.ch: Too big: expected string to have exactly 1 characters, lines\\.0\\.0\\.group: Invalid option: expected one of",
+      ),
+    );
+  });
+
   it("throws naming both files when two artifacts map to one route", () => {
     testFs._files.set(join(PAGES_DIR, "blog/index.json"), JSON.stringify(page));
     testFs._files.set(join(PAGES_DIR, "blog.json"), JSON.stringify(page));

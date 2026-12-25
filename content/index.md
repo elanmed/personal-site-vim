@@ -1,3 +1,8 @@
+---
+title: Personal site
+description: A markdown-backed personal site that renders each document as a grid of character cells, navigated with vim normal-mode keys.
+---
+
 # Personal site
 
 A markdown-backed personal site that renders each document as a grid of character cells, navigated with vim normal-mode keys.

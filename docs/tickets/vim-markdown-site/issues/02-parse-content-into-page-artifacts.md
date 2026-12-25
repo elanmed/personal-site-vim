@@ -1,7 +1,6 @@
 # 02: Parse content into page artifacts
 
-Status: ready-for-agent
-Blocked by: none
+Status: resolved Blocked by: none
 
 ## What to build
 

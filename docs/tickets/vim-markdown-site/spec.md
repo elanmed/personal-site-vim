@@ -13,7 +13,7 @@ Every decision that shaped this spec is recorded in [map.md](map.md) and its `de
 Three artefacts joined by the file system, no database, no server framework, no SSR:
 
 1. **Content build** (`scripts/build.ts`, Node 24 native TypeScript) walks `content/`, parses each `.md` with tree-sitter into a **Document**, and writes it into `dist/`.
-2. **Client build** (Vite) bundles a React app on the **TanStack Redact** runtime into `dist/index.html` + `dist/assets/`.
+2. **Client build** (Vite) bundles the client, authored against Redact's React-compatible API, into `dist/index.html` + `dist/assets/`.
 3. **Server** (`src/server.ts`, `node:http`) serves `dist/` and decides per request whether a route answers with the HTML shell or raw markdown.
 
 The client receives its page data embedded in the HTML shell (`#page-data`), parses it synchronously at boot, and keeps everything else in memory. There is no runtime markdown parsing, no client-side fetch of page JSON, and no client route table.
@@ -54,7 +54,7 @@ Pure modules that run in both the browser and Node (`Char`/`Line`/`Document` typ
 
 ### 3.1 Frontmatter
 
-Every `content/**/*.md` starts with `---` on line 1, a YAML block, and a closing `---` line. The block is parsed with the `yaml` package and stripped through the closing line **before** the markdown parse.
+Every `content/**/*.md` starts with `---` on line 1, a YAML block, and a closing `---` line. The block is parsed with the `yaml` package, validated against the zod schema in `src/schema.ts` (the same schemas type `Char`, `Line` and `Page` and validate page artifacts on load), and stripped through the closing line **before** the markdown parse; a single blank line directly after the closing fence (Prettier's separator) is dropped too.
 
 - Required keys: `description` and `title`, both non-empty strings.
 - Unknown keys are ignored.
@@ -70,12 +70,11 @@ Out: tables, footnotes, strikethrough, images, raw HTML, thematic breaks, refere
 
 Source prose is **one line per paragraph** (`.prettierrc` sets `proseWrap: "never"`), so authored lines match logical **Lines**. A paragraph that is nevertheless hard-wrapped folds into a single **Line** (§5.1).
 
-### 3.4 Normalisation (before the parse)
+### 3.4 Source rules (before the parse)
 
 Applied to the source text after the frontmatter is stripped, before tree-sitter runs, so tree-sitter offsets, highlight spans and **Cells** all agree:
 
-- `\r\n` → `\n`.
-- Every tab expanded to spaces at 4-column tab stops (CommonMark's tab rule).
+- No tabs: prettier writes spaces (`.prettierrc` sets `useTabs: false`), and the content build fails naming the file and line if a tab survives — prettier leaves tabs alone inside fenced code blocks and inline code — so tree-sitter only ever sees spaces.
 - A blank source line becomes an empty **Line** (`[]`).
 - A whitespace-only line keeps its spaces as `text` chars; trailing spaces are kept as `text` chars.
 
@@ -88,8 +87,8 @@ The version of the file served for SEO (§8.3) is the untouched original, not th
 ### 4.1 Packages and binding
 
 - Grammar: `@tree-sitter-grammars/tree-sitter-markdown@0.3.2` — one package shipping both the block grammar (`language`) and the inline grammar (`inline.language`).
-- Binding: native `tree-sitter@0.25.1` (CJS, N-API prebuilds; no compilation on Node 24). **Not** `web-tree-sitter` — the grammar publishes no WASM prebuild.
-- Install note: the grammar declares a stale peer range (`tree-sitter ^0.21.1`), so installs use `--legacy-peer-deps`. Prebuilds exist for darwin-arm64/x64, linux-x64 and win32-x64; no linux-arm64.
+- Binding: native `tree-sitter@0.21.1` (CJS, N-API prebuilds; no compilation on Node 24). **Not** `web-tree-sitter` — the grammar publishes no WASM prebuild.
+- Install note: `.npmrc` sets `legacy-peer-deps=true` so npm does not auto-install `react`/`react-dom` as peers of `@tanstack/react-virtual` — the client runs on Redact. Targets macOS and Linux only: prebuilds exist for darwin-arm64/x64 and linux-x64; there is no linux-arm64 prebuild, and Windows is not a target.
 
 ### 4.2 Two-pass parse
 
@@ -232,7 +231,7 @@ No manifest; the server walks `dist/`.
 
 ### 7.3 Client bundle
 
-React + Vite on the **TanStack Redact** runtime via `@tanstack/redact/vite` with `preset: "nano"` and `features: { memo: true }` (`memo` serves the memoised Rows of §11.4). Client-only — no SSR: the shell is Vite's `index.html`.
+Vite + **TanStack Redact** via `@tanstack/redact/vite` with `preset: "nano"` and `features: { memo: true }` (`memo` serves the memoised Rows of §11.4). No `react` or `react-dom` package is installed: components import from `@tanstack/redact`, the client root from `@tanstack/redact/dom-client`, the HTML shell from `@tanstack/redact/server`. Client-only — no SSR: the shell is Vite's `index.html`.
 
 ### 7.4 Dev loop
 
@@ -583,7 +582,7 @@ One gesture: a **single left click**.
 
 `eslint.config.mjs` — lasso's config with the type-aware block widened to `**/*.{ts,tsx}`, `eslint-plugin-react-hooks` recommended for `**/*.tsx`, and the existing rules kept: `strictTypeChecked` + `stylisticTypeChecked`, `strict-boolean-expressions`, `import-x/no-cycle`, `import-x/order`, `padding-line-between-statements`, and the `**/*.test.ts` override.
 
-Prettier: `.prettierrc` is `{ "proseWrap": "never" }`.
+Prettier: `.prettierrc` is `{ "proseWrap": "never", "useTabs": false }`.
 
 ### 18.2 Runtime constraints (Node 24 native type stripping)
 
@@ -591,7 +590,7 @@ The shared pure modules must load in Node without a build step: relative imports
 
 ### 18.3 Packages and scripts
 
-`"type": "module"`, `engines.node >= 24`, runtime deps React + Vite + `@tanstack/redact` + `@tanstack/react-virtual` + `yaml` + `tree-sitter` + `@tree-sitter-grammars/tree-sitter-markdown`; dev deps TypeScript `^6`, eslint `^10`, typescript-eslint `^8`, prettier `^3`, `@playwright/test`, `eslint-plugin-react-hooks`. Package manager: npm (`packageManager: npm@11.21.3`, the repo's existing choice).
+`"type": "module"`, `engines.node >= 24`, runtime deps `@tanstack/redact` + `@tanstack/react-virtual` + `yaml` + `zod` + `tree-sitter` + `@tree-sitter-grammars/tree-sitter-markdown`; dev deps Vite, TypeScript `^6`, eslint `^10`, typescript-eslint `^8`, prettier `^3`, `@types/react` (JSX typechecking only), `@playwright/test`, `eslint-plugin-react-hooks`. No `react` or `react-dom`. Package manager: npm (`packageManager: npm@11.21.3`, the repo's existing choice).
 
 Scripts: `build` (`vite build && node scripts/build.ts`), `build:content`, `start` (`node src/server.ts`), `lint`, `types` (`tsc`), `test` (`node --test`), `test:e2e` (`playwright test`), `prettier-check`, `prettier-format`, `ci` and `pre-push` (test → lint → types → prettier-check).
 

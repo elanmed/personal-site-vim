@@ -1,0 +1,53 @@
+import { z } from "zod";
+
+const groupNames = [
+  "text",
+  "markup.heading.1",
+  "markup.heading.2",
+  "markup.heading.3",
+  "markup.heading.4",
+  "markup.heading.5",
+  "markup.heading.6",
+  "markup.strong",
+  "markup.italic",
+  "markup.raw",
+  "markup.link.label",
+  "markup.link.url",
+  "markup.quote",
+  "markup.list",
+  "punctuation.special",
+  "punctuation.delimiter",
+  "Cursor",
+  "StatusLine",
+] as const;
+
+const nonEmptyString = z.string().min(1);
+
+export const groupNameSchema = z.enum(groupNames);
+
+export const charSchema = z.object({
+  ch: z.string().length(1),
+  group: groupNameSchema,
+  link: z.string().optional(),
+});
+
+export const pageSchema = z.object({
+  title: nonEmptyString,
+  description: nonEmptyString,
+  lines: z.array(z.array(charSchema)),
+});
+
+export const frontmatterSchema = z.object({
+  title: nonEmptyString,
+  description: nonEmptyString,
+});
+
+export function describeIssues(error: z.ZodError): string {
+  return error.issues
+    .map((issue) =>
+      issue.path.length === 0
+        ? issue.message
+        : `${issue.path.join(".")}: ${issue.message}`,
+    )
+    .join(", ");
+}

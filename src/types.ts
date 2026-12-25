@@ -1,23 +1,9 @@
-export type GroupName =
-  | "text"
-  | `markup.heading.${1 | 2 | 3 | 4 | 5 | 6}`
-  | "markup.strong"
-  | "markup.italic"
-  | "markup.raw"
-  | "markup.link.label"
-  | "markup.link.url"
-  | "markup.quote"
-  | "markup.list"
-  | "punctuation.special"
-  | "punctuation.delimiter"
-  | "Cursor"
-  | "StatusLine";
+import type { z } from "zod";
+import type { charSchema, groupNameSchema, pageSchema } from "#src/schema.ts";
 
-export interface Char {
-  ch: string;
-  group: GroupName;
-  link?: string;
-}
+export type GroupName = z.infer<typeof groupNameSchema>;
+
+export type Char = z.infer<typeof charSchema>;
 
 export type Line = Char[];
 
@@ -25,8 +11,4 @@ export interface Document {
   lines: Line[];
 }
 
-export interface Page {
-  title: string;
-  description: string;
-  lines: Line[];
-}
+export type Page = z.infer<typeof pageSchema>;
