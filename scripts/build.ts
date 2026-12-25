@@ -2,9 +2,10 @@ import { copyFileSync, mkdirSync, writeFileSync, readdirSync } from "node:fs";
 import { dirname, extname, join, relative } from "node:path";
 import { CONTENT_DIR, MARKDOWN_DIR, PAGES_DIR } from "#src/paths.ts";
 import type { Char, Document, GroupName, Page } from "#src/types.ts";
+import { toJsonPath } from "#src/utils.ts";
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-function parseMarkdownToPage(_abspath: string) {
+function parseMarkdownToPage(_absPath: string) {
   function paint(text: string, group: GroupName): Char[] {
     return Array.from(text, (ch) => ({ ch, group }));
   }
@@ -102,16 +103,16 @@ for (const entry of readdirSync(CONTENT_DIR, {
     );
   }
 
-  const abspath = join(entry.parentPath, entry.name);
-  const relpath = relative(CONTENT_DIR, abspath);
+  const absPath = join(entry.parentPath, entry.name);
+  const relPath = relative(CONTENT_DIR, absPath);
 
-  const page = parseMarkdownToPage(abspath);
+  const page = parseMarkdownToPage(absPath);
 
-  const markdownPath = join(MARKDOWN_DIR, relpath);
+  const markdownPath = join(MARKDOWN_DIR, relPath);
   mkdirSync(dirname(markdownPath), { recursive: true });
-  copyFileSync(abspath, markdownPath);
+  copyFileSync(absPath, markdownPath);
 
-  const pagePath = join(PAGES_DIR, relpath.replace(/\.md$/, ".json"));
+  const pagePath = join(PAGES_DIR, toJsonPath(relPath));
   mkdirSync(dirname(pagePath), { recursive: true });
   writeFileSync(pagePath, `${JSON.stringify(page, null, 2)}\n`);
 }
