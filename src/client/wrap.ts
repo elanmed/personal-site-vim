@@ -41,9 +41,11 @@ export function wrap(line: Line, cols: number): WrappedRow[] {
           length: currRowCells.length,
         };
         currRowCells = [];
+        lastSpaceIdx = -1;
       } else {
         const charsIncludingSpace = currRowCells.slice(0, lastSpaceIdx + 1);
         const charsAfterSpace = currRowCells.slice(lastSpaceIdx + 1);
+        lastSpaceIdx = -1;
 
         wrappedRow = {
           startCol: charIdx - currRowCells.length,
@@ -63,7 +65,7 @@ export function wrap(line: Line, cols: number): WrappedRow[] {
     assertAtBuildtime(char !== undefined);
     currRowCells.push(char);
     if (char.ch === " ") {
-      lastSpaceIdx = charIdx;
+      lastSpaceIdx = currRowCells.length - 1;
     }
   }
 
