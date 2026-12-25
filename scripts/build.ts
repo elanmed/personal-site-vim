@@ -1,6 +1,6 @@
 import { copyFileSync, mkdirSync, writeFileSync, readdirSync } from "node:fs";
 import { dirname, extname, join, relative } from "node:path";
-import { root } from "#src/root.ts";
+import { CONTENT_DIR, MARKDOWN_DIR, PAGES_DIR } from "#src/paths.ts";
 import type { Char, Document, GroupName, Page } from "#src/types.ts";
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -91,11 +91,7 @@ function parseMarkdownToPage(_abspath: string) {
   return page;
 }
 
-const pagesDir = join(root, "dist", "pages");
-const markdownDir = join(root, "dist", "markdown");
-const contentDir = join(root, "content");
-
-for (const entry of readdirSync(contentDir, {
+for (const entry of readdirSync(CONTENT_DIR, {
   withFileTypes: true,
   recursive: true,
 })) {
@@ -107,18 +103,18 @@ for (const entry of readdirSync(contentDir, {
   }
 
   const abspath = join(entry.parentPath, entry.name);
-  const relpath = relative(contentDir, abspath);
+  const relpath = relative(CONTENT_DIR, abspath);
 
   const page = parseMarkdownToPage(abspath);
 
-  const markdownPath = join(markdownDir, relpath);
+  const markdownPath = join(MARKDOWN_DIR, relpath);
   mkdirSync(dirname(markdownPath), { recursive: true });
   copyFileSync(abspath, markdownPath);
 
-  const pagePath = join(pagesDir, relpath.replace(/\.md$/, ".json"));
+  const pagePath = join(PAGES_DIR, relpath.replace(/\.md$/, ".json"));
   mkdirSync(dirname(pagePath), { recursive: true });
   writeFileSync(pagePath, `${JSON.stringify(page, null, 2)}\n`);
 }
 
-console.log(`wrote ${pagesDir}`);
-console.log(`wrote ${markdownDir}`);
+console.log(`wrote ${PAGES_DIR}`);
+console.log(`wrote ${MARKDOWN_DIR}`);

@@ -1,14 +1,10 @@
 import { createServer } from "node:http";
-import { join } from "node:path";
 import { serveStatic } from "#src/middleware.ts";
-import { root } from "#src/root.ts";
+import { ASSETS_DIR } from "#src/paths.ts";
 import { isNullish } from "#src/utils.ts";
 
 const port = 3000;
-const distDir = join(root, "dist");
-const assetsDir = join(distDir, "assets");
-
-const serveAsset = serveStatic(assetsDir);
+const serveAsset = serveStatic(ASSETS_DIR);
 
 const matchers = [
   {
