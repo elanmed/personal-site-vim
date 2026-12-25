@@ -1,7 +1,19 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { makePageMatcher, markdownUrlFor, routeFor } from "#src/page-routes.ts";
-import { StubResponse, makeContext } from "#src/test-helpers.ts";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, it, mock } from "node:test";
+import {
+  buildPageRoutes,
+  makePageMatcher,
+  markdownUrlFor,
+  routeFor,
+} from "#src/page-routes.ts";
+import { DIST_DIR, PAGES_DIR } from "#src/paths.ts";
+import {
+  StubResponse,
+  makeContext,
+  setupTestContext,
+  testFs,
+} from "#src/test-helpers.ts";
 import type { Page } from "#src/types.ts";
 
 const shell = `<!doctype html>
@@ -73,5 +85,46 @@ describe("#makePageMatcher", () => {
       null,
     );
     assert.equal(matcher.pattern.exec("/other", "http://localhost"), null);
+  });
+});
+
+describe("#buildPageRoutes", () => {
+  beforeEach(() => {
+    setupTestContext();
+    testFs._dirs.add(PAGES_DIR);
+    testFs._files.set(join(DIST_DIR, "index.html"), shell);
+    testFs._files.set(join(PAGES_DIR, "index.json"), JSON.stringify(page));
+  });
+
+  afterEach(() => {
+    mock.restoreAll();
+  });
+
+  it("builds a matcher for the page artifact it finds", () => {
+    const matchers = buildPageRoutes();
+
+    assert.equal(matchers.length, 1);
+    assert.notEqual(matchers[0]?.pattern.exec("/", "http://localhost"), null);
+  });
+
+  it("throws naming the file when an artifact is not a .json file", () => {
+    testFs._files.set(join(PAGES_DIR, "notes.txt"), "hi");
+
+    assert.throws(
+      () => buildPageRoutes(),
+      new RegExp("only \\.json files are allowed, found notes\\.txt"),
+    );
+  });
+
+  it("throws naming both files when two artifacts map to one route", () => {
+    testFs._files.set(join(PAGES_DIR, "blog/index.json"), JSON.stringify(page));
+    testFs._files.set(join(PAGES_DIR, "blog.json"), JSON.stringify(page));
+
+    assert.throws(
+      () => buildPageRoutes(),
+      new RegExp(
+        "duplicate route /blog: (.*blog/index\\.json.*blog\\.json|.*blog\\.json.*blog/index\\.json)",
+      ),
+    );
   });
 });

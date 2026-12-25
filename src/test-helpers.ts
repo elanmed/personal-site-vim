@@ -1,16 +1,27 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { mock } from "node:test";
+import { join } from "node:path";
 import { fsDeps } from "#src/deps.ts";
 import type { Context } from "#src/middleware.ts";
+
+interface FakeDirent {
+  name: string;
+  parentPath: string;
+  isDirectory: () => boolean;
+}
+
+type ReadOptions = { encoding?: BufferEncoding | null } | BufferEncoding;
 
 interface FakeFsDeps {
   _files: Map<string, string>;
   _dirs: Set<string>;
   _restore: () => void;
-  readFile: (
+  readFile: (path: string, options?: ReadOptions) => Promise<Buffer | string>;
+  readFileSync: (path: string, options?: ReadOptions) => Buffer | string;
+  readdirSync: (
     path: string,
-    options?: { encoding?: BufferEncoding | null } | BufferEncoding,
-  ) => Promise<Buffer | string>;
+    options?: { recursive?: boolean; withFileTypes?: boolean },
+  ) => FakeDirent[];
 }
 
 const EXCLUDED_KEYS = ["_files", "_dirs", "_restore"];
@@ -28,30 +39,52 @@ function makeFakeFsDeps(): FakeFsDeps {
   const _files = new Map<string, string>();
   const _dirs = new Set<string>();
 
+  function read(path: string, options?: ReadOptions): Buffer | string {
+    if (_dirs.has(path)) {
+      throw makeErrnoError(
+        "EISDIR",
+        `EISDIR: illegal operation on a directory: ${path}`,
+      );
+    }
+
+    const content = _files.get(path);
+
+    if (content === undefined) {
+      throw makeErrnoError("ENOENT", `ENOENT: no such file: ${path}`);
+    }
+
+    return typeof options === "string" ? content : Buffer.from(content);
+  }
+
   return {
     _files,
     _dirs,
-    readFile: (path, options) => {
-      if (_dirs.has(path)) {
-        return Promise.reject(
-          makeErrnoError(
-            "EISDIR",
-            `EISDIR: illegal operation on a directory: ${path}`,
-          ),
+    readFile: (path, options) =>
+      new Promise((resolve, reject) => {
+        try {
+          resolve(read(path, options));
+        } catch (err) {
+          reject(err instanceof Error ? err : new Error(String(err)));
+        }
+      }),
+    readFileSync: (path, options) => read(path, options),
+    readdirSync: (path, options) => {
+      const prefix = join(path, "/");
+
+      return [..._files.keys(), ..._dirs]
+        .filter((entryPath) => entryPath.startsWith(prefix))
+        .map((entryPath) => {
+          const separator = entryPath.lastIndexOf("/");
+
+          return {
+            name: entryPath.slice(separator + 1),
+            parentPath: entryPath.slice(0, separator),
+            isDirectory: () => _dirs.has(entryPath),
+          };
+        })
+        .filter(
+          (entry) => options?.recursive === true || entry.parentPath === path,
         );
-      }
-
-      const content = _files.get(path);
-
-      if (content === undefined) {
-        return Promise.reject(
-          makeErrnoError("ENOENT", `ENOENT: no such file: ${path}`),
-        );
-      }
-
-      return Promise.resolve(
-        typeof options === "string" ? content : Buffer.from(content),
-      );
     },
     _restore: () => {
       _files.clear();
