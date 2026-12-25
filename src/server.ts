@@ -1,11 +1,6 @@
 import { createServer } from "node:http";
 import { join } from "node:path";
-import {
-  restrictedToDir,
-  runMiddleware,
-  sendFile,
-  withSupportedMethods,
-} from "#src/middleware.ts";
+import { serveStatic } from "#src/middleware.ts";
 import { root } from "#src/root.ts";
 import { isNullish } from "#src/utils.ts";
 
@@ -13,11 +8,7 @@ const port = 3000;
 const distDir = join(root, "dist");
 const assetsDir = join(distDir, "assets");
 
-const serveAsset = runMiddleware([
-  withSupportedMethods(["GET"]),
-  restrictedToDir(assetsDir),
-  sendFile(),
-]);
+const serveAsset = serveStatic(assetsDir);
 
 const matchers = [
   {

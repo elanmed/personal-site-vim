@@ -1,6 +1,6 @@
-import { readFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, relative, resolve } from "node:path";
+import { fsDeps } from "#src/deps.ts";
 import { isNullish, tryCatchAsync } from "#src/utils.ts";
 
 const contentTypes: Record<string, string> = {
@@ -31,17 +31,16 @@ export function runMiddleware(middleware: Middleware[]) {
     const next = async (): Promise<void> => {
       const fn = middleware[index++];
 
-      if (isNullish(fn)) {
-        if (!ctx.res.writableEnded) {
-          ctx.res.writeHead(404).end();
-        }
-        return;
-      }
+      if (isNullish(fn)) return;
 
       await fn(ctx, next);
     };
 
     await next();
+
+    if (!ctx.res.writableEnded) {
+      ctx.res.writeHead(404).end();
+    }
   };
 }
 
@@ -82,6 +81,14 @@ export function restrictedToDir(dir: string): Middleware {
   };
 }
 
+export function serveStatic(dir: string) {
+  return runMiddleware([
+    withSupportedMethods(["GET"]),
+    restrictedToDir(dir),
+    sendFile(),
+  ]);
+}
+
 export function sendFile(): Middleware {
   return async (ctx) => {
     if (isNullish(ctx.filePath)) {
@@ -92,7 +99,7 @@ export function sendFile(): Middleware {
     const type =
       contentTypes[extname(ctx.filePath)] ?? "application/octet-stream";
 
-    const result = await tryCatchAsync(readFile(ctx.filePath));
+    const result = await tryCatchAsync(fsDeps.readFile(ctx.filePath));
 
     if (!result.ok) {
       const code = (result.error as NodeJS.ErrnoException).code;
