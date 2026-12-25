@@ -402,33 +402,34 @@ Mid-scroll the Cursor stays where it logically is (off-screen if it is). A key p
 ### 12.1 State
 
 ```ts
-interface Cursor {
-  line: number;     // logical Line index
-  col: number;      // Char index in that Line — always a real Char, never past the end
-  curswant: number; // desired screen column (0-based), unclamped
+interface MdCursor {
+  mdRow: number;         // logical MdRow index
+  mdCol: number;         // MdCell index in that MdRow — always a real MdCell, never past the end
+  desiredColumn: number; // desired screen column (0-based), unclamped
 }
 ```
 
 - An empty **Line** puts the Cursor at `col: 0` on its blank Row.
 - Screen position (which **Row** of the Line, which cell in the Row) is derived from the current wrap and never stored.
-- `curswant` is kept **unclamped** — a move that clamps it does not overwrite it — and re-applied on the next vertical move. Every horizontal move and every jump sets it to the landed screen column.
+- the **desired column** is kept **unclamped** — a move that clamps it does not overwrite it — and re-applied on the next vertical move. Every horizontal move and every jump sets it to the landed screen column.
+- The Cursor is stored in `localStorage` under `cursor` and restored on refresh, clamped to the Document.
 
 ### 12.2 Motions
 
-- **`j` / `k`** — one **Row** down/up in the flattened Row list (crossing Lines), landing at `min(rowStart + curswant, rowLastChar)`. Clamped at the Document's first/last Row. No `gj`/`gk`.
+- **`j` / `k`** — one **Row** down/up in the flattened Row list (crossing Lines), landing at `min(rowStart + desiredColumn, rowLastChar)`. Clamped at the Document's first/last Row. No `gj`/`gk`.
 - **`h` / `l`** — walk the logical Char sequence: `l` at a Row's last cell continues to the next Row's first cell (`col + 1` in the Line), `h` crosses back. Clamped at the Line's ends — no virtual column past the last Char.
-- **`0` / `^` / `$`** — all target the logical **Line**: `0` → col 0; `^` → first non-blank Char (last Char on an all-blank Line, col 0 on an empty Line); `$` → last Char. Each sets `curswant` to the landed screen column.
+- **`^`** — targets the logical **Line**: first non-blank Char (last Char on an all-blank Line, col 0 on an empty Line). **`0` / `$`** target the **ScreenRow**: `0` → its first Cell, `$` → its last Cell. Each sets the desired column to the landed screen column.
 - **`w` / `b` / `e`** — a word is a maximal non-blank run (vim's `W`/`B`/`E` rule); no word-char/punctuation classes. The Document is one stream: Line boundaries and blank Lines are crossed as whitespace; motions clamp at the Document ends.
   - `w` → first char of the next word;
   - `e` → last char of the current word, else of the next word;
   - `b` → first char of the current word, else of the previous word.
-- **`gg` / `G`** — first and last **Line** of the Document, landing on the first non-blank Char (same rule as `^`), setting `curswant`.
-- **`Ctrl-D` / `Ctrl-U`** — `half = max(1, floor(rows / 2))` Rows, using the same vertical rule as `j`/`k` (honouring `curswant`), clamped at the Document ends; the scroll offset is then adjusted minimally to keep the Cursor's Row visible.
+- **`gg` / `G`** — first and last **Line** of the Document, landing on the first non-blank Char (same rule as `^`), setting the desired column.
+- **`Ctrl-D` / `Ctrl-U`** — `half = max(1, floor(rows / 2))` Rows, using the same vertical rule as `j`/`k` (honouring the desired column), clamped at the Document ends; the scroll offset is then adjusted minimally to keep the Cursor's Row visible.
 - **Counts** — none. Digits are not a count prefix; `5j`, `3w`, `5G` are unmatched keys.
 
 ### 12.3 Cursor paint
 
-The Cursor's Cell renders with the `Cursor` highlight group's colours **in place of** the Char's own group, so a cursor on `markup.heading.1` reads as a solid block. Legal on any Cell, filler included. Repainted by swapping the class on the affected cell spans — no Row re-render.
+The Cursor's Cell renders with the `Cursor` highlight group's colours **in place of** the Char's own group, so a cursor on `markup.heading.1` reads as a solid block. Legal on any Cell, filler included. Repainted by swapping the class on the affected cell spans — no Row re-render. The Cell pulses on a CSS animation.
 
 ---
 
