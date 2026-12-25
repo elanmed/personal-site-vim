@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { buildPageRoutes } from "./page-routes";
+import { buildPageRoutes } from "#src/page-routes.ts";
 import { serveStatic, type Matcher } from "#src/middleware.ts";
 import { ASSETS_DIR } from "#src/paths.ts";
 import { isNullish } from "#src/utils.ts";
