@@ -6,8 +6,8 @@ import {
   makePageMatcher,
   markdownUrlFor,
   routeFor,
-} from "#src/page-routes.ts";
-import { DIST_DIR, MARKDOWN_DIR, PAGES_DIR } from "#src/paths.ts";
+} from "#src/server/page-routes.ts";
+import { DIST_DIR, MARKDOWN_DIR, PAGES_DIR } from "#src/server/paths.ts";
 import {
   StubResponse,
   makeContext,
@@ -16,7 +16,7 @@ import {
   testMarkdown,
   testPage,
   testShell,
-} from "#src/test-helpers.ts";
+} from "#src/server/test-helpers.ts";
 
 describe("#routeFor", () => {
   it("maps index.json to the root route", () => {

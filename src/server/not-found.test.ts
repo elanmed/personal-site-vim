@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { makeNotFoundHandler } from "#src/not-found.ts";
-import { StubResponse, makeContext, testShell } from "#src/test-helpers.ts";
+import { makeNotFoundHandler } from "#src/server/not-found.ts";
+import {
+  StubResponse,
+  makeContext,
+  testShell,
+} from "#src/server/test-helpers.ts";
 
 const notFoundShell = `<!doctype html>
 <html lang="en">

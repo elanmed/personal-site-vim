@@ -1,7 +1,7 @@
 import Markdown from "@tree-sitter-grammars/tree-sitter-markdown";
 import Parser from "tree-sitter";
-import { assertAtBuildtime, assertAtRuntime } from "#src/asserts.ts";
-import type { Char, Document, Line } from "#src/types.ts";
+import { assertAtBuildtime, assertAtRuntime } from "#src/server/asserts.ts";
+import type { Char, Document, Line } from "#src/shared/types.ts";
 
 export interface TextSpan {
   start: number;

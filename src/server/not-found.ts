@@ -1,7 +1,7 @@
-import { acceptsMarkdown } from "#src/accept.ts";
-import { negotiatedHeaders } from "#src/headers.ts";
-import type { Context } from "#src/middleware.ts";
-import { renderNotFoundShell } from "#src/shell.ts";
+import { acceptsMarkdown } from "#src/server/accept.ts";
+import { negotiatedHeaders } from "#src/server/headers.ts";
+import type { Context } from "#src/server/middleware.ts";
+import { renderNotFoundShell } from "#src/server/shell.ts";
 
 const HTML_HEADERS = negotiatedHeaders("text/html; charset=utf-8");
 const MARKDOWN_HEADERS = negotiatedHeaders("text/plain; charset=utf-8");

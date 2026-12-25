@@ -8,7 +8,7 @@ import {
   toMdPath,
   tryCatch,
   tryCatchAsync,
-} from "#src/utils.ts";
+} from "#src/shared/utils.ts";
 
 describe("#tryCatch", () => {
   it("returns ok with the value when the callback returns", () => {

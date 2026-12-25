@@ -1,9 +1,9 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { mock } from "node:test";
-import { fsDeps } from "#src/deps.ts";
-import type { Context } from "#src/middleware.ts";
-import type { Page } from "#src/types.ts";
+import { fsDeps } from "#src/server/deps.ts";
+import type { Context } from "#src/server/middleware.ts";
+import type { Page } from "#src/shared/types.ts";
 
 interface FakeDirent {
   name: string;

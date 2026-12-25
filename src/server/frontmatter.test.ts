@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { splitFrontmatter } from "#src/frontmatter.ts";
+import { splitFrontmatter } from "#src/server/frontmatter.ts";
 
 describe("#splitFrontmatter", () => {
   it("reads title and description and returns the body after the fence", () => {

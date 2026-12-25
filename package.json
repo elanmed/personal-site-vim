@@ -12,7 +12,7 @@
     "build": "vite build && node scripts/build.ts",
     "build:content": "node scripts/build.ts",
     "preview": "vite preview",
-    "start": "node src/server.ts",
+    "start": "node src/server/server.ts",
     "postinstall": "playwright install chromium",
     "lint": "eslint src scripts e2e playwright.config.ts",
     "types": "tsc",

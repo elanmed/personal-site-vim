@@ -1,5 +1,5 @@
 import { parse as parseYaml } from "yaml";
-import { describeIssues, frontmatterSchema } from "#src/schema.ts";
+import { describeIssues, frontmatterSchema } from "#src/shared/schema.ts";
 
 export interface Frontmatter {
   title: string;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { inlineSpans, parseDocument } from "#src/markdown.ts";
-import type { Line } from "#src/types.ts";
+import { inlineSpans, parseDocument } from "#src/server/markdown.ts";
+import type { Line } from "#src/shared/types.ts";
 
 function text(value: string): Line {
   return Array.from(value, (ch) => ({ ch, group: "text" }));

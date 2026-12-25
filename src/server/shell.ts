@@ -1,10 +1,10 @@
 import { join } from "node:path";
 import { createElement, Fragment } from "@tanstack/redact";
 import { renderToStaticMarkup } from "@tanstack/redact/server";
-import { assertAtRuntime } from "#src/asserts.ts";
-import { fsDeps } from "#src/deps.ts";
-import { DIST_DIR } from "#src/paths.ts";
-import type { Page } from "#src/types.ts";
+import { assertAtRuntime } from "#src/server/asserts.ts";
+import { fsDeps } from "#src/server/deps.ts";
+import { DIST_DIR } from "#src/server/paths.ts";
+import type { Page } from "#src/shared/types.ts";
 
 const TITLE_MARKER = "<!--page-title-->";
 const HEAD_MARKER = "<!--page-head-->";

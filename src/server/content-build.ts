@@ -1,11 +1,11 @@
 import { dirname, extname, join, relative } from "node:path";
-import { fsDeps } from "#src/deps.ts";
-import { splitFrontmatter } from "#src/frontmatter.ts";
-import { assertNoTabs, parseDocument } from "#src/markdown.ts";
-import { CONTENT_DIR, MARKDOWN_DIR, PAGES_DIR } from "#src/paths.ts";
-import { routeFor } from "#src/page-routes.ts";
-import type { Page } from "#src/types.ts";
-import { toJsonPath } from "#src/utils.ts";
+import { fsDeps } from "#src/server/deps.ts";
+import { splitFrontmatter } from "#src/server/frontmatter.ts";
+import { assertNoTabs, parseDocument } from "#src/server/markdown.ts";
+import { CONTENT_DIR, MARKDOWN_DIR, PAGES_DIR } from "#src/server/paths.ts";
+import { routeFor } from "#src/server/page-routes.ts";
+import type { Page } from "#src/shared/types.ts";
+import { toJsonPath } from "#src/shared/utils.ts";
 
 interface ContentFile {
   absPath: string;

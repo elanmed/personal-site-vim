@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, relative, resolve } from "node:path";
-import { fsDeps } from "#src/deps.ts";
-import { isNullish, tryCatchAsync } from "#src/utils.ts";
+import { fsDeps } from "#src/server/deps.ts";
+import { isNullish, tryCatchAsync } from "#src/shared/utils.ts";
 
 const contentTypes: Record<string, string> = {
   ".css": "text/css; charset=utf-8",

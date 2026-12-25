@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
-import { createRequestHandler } from "#src/handler.ts";
-import { ASSETS_DIR, DIST_DIR, MARKDOWN_DIR, PAGES_DIR } from "#src/paths.ts";
+import { createRequestHandler } from "#src/server/handler.ts";
+import {
+  ASSETS_DIR,
+  DIST_DIR,
+  MARKDOWN_DIR,
+  PAGES_DIR,
+} from "#src/server/paths.ts";
 import {
   StubResponse,
   makeRequest,
@@ -12,7 +17,7 @@ import {
   testMarkdown,
   testPage,
   testShell,
-} from "#src/test-helpers.ts";
+} from "#src/server/test-helpers.ts";
 
 const PAGE_SHELL = `<!doctype html>
 <html lang="en">

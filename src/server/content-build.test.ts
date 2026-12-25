@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
-import { buildContent } from "#src/content-build.ts";
-import { CONTENT_DIR, MARKDOWN_DIR, PAGES_DIR } from "#src/paths.ts";
-import { setupTestContext, testFs } from "#src/test-helpers.ts";
-import type { Page } from "#src/types.ts";
+import { buildContent } from "#src/server/content-build.ts";
+import { CONTENT_DIR, MARKDOWN_DIR, PAGES_DIR } from "#src/server/paths.ts";
+import { setupTestContext, testFs } from "#src/server/test-helpers.ts";
+import type { Page } from "#src/shared/types.ts";
 
 const INDEX = [
   "---",

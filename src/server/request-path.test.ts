@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { resolveRequestPath } from "#src/request-path.ts";
+import { resolveRequestPath } from "#src/server/request-path.ts";
 
 describe("#resolveRequestPath", () => {
   it("returns the pathname of a plain route (§8.1)", () => {

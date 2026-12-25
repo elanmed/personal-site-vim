@@ -9,13 +9,13 @@ import {
   withSupportedMethods,
   type Context,
   type Middleware,
-} from "#src/middleware.ts";
+} from "#src/server/middleware.ts";
 import {
   StubResponse,
   makeContext,
   setupTestContext,
   testFs,
-} from "#src/test-helpers.ts";
+} from "#src/server/test-helpers.ts";
 
 const dir = "/assets";
 

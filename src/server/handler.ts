@@ -1,19 +1,24 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
-import { noCacheHeaders } from "#src/headers.ts";
+import { noCacheHeaders } from "#src/server/headers.ts";
 import {
   serveFile,
   serveStatic,
   type Context,
   type Handler,
   type Matcher,
-} from "#src/middleware.ts";
-import { makeNotFoundHandler } from "#src/not-found.ts";
-import { buildPageRoutes } from "#src/page-routes.ts";
-import { ASSETS_DIR, DIST_DIR, FONTS_DIR, MARKDOWN_DIR } from "#src/paths.ts";
-import { resolveRequestPath } from "#src/request-path.ts";
-import { readShell } from "#src/shell.ts";
-import { isNullish } from "#src/utils.ts";
+} from "#src/server/middleware.ts";
+import { makeNotFoundHandler } from "#src/server/not-found.ts";
+import { buildPageRoutes } from "#src/server/page-routes.ts";
+import {
+  ASSETS_DIR,
+  DIST_DIR,
+  FONTS_DIR,
+  MARKDOWN_DIR,
+} from "#src/server/paths.ts";
+import { resolveRequestPath } from "#src/server/request-path.ts";
+import { readShell } from "#src/server/shell.ts";
+import { isNullish } from "#src/shared/utils.ts";
 
 const ASSET_HEADERS = {
   "cache-control": "public, max-age=31536000, immutable",

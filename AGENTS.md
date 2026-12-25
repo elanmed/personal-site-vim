@@ -30,9 +30,9 @@ A function takes at most two arguments. With more than two values to pass, the s
 
 Node-tier tests use `describe`/`it` from `node:test`: a top-level `describe("#<function name>")`, and a nested `describe("when <situation>")` per case with one `it` inside. When a situation would hold a single `it`, collapse the pair into one `it("...")` unless the combined line gets long.
 
-- Tests never touch the real filesystem: production code reads files through `fsDeps` (`src/deps.ts`); a test calls `setupTestContext()` (`src/test-helpers.ts`) to mock the deps onto the in-memory `testFs`, seeding it with `testFs._files.set(...)` and `testFs._dirs.add(...)`. Pure functions take no deps — import and call them directly
+- Tests never touch the real filesystem: production code reads files through `fsDeps` (`src/server/deps.ts`); a test calls `setupTestContext()` (`src/server/test-helpers.ts`) to mock the deps onto the in-memory `testFs`, seeding it with `testFs._files.set(...)` and `testFs._dirs.add(...)`. Pure functions take no deps — import and call them directly
 - All changes must have test coverage
-- Extract a helper into `src/test-helpers.ts` once more than one test file uses it; a helper only one test file uses belongs in that file
+- Extract a helper into `src/server/test-helpers.ts` once more than one test file uses it; a helper only one test file uses belongs in that file
 - When moving a function between files, move its tests to the new file's test file too
 - Prefer `assert.deepEqual` over several individual field assertions — check the whole object in one call
 - Never write `as unknown as ...` casts inline in tests — put the cast in a helper and call that
@@ -45,7 +45,7 @@ Node-tier tests use `describe`/`it` from `node:test`: a top-level `describe("#<f
 
 ### Assertions
 
-`src/asserts.ts` has two asserts, both narrowing types:
+`src/server/asserts.ts` has two asserts, both narrowing types:
 
 - `assertAtBuildtime(value)` — something we know is true but the type checker can't see (indexing into an array whose length we checked). Makes the type checker happy.
 - `assertAtRuntime(value)` — a function's requirement that can't be expressed as a type (the argument must be in the state the caller promises). Guards against misuse of the function.

@@ -1,5 +1,9 @@
 import type { z } from "zod";
-import type { charSchema, groupNameSchema, pageSchema } from "#src/schema.ts";
+import type {
+  charSchema,
+  groupNameSchema,
+  pageSchema,
+} from "#src/shared/schema.ts";
 
 export type GroupName = z.infer<typeof groupNameSchema>;
 

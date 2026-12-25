@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { acceptsMarkdown } from "#src/accept.ts";
+import { acceptsMarkdown } from "#src/server/accept.ts";
 
 describe("#acceptsMarkdown", () => {
   it("returns false when there is no Accept header", () => {

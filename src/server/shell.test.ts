@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { renderNotFoundShell, renderShell } from "#src/shell.ts";
-import { testPage, testShell } from "#src/test-helpers.ts";
+import { renderNotFoundShell, renderShell } from "#src/server/shell.ts";
+import { testPage, testShell } from "#src/server/test-helpers.ts";
 
 describe("#renderShell", () => {
   it("fills the title, description, noscript blocks and page data into the shell", () => {

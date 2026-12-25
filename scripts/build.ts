@@ -1,5 +1,5 @@
-import { buildContent } from "#src/content-build.ts";
-import { MARKDOWN_DIR, PAGES_DIR } from "#src/paths.ts";
+import { buildContent } from "#src/server/content-build.ts";
+import { MARKDOWN_DIR, PAGES_DIR } from "#src/server/paths.ts";
 
 buildContent();
 

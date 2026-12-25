@@ -14,14 +14,14 @@ Three artefacts joined by the file system, no database, no server framework, no 
 
 1. **Content build** (`scripts/build.ts`, Node 24 native TypeScript) walks `content/`, parses each `.md` with tree-sitter into a **Document**, and writes it into `dist/`.
 2. **Client build** (Vite) bundles the client, authored against Redact's React-compatible API, into `dist/index.html` + `dist/assets/`.
-3. **Server** (`src/server.ts`, `node:http`) serves `dist/` and decides per request whether a route answers with the HTML shell or raw markdown.
+3. **Server** (`src/server/server.ts`, `node:http`) serves `dist/` and decides per request whether a route answers with the HTML shell or raw markdown.
 
 The client receives its page data embedded in the HTML shell (`#page-data`), parses it synchronously at boot, and keeps everything else in memory. There is no runtime markdown parsing, no client-side fetch of page JSON, and no client route table.
 
 ```
 content/**/*.md ──► scripts/build.ts ──► dist/pages/**/*.json, dist/markdown/**/*.md
 vite build      ──► dist/index.html, dist/assets/
-src/server.ts   ──► serves dist/, negotiates HTML shell vs raw markdown
+src/server/     ──► serves dist/, negotiates HTML shell vs raw markdown
 browser         ──► shell + #page-data ──► the grid
 ```
 
@@ -37,10 +37,9 @@ public/fonts/       Comic Mono (ComicMono.ttf, ComicMono-Bold.ttf)
 public/favicon.svg
 scripts/build.ts    content build: parse + write dist/pages, dist/markdown
 scripts/prettier.sh
-src/server.ts       node:http server
-src/main.tsx        client entry (createRoot)
-src/App.tsx         shell: grid + status row + dialog
-src/*.ts(x)         pure logic (shared types, wrap, cursor, links, keymap, theme) and components
+src/server/         node side: node:http server, content build, shell, routing, fs deps
+src/client/         browser side: main.tsx (createRoot), App.tsx, components
+src/shared/         pure logic both tiers import: types, zod schemas, helpers
 e2e/*.spec.ts       Playwright specs
 docs/tickets/vim-markdown-site/   this spec, the map, the decision tickets
 prototype/verbatim-grid.html      throwaway prototype (record, not built)
@@ -54,7 +53,7 @@ Pure modules that run in both the browser and Node (`Char`/`Line`/`Document` typ
 
 ### 3.1 Frontmatter
 
-Every `content/**/*.md` starts with `---` on line 1, a YAML block, and a closing `---` line. The block is parsed with the `yaml` package, validated against the zod schema in `src/schema.ts` (the same schemas type `Char`, `Line` and `Page` and validate page artifacts on load), and stripped through the closing line **before** the markdown parse; a single blank line directly after the closing fence (Prettier's separator) is dropped too.
+Every `content/**/*.md` starts with `---` on line 1, a YAML block, and a closing `---` line. The block is parsed with the `yaml` package, validated against the zod schema in `src/shared/schema.ts` (the same schemas type `Char`, `Line` and `Page` and validate page artifacts on load), and stripped through the closing line **before** the markdown parse; a single blank line directly after the closing fence (Prettier's separator) is dropped too.
 
 - Required keys: `description` and `title`, both non-empty strings.
 - Unknown keys are ignored.
@@ -240,7 +239,7 @@ No Vite dev server in v1. Three watchers run alongside:
 ```
 vite build --watch
 node --watch-path=content scripts/build.ts
-node --watch src/server.ts
+node --watch src/server/server.ts
 ```
 
 Browser reload is manual.
@@ -592,7 +591,7 @@ The shared pure modules must load in Node without a build step: relative imports
 
 `"type": "module"`, `engines.node >= 24`, runtime deps `@tanstack/redact` + `@tanstack/react-virtual` + `yaml` + `zod` + `tree-sitter` + `@tree-sitter-grammars/tree-sitter-markdown`; dev deps Vite, TypeScript `^6`, eslint `^10`, typescript-eslint `^8`, prettier `^3`, `@types/react` (JSX typechecking only), `@playwright/test`, `eslint-plugin-react-hooks`. No `react` or `react-dom`. Package manager: npm (`packageManager: npm@11.21.3`, the repo's existing choice).
 
-Scripts: `build` (`vite build && node scripts/build.ts`), `build:content`, `start` (`node src/server.ts`), `lint`, `types` (`tsc`), `test` (`node --test`), `test:e2e` (`playwright test`), `prettier-check`, `prettier-format`, `ci` and `pre-push` (test → lint → types → prettier-check).
+Scripts: `build` (`vite build && node scripts/build.ts`), `build:content`, `start` (`node src/server/server.ts`), `lint`, `types` (`tsc`), `test` (`node --test`), `test:e2e` (`playwright test`), `prettier-check`, `prettier-format`, `ci` and `pre-push` (test → lint → types → prettier-check).
 
 ---
 

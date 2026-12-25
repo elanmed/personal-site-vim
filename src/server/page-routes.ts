@@ -1,13 +1,13 @@
 import { extname, join, relative } from "node:path";
-import { acceptsMarkdown } from "#src/accept.ts";
-import { fsDeps } from "#src/deps.ts";
-import { negotiatedHeaders } from "#src/headers.ts";
-import type { Matcher } from "#src/middleware.ts";
-import { MARKDOWN_DIR, PAGES_DIR } from "#src/paths.ts";
-import { readShell, renderShell } from "#src/shell.ts";
-import { describeIssues, pageSchema } from "#src/schema.ts";
-import type { Page } from "#src/types.ts";
-import { stripPathExtension, toMdPath } from "#src/utils.ts";
+import { acceptsMarkdown } from "#src/server/accept.ts";
+import { fsDeps } from "#src/server/deps.ts";
+import { negotiatedHeaders } from "#src/server/headers.ts";
+import type { Matcher } from "#src/server/middleware.ts";
+import { MARKDOWN_DIR, PAGES_DIR } from "#src/server/paths.ts";
+import { readShell, renderShell } from "#src/server/shell.ts";
+import { describeIssues, pageSchema } from "#src/shared/schema.ts";
+import type { Page } from "#src/shared/types.ts";
+import { stripPathExtension, toMdPath } from "#src/shared/utils.ts";
 
 export function routeFor(relPath: string): string {
   const withoutExt = stripPathExtension(relPath);

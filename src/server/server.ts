@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { createRequestHandler } from "#src/handler.ts";
+import { createRequestHandler } from "#src/server/handler.ts";
 
 const port = 3000;
 const handle = createRequestHandler();

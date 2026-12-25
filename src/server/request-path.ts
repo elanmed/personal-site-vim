@@ -1,4 +1,4 @@
-import { tryCatch } from "#src/utils.ts";
+import { tryCatch } from "#src/shared/utils.ts";
 
 const BASE = "http://localhost";
 
