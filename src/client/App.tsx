@@ -1,37 +1,14 @@
-import { useEffect, useState } from "@tanstack/redact";
 import { Grid } from "#src/client/Grid.tsx";
-import { Error } from "#src/client/Error.tsx";
-import { pageSchema } from "#src/shared/schema.ts";
-import type { Page } from "#src/shared/types.ts";
+import { InvalidPage } from "#src/client/InvalidPage.tsx";
+import { NotFound } from "#src/client/NotFound.tsx";
+import type { PageData } from "#src/client/page-data.ts";
 
-// 1. **Boot from data** — `main.tsx` parses `#page-data` into a `Page` and passes it down to `Grid` (leave the 404 shell's missing `#page-data` alone; that's the server's case).
-
-function usePageData() {
-  const [data, setData] = useState<Page | null>(null);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    const pageDataEl = document.getElementById("page-data");
-    if (pageDataEl === null) {
-      setError(true);
-      return;
-    }
-    const parsedPageData = pageSchema.safeParse(pageDataEl.innerText);
-    if (!parsedPageData.success) {
-      setError(true);
-      return;
-    }
-    setData(parsedPageData.data);
-  }, []);
-
-  return { data, error };
+interface Props {
+  pageData: PageData;
 }
 
-export function App() {
-  const pageData = usePageData();
-
-  if (pageData.error) return <Error />;
-  if (pageData.data === null) return null;
-
-  return <Grid page={pageData.data} />;
+export function App({ pageData }: Props) {
+  if (pageData.kind === "not-found") return <NotFound />;
+  if (pageData.kind === "invalid") return <InvalidPage />;
+  return <Grid page={pageData.page} />;
 }

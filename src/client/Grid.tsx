@@ -1,9 +1,15 @@
+import { useLayoutEffect } from "@tanstack/redact";
 import type { Page } from "#src/shared/types.ts";
 
 interface Props {
   page: Page;
 }
+
 export function Grid({ page }: Props) {
+  useLayoutEffect(() => {
+    document.getElementById("root")?.setAttribute("data-app-ready", "");
+  }, []);
+
   return (
     <main
       style={{
@@ -13,7 +19,9 @@ export function Grid({ page }: Props) {
         whiteSpace: "pre",
       }}
     >
-      {"# Personal site\n\nDummy grid component."}
+      {page.lines
+        .map((line) => line.map((cell) => cell.ch).join(""))
+        .join("\n")}
     </main>
   );
 }
