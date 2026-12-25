@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { mock } from "node:test";
 import { fsDeps } from "#src/deps.ts";
 import type { Context } from "#src/middleware.ts";
+import type { Page } from "#src/types.ts";
 
 interface FakeDirent {
   name: string;
@@ -154,8 +155,20 @@ export class StubResponse {
   }
 }
 
-export function makeRequest(method: string | undefined): IncomingMessage {
-  return { method } as unknown as IncomingMessage;
+export function makeRequest({
+  method = "GET",
+  url,
+  accept,
+}: {
+  method?: string | null;
+  url?: string | undefined;
+  accept?: string | undefined;
+}): IncomingMessage {
+  return {
+    method: method ?? undefined,
+    url,
+    headers: accept === undefined ? {} : { accept },
+  } as unknown as IncomingMessage;
 }
 
 export function makeResponse(res: StubResponse): ServerResponse {
@@ -164,11 +177,41 @@ export function makeResponse(res: StubResponse): ServerResponse {
 
 export function makeContext(
   res: StubResponse,
-  { file, method = "GET" }: { file: string; method?: string | null },
+  {
+    file,
+    method = "GET",
+    accept,
+  }: { file: string; method?: string | null; accept?: string },
 ): Context {
   return {
-    req: makeRequest(method ?? undefined),
+    req: makeRequest({ method, accept }),
     res: makeResponse(res),
     file,
   };
 }
+
+export const testShell = `<!doctype html>
+<html lang="en">
+  <head>
+    <!--page-title-->
+    <!--page-head-->
+  </head>
+  <body>
+    <!--page-body-->
+  </body>
+</html>
+`;
+
+export const testPage: Page = {
+  title: "Personal site",
+  description: "A site",
+  lines: [[{ ch: "#", group: "text" }]],
+};
+
+export const testMarkdown = `---
+title: Personal site
+description: A site
+---
+
+# Personal site
+`;

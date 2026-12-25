@@ -1,8 +1,10 @@
 import { extname, join, relative } from "node:path";
+import { acceptsMarkdown } from "#src/accept.ts";
 import { fsDeps } from "#src/deps.ts";
+import { negotiatedHeaders } from "#src/headers.ts";
 import type { Matcher } from "#src/middleware.ts";
-import { DIST_DIR, PAGES_DIR } from "#src/paths.ts";
-import { renderShell } from "#src/shell.ts";
+import { MARKDOWN_DIR, PAGES_DIR } from "#src/paths.ts";
+import { readShell, renderShell } from "#src/shell.ts";
 import { describeIssues, pageSchema } from "#src/schema.ts";
 import type { Page } from "#src/types.ts";
 import { stripPathExtension, toMdPath } from "#src/utils.ts";
@@ -24,33 +26,34 @@ export function markdownUrlFor(relPath: string): string {
 
 export function makePageMatcher(
   relPath: string,
-  { page, shell }: { page: Page; shell: string },
+  { page, shell, markdown }: { page: Page; shell: string; markdown: Buffer },
 ): Matcher {
+  const html = renderShell(shell, {
+    title: page.title,
+    description: page.description,
+    markdownUrl: markdownUrlFor(relPath),
+    page,
+  });
+
   return {
     pattern: new URLPattern({ pathname: routeFor(relPath) }),
     handle: (ctx) => {
-      const html = renderShell(shell, {
-        title: page.title,
-        description: page.description,
-        markdownUrl: markdownUrlFor(relPath),
-        page,
-      });
+      if (acceptsMarkdown(ctx.req.headers.accept)) {
+        ctx.res
+          .writeHead(200, negotiatedHeaders("text/markdown; charset=utf-8"))
+          .end(markdown);
+        return;
+      }
 
       ctx.res
-        .writeHead(200, {
-          "content-type": "text/html; charset=utf-8",
-          "cache-control": "no-cache",
-          vary: "Accept",
-        })
+        .writeHead(200, negotiatedHeaders("text/html; charset=utf-8"))
         .end(html);
-
-      return Promise.resolve();
     },
   };
 }
 
 export function buildPageRoutes(): Matcher[] {
-  const shell = fsDeps.readFileSync(join(DIST_DIR, "index.html")).toString();
+  const shell = readShell();
 
   const sources = new Map<string, string>();
   const matchers: Matcher[] = [];
@@ -78,8 +81,9 @@ export function buildPageRoutes(): Matcher[] {
     sources.set(route, relPath);
 
     const page = readPage(relPath, fsDeps.readFileSync(absPath).toString());
+    const markdown = fsDeps.readFileSync(join(MARKDOWN_DIR, toMdPath(relPath)));
 
-    matchers.push(makePageMatcher(relPath, { page, shell }));
+    matchers.push(makePageMatcher(relPath, { page, shell, markdown }));
   }
 
   return matchers;

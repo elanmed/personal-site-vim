@@ -7,32 +7,16 @@ import {
   markdownUrlFor,
   routeFor,
 } from "#src/page-routes.ts";
-import { DIST_DIR, PAGES_DIR } from "#src/paths.ts";
+import { DIST_DIR, MARKDOWN_DIR, PAGES_DIR } from "#src/paths.ts";
 import {
   StubResponse,
   makeContext,
   setupTestContext,
   testFs,
+  testMarkdown,
+  testPage,
+  testShell,
 } from "#src/test-helpers.ts";
-import type { Page } from "#src/types.ts";
-
-const shell = `<!doctype html>
-<html lang="en">
-  <head>
-    <!--page-title-->
-    <!--page-head-->
-  </head>
-  <body>
-    <!--page-body-->
-  </body>
-</html>
-`;
-
-const page: Page = {
-  title: "Personal site",
-  description: "A site",
-  lines: [[{ ch: "#", group: "text" }]],
-};
 
 describe("#routeFor", () => {
   it("maps index.json to the root route", () => {
@@ -59,9 +43,13 @@ describe("#markdownUrlFor", () => {
 });
 
 describe("#makePageMatcher", () => {
-  it("serves the shell with the page filled in", async () => {
+  it("serves the shell with the page filled in (§9)", async () => {
     const res = new StubResponse();
-    const matcher = makePageMatcher("index.json", { page, shell });
+    const matcher = makePageMatcher("index.json", {
+      page: testPage,
+      shell: testShell,
+      markdown: Buffer.from(testMarkdown),
+    });
 
     await matcher.handle(makeContext(res, { file: "index.json" }));
 
@@ -77,8 +65,52 @@ describe("#makePageMatcher", () => {
     assert.match(body, new RegExp("url=/markdown/index\\.md"));
   });
 
-  it("matches its route", () => {
-    const matcher = makePageMatcher("blog/post.json", { page, shell });
+  it("serves the untouched markdown to a client that asks for it (§8.3)", async () => {
+    const res = new StubResponse();
+    const matcher = makePageMatcher("index.json", {
+      page: testPage,
+      shell: testShell,
+      markdown: Buffer.from(testMarkdown),
+    });
+
+    await matcher.handle(
+      makeContext(res, { file: "index.json", accept: "text/markdown" }),
+    );
+
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.headers, {
+      "content-type": "text/markdown; charset=utf-8",
+      "cache-control": "no-cache",
+      vary: "Accept",
+    });
+    assert.equal(res.body, testMarkdown);
+  });
+
+  it("serves the shell to a client that asks for markdown with q=0 (§8.3)", async () => {
+    const res = new StubResponse();
+    const matcher = makePageMatcher("index.json", {
+      page: testPage,
+      shell: testShell,
+      markdown: Buffer.from(testMarkdown),
+    });
+
+    await matcher.handle(
+      makeContext(res, { file: "index.json", accept: "text/markdown;q=0" }),
+    );
+
+    assert.deepEqual(res.headers, {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-cache",
+      vary: "Accept",
+    });
+  });
+
+  it("matches its route (§8.1)", () => {
+    const matcher = makePageMatcher("blog/post.json", {
+      page: testPage,
+      shell: testShell,
+      markdown: Buffer.from(testMarkdown),
+    });
 
     assert.notEqual(
       matcher.pattern.exec("/blog/post", "http://localhost"),
@@ -92,8 +124,9 @@ describe("#buildPageRoutes", () => {
   beforeEach(() => {
     setupTestContext();
     testFs._dirs.add(PAGES_DIR);
-    testFs._files.set(join(DIST_DIR, "index.html"), shell);
-    testFs._files.set(join(PAGES_DIR, "index.json"), JSON.stringify(page));
+    testFs._files.set(join(DIST_DIR, "index.html"), testShell);
+    testFs._files.set(join(PAGES_DIR, "index.json"), JSON.stringify(testPage));
+    testFs._files.set(join(MARKDOWN_DIR, "index.md"), testMarkdown);
   });
 
   afterEach(() => {
@@ -105,6 +138,16 @@ describe("#buildPageRoutes", () => {
 
     assert.equal(matchers.length, 1);
     assert.notEqual(matchers[0]?.pattern.exec("/", "http://localhost"), null);
+  });
+
+  it("serves the raw markdown copy beside the page artifact (§8.3)", async () => {
+    const res = new StubResponse();
+
+    await buildPageRoutes()[0]?.handle(
+      makeContext(res, { file: "index.json", accept: "text/markdown" }),
+    );
+
+    assert.equal(res.body, testMarkdown);
   });
 
   it("throws naming the file when an artifact is not a .json file", () => {
@@ -119,7 +162,7 @@ describe("#buildPageRoutes", () => {
   it("throws naming the file when an artifact fails the page schema", () => {
     testFs._files.set(
       join(PAGES_DIR, "index.json"),
-      JSON.stringify({ ...page, lines: [[{ ch: "ab", group: "nope" }]] }),
+      JSON.stringify({ ...testPage, lines: [[{ ch: "ab", group: "nope" }]] }),
     );
 
     assert.throws(
@@ -131,8 +174,13 @@ describe("#buildPageRoutes", () => {
   });
 
   it("throws naming both files when two artifacts map to one route", () => {
-    testFs._files.set(join(PAGES_DIR, "blog/index.json"), JSON.stringify(page));
-    testFs._files.set(join(PAGES_DIR, "blog.json"), JSON.stringify(page));
+    testFs._files.set(
+      join(PAGES_DIR, "blog/index.json"),
+      JSON.stringify(testPage),
+    );
+    testFs._files.set(join(PAGES_DIR, "blog.json"), JSON.stringify(testPage));
+    testFs._files.set(join(MARKDOWN_DIR, "blog/index.md"), testMarkdown);
+    testFs._files.set(join(MARKDOWN_DIR, "blog.md"), testMarkdown);
 
     assert.throws(
       () => buildPageRoutes(),

@@ -22,11 +22,18 @@ export interface Context {
 
 export type Next = () => Promise<void>;
 
+export type Handler = (ctx: Context) => Promise<void> | void;
+
 export type Middleware = (ctx: Context, next: Next) => Promise<void> | void;
 
 export interface Matcher {
   pattern: URLPattern;
-  handle: (ctx: Context) => Promise<void>;
+  handle: Handler;
+  filePrefix?: string;
+}
+
+interface FileOptions {
+  headers?: Record<string, string>;
 }
 
 export function runMiddleware(middleware: Middleware[]) {
@@ -42,10 +49,6 @@ export function runMiddleware(middleware: Middleware[]) {
     };
 
     await next();
-
-    if (!ctx.res.writableEnded) {
-      ctx.res.writeHead(404).end();
-    }
   };
 }
 
@@ -86,16 +89,33 @@ export function restrictedToDir(dir: string): Middleware {
   };
 }
 
-export function serveStatic(dir: string) {
+export function serveStatic(
+  dir: string,
+  { headers = {} }: FileOptions = {},
+): Handler {
   return runMiddleware([
     withSupportedMethods(["GET"]),
     restrictedToDir(dir),
-    sendFile(),
+    sendFile({ headers }),
   ]);
 }
 
-export function sendFile(): Middleware {
-  return async (ctx) => {
+export function serveFile(
+  path: string,
+  { headers = {} }: FileOptions = {},
+): Handler {
+  return runMiddleware([
+    withSupportedMethods(["GET"]),
+    (ctx, next) => {
+      ctx.filePath = path;
+      return next();
+    },
+    sendFile({ headers }),
+  ]);
+}
+
+export function sendFile({ headers = {} }: FileOptions = {}): Middleware {
+  return async (ctx, next) => {
     if (isNullish(ctx.filePath)) {
       ctx.res.writeHead(500).end();
       return;
@@ -108,10 +128,15 @@ export function sendFile(): Middleware {
 
     if (!result.ok) {
       const code = (result.error as NodeJS.ErrnoException).code;
-      ctx.res.writeHead(code === "ENOENT" ? 404 : 500).end();
+
+      if (code === "ENOENT") return next();
+
+      ctx.res.writeHead(500).end();
       return;
     }
 
-    ctx.res.writeHead(200, { "content-type": type }).end(result.value);
+    ctx.res
+      .writeHead(200, { "content-type": type, ...headers })
+      .end(result.value);
   };
 }

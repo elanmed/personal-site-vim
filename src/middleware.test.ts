@@ -4,6 +4,7 @@ import {
   restrictedToDir,
   runMiddleware,
   sendFile,
+  serveFile,
   serveStatic,
   withSupportedMethods,
   type Context,
@@ -35,6 +36,7 @@ beforeEach(() => {
   testFs._files.set("/assets/app.js", "console.log(1)");
   testFs._files.set("/assets/style.css", "body {}");
   testFs._files.set("/assets/blob.bin", "?");
+  testFs._files.set("/site/favicon.svg", "<svg/>");
 });
 
 afterEach(() => {
@@ -77,16 +79,6 @@ describe("#runMiddleware", () => {
     ])(makeContext(new StubResponse(), { file: "app.js" }));
 
     assert.deepEqual(calls, ["a", "stop"]);
-  });
-
-  it("404s when the chain ends with nothing written", async () => {
-    const res = new StubResponse();
-
-    await runMiddleware([() => undefined])(
-      makeContext(res, { file: "app.js" }),
-    );
-
-    assert.equal(res.status, 404);
   });
 
   it("leaves an already-ended response alone", async () => {
@@ -207,16 +199,32 @@ describe("#sendFile", () => {
     assert.equal(res.headers?.["content-type"], "application/octet-stream");
   });
 
-  it("404s when the file is missing", async () => {
+  it("writes the extra headers it was given (§8.4)", async () => {
+    const res = new StubResponse();
+    const ctx = {
+      ...makeContext(res, { file: "app.js" }),
+      filePath: "/assets/app.js",
+    };
+
+    await sendFile({ headers: { "cache-control": "no-cache" } })(ctx, () =>
+      Promise.resolve(),
+    );
+
+    assert.deepEqual(res.headers, {
+      "content-type": "text/javascript; charset=utf-8",
+      "cache-control": "no-cache",
+    });
+  });
+
+  it("calls next when the file is missing (§8.2)", async () => {
     const res = new StubResponse();
     const ctx = {
       ...makeContext(res, { file: "nope.js" }),
       filePath: "/assets/nope.js",
     };
 
-    await sendFile()(ctx, () => Promise.resolve());
-
-    assert.equal(res.status, 404);
+    assert.equal(await runOne(sendFile(), ctx), true);
+    assert.equal(res.status, undefined);
   });
 
   it("500s when the read fails for another reason", async () => {
@@ -260,13 +268,67 @@ describe("#serveStatic", () => {
     assert.equal(res.status, 405);
   });
 
-  it("404s a traversal and a missing file", async () => {
-    for (const file of ["../server.ts", "nope.js"]) {
-      const res = new StubResponse();
+  it("404s a traversal (§8.1)", async () => {
+    const res = new StubResponse();
 
-      await serveStatic(dir)(makeContext(res, { file: file }));
+    await serveStatic(dir)(makeContext(res, { file: "../server.ts" }));
 
-      assert.equal(res.status, 404);
-    }
+    assert.equal(res.status, 404);
+  });
+
+  it("writes nothing when the file is missing (§8.2)", async () => {
+    const res = new StubResponse();
+
+    await serveStatic(dir)(makeContext(res, { file: "nope.js" }));
+
+    assert.equal(res.status, undefined);
+  });
+
+  it("adds the headers it was given to the file response (§8.4)", async () => {
+    const res = new StubResponse();
+
+    await serveStatic(dir, { headers: { "cache-control": "no-cache" } })(
+      makeContext(res, { file: "style.css" }),
+    );
+
+    assert.deepEqual(res.headers, {
+      "content-type": "text/css; charset=utf-8",
+      "cache-control": "no-cache",
+    });
+  });
+});
+
+describe("#serveFile", () => {
+  it("serves the one file with the headers it was given (§8.4)", async () => {
+    const res = new StubResponse();
+
+    await serveFile("/site/favicon.svg", {
+      headers: { "cache-control": "no-cache" },
+    })(makeContext(res, { file: "" }));
+
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.headers, {
+      "content-type": "image/svg+xml",
+      "cache-control": "no-cache",
+    });
+    assert.equal(res.body, "<svg/>");
+  });
+
+  it("405s a non-GET", async () => {
+    const res = new StubResponse();
+
+    await serveFile("/site/favicon.svg")(
+      makeContext(res, { file: "", method: "POST" }),
+    );
+
+    assert.equal(res.status, 405);
+  });
+
+  it("writes nothing when the file is missing (§8.2)", async () => {
+    const res = new StubResponse();
+
+    await serveFile("/site/nope.svg")(makeContext(res, { file: "" }));
+
+    assert.equal(res.status, undefined);
   });
 });

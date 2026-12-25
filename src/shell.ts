@@ -1,11 +1,15 @@
+import { join } from "node:path";
 import { createElement, Fragment } from "@tanstack/redact";
 import { renderToStaticMarkup } from "@tanstack/redact/server";
 import { assertAtRuntime } from "#src/asserts.ts";
+import { fsDeps } from "#src/deps.ts";
+import { DIST_DIR } from "#src/paths.ts";
 import type { Page } from "#src/types.ts";
 
 const TITLE_MARKER = "<!--page-title-->";
 const HEAD_MARKER = "<!--page-head-->";
 const BODY_MARKER = "<!--page-body-->";
+const MARKERS = [TITLE_MARKER, HEAD_MARKER, BODY_MARKER];
 
 export interface ShellFill {
   title: string;
@@ -65,10 +69,12 @@ function ShellBody({ markdownUrl }: { markdownUrl: string }) {
   );
 }
 
+export function readShell(): string {
+  return fsDeps.readFileSync(join(DIST_DIR, "index.html")).toString();
+}
+
 export function renderShell(shell: string, fill: ShellFill): string {
-  for (const marker of [TITLE_MARKER, HEAD_MARKER, BODY_MARKER]) {
-    assertAtRuntime(shell.includes(marker));
-  }
+  assertMarkers(shell);
 
   const head = renderToStaticMarkup(
     createElement(ShellHead, {
@@ -88,6 +94,21 @@ export function renderShell(shell: string, fill: ShellFill): string {
     .replace(TITLE_MARKER, () => title)
     .replace(HEAD_MARKER, () => head)
     .replace(BODY_MARKER, () => body);
+}
+
+export function renderNotFoundShell(shell: string): string {
+  assertMarkers(shell);
+
+  return shell
+    .split("\n")
+    .filter((line) => !MARKERS.some((marker) => line.includes(marker)))
+    .join("\n");
+}
+
+function assertMarkers(shell: string): void {
+  for (const marker of MARKERS) {
+    assertAtRuntime(shell.includes(marker));
+  }
 }
 
 function embedPage(page: Page): string {
