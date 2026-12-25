@@ -1,5 +1,7 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { mock } from "node:test";
 import { fsDeps } from "#src/deps.ts";
+import type { Context } from "#src/middleware.ts";
 
 interface FakeFsDeps {
   _files: Map<string, string>;
@@ -72,4 +74,44 @@ export function setupTestContext(): void {
       testFs[key as keyof typeof testFs] as never,
     );
   }
+}
+
+export class StubResponse {
+  status: number | undefined;
+  headers: Record<string, string> | undefined;
+  body: string | undefined;
+
+  get writableEnded(): boolean {
+    return this.body !== undefined;
+  }
+
+  writeHead(status: number, headers?: Record<string, string>): this {
+    this.status = status;
+    this.headers = headers;
+    return this;
+  }
+
+  end(body?: string | Buffer): this {
+    this.body = body?.toString() ?? "";
+    return this;
+  }
+}
+
+export function makeRequest(method: string | undefined): IncomingMessage {
+  return { method } as unknown as IncomingMessage;
+}
+
+export function makeResponse(res: StubResponse): ServerResponse {
+  return res as unknown as ServerResponse;
+}
+
+export function makeContext(
+  res: StubResponse,
+  { file, method = "GET" }: { file: string; method?: string | null },
+): Context {
+  return {
+    req: makeRequest(method ?? undefined),
+    res: makeResponse(res),
+    file,
+  };
 }

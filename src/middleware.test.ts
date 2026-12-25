@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import type { IncomingMessage, ServerResponse } from "node:http";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import {
   restrictedToDir,
@@ -10,50 +9,14 @@ import {
   type Context,
   type Middleware,
 } from "#src/middleware.ts";
-import { setupTestContext, testFs } from "#src/test-helpers.ts";
+import {
+  StubResponse,
+  makeContext,
+  setupTestContext,
+  testFs,
+} from "#src/test-helpers.ts";
 
 const dir = "/assets";
-
-class StubResponse {
-  status: number | undefined;
-  headers: Record<string, string> | undefined;
-  body: string | undefined;
-
-  get writableEnded(): boolean {
-    return this.body !== undefined;
-  }
-
-  writeHead(status: number, headers?: Record<string, string>): this {
-    this.status = status;
-    this.headers = headers;
-    return this;
-  }
-
-  end(body?: string | Buffer): this {
-    this.body = body?.toString() ?? "";
-    return this;
-  }
-}
-
-function makeRequest(method: string | undefined): IncomingMessage {
-  return { method } as unknown as IncomingMessage;
-}
-
-function makeResponse(res: StubResponse): ServerResponse {
-  return res as unknown as ServerResponse;
-}
-
-function context(
-  res: StubResponse,
-  file: string,
-  method: string | null = "GET",
-): Context {
-  return {
-    req: makeRequest(method ?? undefined),
-    res: makeResponse(res),
-    file,
-  };
-}
 
 async function runOne(middleware: Middleware, ctx: Context): Promise<boolean> {
   let nextCalled = false;
@@ -89,7 +52,7 @@ describe("#runMiddleware", () => {
       };
 
     await runMiddleware([record("a"), record("b"), record("c")])(
-      context(new StubResponse(), "app.js"),
+      makeContext(new StubResponse(), { file: "app.js" }),
     );
 
     assert.deepEqual(calls, ["a", "b", "c"]);
@@ -111,7 +74,7 @@ describe("#runMiddleware", () => {
         calls.push("c");
         return next();
       },
-    ])(context(new StubResponse(), "app.js"));
+    ])(makeContext(new StubResponse(), { file: "app.js" }));
 
     assert.deepEqual(calls, ["a", "stop"]);
   });
@@ -119,7 +82,9 @@ describe("#runMiddleware", () => {
   it("404s when the chain ends with nothing written", async () => {
     const res = new StubResponse();
 
-    await runMiddleware([() => undefined])(context(res, "app.js"));
+    await runMiddleware([() => undefined])(
+      makeContext(res, { file: "app.js" }),
+    );
 
     assert.equal(res.status, 404);
   });
@@ -132,7 +97,7 @@ describe("#runMiddleware", () => {
         ctx.res.writeHead(200).end("ok");
         return next();
       },
-    ])(context(res, "app.js"));
+    ])(makeContext(res, { file: "app.js" }));
 
     assert.equal(res.status, 200);
     assert.equal(res.body, "ok");
@@ -142,7 +107,7 @@ describe("#runMiddleware", () => {
 describe("#withSupportedMethods", () => {
   it("calls next when the method is supported", async () => {
     const res = new StubResponse();
-    const ctx = context(res, "app.js", "GET");
+    const ctx = makeContext(res, { file: "app.js", method: "GET" });
 
     assert.equal(await runOne(withSupportedMethods(["GET"]), ctx), true);
     assert.equal(res.status, undefined);
@@ -150,7 +115,7 @@ describe("#withSupportedMethods", () => {
 
   it("405s when the method is not supported", async () => {
     const res = new StubResponse();
-    const ctx = context(res, "app.js", "POST");
+    const ctx = makeContext(res, { file: "app.js", method: "POST" });
 
     assert.equal(await runOne(withSupportedMethods(["GET"]), ctx), false);
     assert.equal(res.status, 405);
@@ -159,7 +124,7 @@ describe("#withSupportedMethods", () => {
   it("calls next for HEAD and OPTIONS", async () => {
     for (const method of ["HEAD", "OPTIONS"]) {
       const res = new StubResponse();
-      const ctx = context(res, "app.js", method);
+      const ctx = makeContext(res, { file: "app.js", method: method });
 
       assert.equal(await runOne(withSupportedMethods(["GET"]), ctx), true);
       assert.equal(res.status, undefined);
@@ -168,7 +133,7 @@ describe("#withSupportedMethods", () => {
 
   it("405s when the request has no method", async () => {
     const res = new StubResponse();
-    const ctx = context(res, "app.js", null);
+    const ctx = makeContext(res, { file: "app.js", method: null });
 
     assert.equal(await runOne(withSupportedMethods(["GET"]), ctx), false);
     assert.equal(res.status, 405);
@@ -178,7 +143,7 @@ describe("#withSupportedMethods", () => {
 describe("#restrictedToDir", () => {
   it("resolves a path inside the directory and calls next", async () => {
     const res = new StubResponse();
-    const ctx = context(res, "app.js");
+    const ctx = makeContext(res, { file: "app.js" });
 
     assert.equal(await runOne(restrictedToDir(dir), ctx), true);
     assert.equal(ctx.filePath, "/assets/app.js");
@@ -186,7 +151,7 @@ describe("#restrictedToDir", () => {
 
   it("allows a nested path inside the directory", async () => {
     const res = new StubResponse();
-    const ctx = context(res, "nested/app.js");
+    const ctx = makeContext(res, { file: "nested/app.js" });
 
     assert.equal(await runOne(restrictedToDir(dir), ctx), true);
     assert.equal(ctx.filePath, "/assets/nested/app.js");
@@ -194,7 +159,7 @@ describe("#restrictedToDir", () => {
 
   it("404s when the path escapes the directory", async () => {
     const res = new StubResponse();
-    const ctx = context(res, "../server.ts");
+    const ctx = makeContext(res, { file: "../server.ts" });
 
     assert.equal(await runOne(restrictedToDir(dir), ctx), false);
     assert.equal(res.status, 404);
@@ -203,7 +168,7 @@ describe("#restrictedToDir", () => {
   it("404s when the path is the directory itself", async () => {
     for (const file of ["", "."]) {
       const res = new StubResponse();
-      const ctx = context(res, file);
+      const ctx = makeContext(res, { file: file });
 
       assert.equal(await runOne(restrictedToDir(dir), ctx), false);
       assert.equal(res.status, 404);
@@ -214,7 +179,10 @@ describe("#restrictedToDir", () => {
 describe("#sendFile", () => {
   it("writes the file with a content type from its extension", async () => {
     const res = new StubResponse();
-    const ctx = { ...context(res, "app.js"), filePath: "/assets/app.js" };
+    const ctx = {
+      ...makeContext(res, { file: "app.js" }),
+      filePath: "/assets/app.js",
+    };
 
     await sendFile()(ctx, () => Promise.resolve());
 
@@ -228,7 +196,10 @@ describe("#sendFile", () => {
 
   it("falls back to octet-stream for an unknown extension", async () => {
     const res = new StubResponse();
-    const ctx = { ...context(res, "blob.bin"), filePath: "/assets/blob.bin" };
+    const ctx = {
+      ...makeContext(res, { file: "blob.bin" }),
+      filePath: "/assets/blob.bin",
+    };
 
     await sendFile()(ctx, () => Promise.resolve());
 
@@ -238,7 +209,10 @@ describe("#sendFile", () => {
 
   it("404s when the file is missing", async () => {
     const res = new StubResponse();
-    const ctx = { ...context(res, "nope.js"), filePath: "/assets/nope.js" };
+    const ctx = {
+      ...makeContext(res, { file: "nope.js" }),
+      filePath: "/assets/nope.js",
+    };
 
     await sendFile()(ctx, () => Promise.resolve());
 
@@ -247,7 +221,7 @@ describe("#sendFile", () => {
 
   it("500s when the read fails for another reason", async () => {
     const res = new StubResponse();
-    const ctx = { ...context(res, "app.js"), filePath: dir };
+    const ctx = { ...makeContext(res, { file: "app.js" }), filePath: dir };
 
     await sendFile()(ctx, () => Promise.resolve());
 
@@ -257,7 +231,9 @@ describe("#sendFile", () => {
   it("500s when no path was resolved", async () => {
     const res = new StubResponse();
 
-    await sendFile()(context(res, "app.js"), () => Promise.resolve());
+    await sendFile()(makeContext(res, { file: "app.js" }), () =>
+      Promise.resolve(),
+    );
 
     assert.equal(res.status, 500);
   });
@@ -267,7 +243,7 @@ describe("#serveStatic", () => {
   it("serves the file through the whole chain when the method is GET", async () => {
     const res = new StubResponse();
 
-    await serveStatic(dir)(context(res, "style.css"));
+    await serveStatic(dir)(makeContext(res, { file: "style.css" }));
 
     assert.equal(res.status, 200);
     assert.equal(res.headers?.["content-type"], "text/css; charset=utf-8");
@@ -277,7 +253,9 @@ describe("#serveStatic", () => {
   it("405s a non-GET before touching the file", async () => {
     const res = new StubResponse();
 
-    await serveStatic(dir)(context(res, "style.css", "POST"));
+    await serveStatic(dir)(
+      makeContext(res, { file: "style.css", method: "POST" }),
+    );
 
     assert.equal(res.status, 405);
   });
@@ -286,7 +264,7 @@ describe("#serveStatic", () => {
     for (const file of ["../server.ts", "nope.js"]) {
       const res = new StubResponse();
 
-      await serveStatic(dir)(context(res, file));
+      await serveStatic(dir)(makeContext(res, { file: file }));
 
       assert.equal(res.status, 404);
     }
