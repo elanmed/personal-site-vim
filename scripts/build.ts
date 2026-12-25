@@ -1,24 +1,13 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { root } from "#src/root.ts";
+import type { Char, Document, GroupName } from "#src/types.ts";
 
-interface Char {
-  ch: string;
-  group: string;
-  link?: string;
-}
-
-type Line = Char[];
-
-interface Document {
-  lines: Line[];
-}
-
-function paint(text: string, group: string): Char[] {
+function paint(text: string, group: GroupName): Char[] {
   return Array.from(text, (ch) => ({ ch, group }));
 }
 
-function linked(text: string, group: string, link: string): Char[] {
+function linked(text: string, group: GroupName, link: string): Char[] {
   return Array.from(text, (ch) => ({ ch, group, link }));
 }
 
@@ -92,9 +81,7 @@ const document: Document = {
   ],
 };
 
-const outputPath = fileURLToPath(
-  new URL("../dist/index.json", import.meta.url),
-);
+const outputPath = `${root}/dist/index.json`;
 
 mkdirSync(dirname(outputPath), { recursive: true });
 writeFileSync(outputPath, `${JSON.stringify(document, null, 2)}\n`);
