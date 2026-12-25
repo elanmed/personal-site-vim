@@ -17,6 +17,7 @@
     "lint": "eslint src scripts e2e playwright.config.ts",
     "types": "tsc",
     "test": "node --test",
+    "test:watch": "node --test --watch",
     "test:e2e": "playwright test",
     "prettier-format": "./scripts/prettier.sh write",
     "prettier-check": "./scripts/prettier.sh check",
