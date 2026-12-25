@@ -1,6 +1,6 @@
 import { useEffect, useState } from "@tanstack/redact";
-import { Grid } from "./Grid.tsx";
-import { Error } from "./Error.tsx";
+import { Grid } from "#src/client/Grid.tsx";
+import { Error } from "#src/client/Error.tsx";
 import { pageSchema } from "#src/shared/schema.ts";
 import type { Page } from "#src/shared/types.ts";
 

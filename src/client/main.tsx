@@ -1,5 +1,5 @@
 import { createRoot } from "@tanstack/redact/dom-client";
-import { App } from "./App.tsx";
+import { App } from "#src/client/App.tsx";
 
 const root = document.getElementById("root");
 

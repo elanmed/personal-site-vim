@@ -1,5 +1,6 @@
 import { defineConfig } from "eslint/config";
 import { importX } from "eslint-plugin-import-x";
+import react from "eslint-plugin-react";
 import reactHooks from "eslint-plugin-react-hooks";
 import eslint from "@eslint/js";
 import tseslint from "typescript-eslint";
@@ -20,6 +21,17 @@ export default defineConfig([
     },
     rules: {
       "import-x/no-cycle": "error",
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["./*", "../*"],
+              message: "Import through the #src/ alias, not a relative path.",
+            },
+          ],
+        },
+      ],
       "import-x/order": ["error", { "newlines-between": "never" }],
       "padding-line-between-statements": [
         "error",
@@ -36,6 +48,15 @@ export default defineConfig([
         },
       ],
     },
+  },
+  {
+    files: ["**/*.tsx"],
+    ...react.configs.flat.recommended,
+    rules: {
+      ...react.configs.flat.recommended.rules,
+      ...react.configs.flat["jsx-runtime"].rules,
+    },
+    settings: { react: { version: "19.3" } },
   },
   {
     files: ["**/*.tsx"],
