@@ -1,45 +1,55 @@
 import { createServer } from "node:http";
-import { existsSync, readFileSync } from "node:fs";
-import { basename, extname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import {
+  restrictedToDir,
+  runMiddleware,
+  sendFile,
+  withSupportedMethods,
+} from "#src/middleware.ts";
+import { root } from "#src/root.ts";
+import { isNullish } from "#src/utils.ts";
 
 const port = 3000;
-const distDir = fileURLToPath(new URL("../dist", import.meta.url));
-const indexFile = join(distDir, "index.html");
-const htmlType = "text/html; charset=utf-8";
+const distDir = join(root, "dist");
+const assetsDir = join(distDir, "assets");
 
-const contentTypes: Record<string, string> = {
-  ".html": htmlType,
-  ".js": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-};
+const serveAsset = runMiddleware([
+  withSupportedMethods(["GET"]),
+  restrictedToDir(assetsDir),
+  sendFile(),
+]);
 
-function responseFor(url: string | undefined): { file: string; type: string } {
-  if (url?.startsWith("/assets/") === true) {
-    const name = url.slice("/assets/".length);
-    if (name !== "" && basename(name) === name) {
-      const file = join(distDir, "assets", name);
-      if (existsSync(file)) {
-        const type = contentTypes[extname(file)] ?? "application/octet-stream";
-        return { file, type };
-      }
-    }
-  }
-
-  return { file: indexFile, type: htmlType };
-}
+const matchers = [
+  {
+    pattern: new URLPattern({ pathname: "/assets/:file" }),
+    handle: serveAsset,
+  },
+];
 
 const server = createServer((request, response) => {
-  const { file, type } = responseFor(request.url);
-
-  if (!existsSync(file)) {
-    response.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
-    response.end("missing build output: run npm run build\n");
+  if (isNullish(request.url)) {
+    response.writeHead(500).end();
     return;
   }
 
-  response.writeHead(200, { "content-type": type });
-  response.end(readFileSync(file));
+  for (const { pattern, handle } of matchers) {
+    const match = pattern.exec(request.url, "http://localhost");
+    if (match === null) continue;
+
+    handle({
+      req: request,
+      res: response,
+      file: match.pathname.groups["file"] ?? "",
+    }).catch((error: unknown) => {
+      console.error(error);
+      if (response.writableEnded) return;
+      response.writeHead(500).end();
+    });
+
+    return;
+  }
+
+  response.writeHead(404).end();
 });
 
 server.listen(port, () => {

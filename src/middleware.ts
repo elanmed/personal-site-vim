@@ -1,0 +1,105 @@
+import { readFile } from "node:fs/promises";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { extname, relative, resolve } from "node:path";
+import { isNullish, tryCatchAsync } from "#src/utils.ts";
+
+const contentTypes: Record<string, string> = {
+  ".css": "text/css; charset=utf-8",
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".ttf": "font/ttf",
+};
+
+const ALWAYS_ALLOWED = ["HEAD", "OPTIONS"];
+
+export interface Context {
+  req: IncomingMessage;
+  res: ServerResponse;
+  file: string;
+  filePath?: string;
+}
+
+export type Next = () => Promise<void>;
+
+export type Middleware = (ctx: Context, next: Next) => Promise<void> | void;
+
+export function runMiddleware(middleware: Middleware[]) {
+  return async (ctx: Context): Promise<void> => {
+    let index = 0;
+
+    const next = async (): Promise<void> => {
+      const fn = middleware[index++];
+
+      if (isNullish(fn)) {
+        if (!ctx.res.writableEnded) {
+          ctx.res.writeHead(404).end();
+        }
+        return;
+      }
+
+      await fn(ctx, next);
+    };
+
+    await next();
+  };
+}
+
+export function withSupportedMethods(supportedMethods: string[]): Middleware {
+  return (ctx, next) => {
+    const method = ctx.req.method;
+
+    if (isNullish(method)) {
+      ctx.res.writeHead(405).end();
+      return;
+    }
+
+    if (ALWAYS_ALLOWED.includes(method)) {
+      return next();
+    }
+
+    if (!supportedMethods.includes(method)) {
+      ctx.res.writeHead(405).end();
+      return;
+    }
+
+    return next();
+  };
+}
+
+export function restrictedToDir(dir: string): Middleware {
+  return (ctx, next) => {
+    const resolved = resolve(dir, ctx.file);
+    const inside = relative(dir, resolved);
+
+    if (inside === "" || inside.startsWith("..")) {
+      ctx.res.writeHead(404).end();
+      return;
+    }
+
+    ctx.filePath = resolved;
+    return next();
+  };
+}
+
+export function sendFile(): Middleware {
+  return async (ctx) => {
+    if (isNullish(ctx.filePath)) {
+      ctx.res.writeHead(500).end();
+      return;
+    }
+
+    const type =
+      contentTypes[extname(ctx.filePath)] ?? "application/octet-stream";
+
+    const result = await tryCatchAsync(readFile(ctx.filePath));
+
+    if (!result.ok) {
+      const code = (result.error as NodeJS.ErrnoException).code;
+      ctx.res.writeHead(code === "ENOENT" ? 404 : 500).end();
+      return;
+    }
+
+    ctx.res.writeHead(200, { "content-type": type }).end(result.value);
+  };
+}
