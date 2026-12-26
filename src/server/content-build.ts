@@ -78,7 +78,7 @@ function parsePage(relPath: string, raw: string): Page {
     assertNoTabs(raw);
 
     const { frontmatter, body } = splitFrontmatter(raw);
-    const document = parseDocument(body);
+    const document = parseDocument(body, relPath);
 
     return {
       title: frontmatter.title,

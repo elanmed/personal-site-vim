@@ -64,6 +64,50 @@ describe("#buildContent", () => {
     assert.equal(written(join(MARKDOWN_DIR, "index.md")), INDEX);
   });
 
+  it("stamps a resolved link target on every char of the link span (§14.1)", () => {
+    testFs._files.set(join(CONTENT_DIR, "about.md"), INDEX);
+    testFs._dirs.add(join(CONTENT_DIR, "blog"));
+    testFs._files.set(
+      join(CONTENT_DIR, "blog/post.md"),
+      [
+        "---",
+        "title: Personal site",
+        "description: A site",
+        "---",
+        "[about](../about.md)",
+        "",
+      ].join("\n"),
+    );
+
+    buildContent();
+
+    const page = writtenPage(join(PAGES_DIR, "blog/post.json"));
+    assert.deepEqual(page.lines, [
+      [
+        { ch: "[", group: "punctuation.delimiter", link: "/about" },
+        { ch: "a", group: "markup.link.label", link: "/about" },
+        { ch: "b", group: "markup.link.label", link: "/about" },
+        { ch: "o", group: "markup.link.label", link: "/about" },
+        { ch: "u", group: "markup.link.label", link: "/about" },
+        { ch: "t", group: "markup.link.label", link: "/about" },
+        { ch: "]", group: "punctuation.delimiter", link: "/about" },
+        { ch: "(", group: "punctuation.delimiter", link: "/about" },
+        { ch: ".", group: "markup.link.url", link: "/about" },
+        { ch: ".", group: "markup.link.url", link: "/about" },
+        { ch: "/", group: "markup.link.url", link: "/about" },
+        { ch: "a", group: "markup.link.url", link: "/about" },
+        { ch: "b", group: "markup.link.url", link: "/about" },
+        { ch: "o", group: "markup.link.url", link: "/about" },
+        { ch: "u", group: "markup.link.url", link: "/about" },
+        { ch: "t", group: "markup.link.url", link: "/about" },
+        { ch: ".", group: "markup.link.url", link: "/about" },
+        { ch: "m", group: "markup.link.url", link: "/about" },
+        { ch: "d", group: "markup.link.url", link: "/about" },
+        { ch: ")", group: "punctuation.delimiter", link: "/about" },
+      ],
+    ]);
+  });
+
   it("mirrors a nested directory and maps its index.md to the directory route", () => {
     testFs._dirs.add(join(CONTENT_DIR, "blog"));
     testFs._files.set(join(CONTENT_DIR, "blog/index.md"), INDEX);

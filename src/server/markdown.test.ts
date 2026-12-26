@@ -1,32 +1,55 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { inlineSpans, parseDocument } from "#src/server/markdown.ts";
+import type { MdCell, MdRow } from "#src/shared/types.ts";
+
+const REL_PATH = "index.md";
 
 function linesOf(source: string): string[][] {
-  return parseDocument(source).lines.map((line) => line.map((char) => char.ch));
+  return parseDocument(source, REL_PATH).lines.map((line) =>
+    line.map((char) => char.ch),
+  );
 }
 
-// Each MdRow as runs of `group[characters]`, so an expectation names the group
-// of every char in one literal.
-function painted(source: string): string[] {
-  return parseDocument(source).lines.map((line) => {
-    const runs: string[] = [];
-    let group: string | undefined;
-    let text = "";
+// Each MdRow as runs of `label[characters]`, so an expectation names the group
+// or link target of every char in one literal.
+function runsOf(
+  line: MdRow,
+  labelOf: (char: MdCell) => string | undefined,
+): string {
+  const runs: string[] = [];
+  let label: string | undefined;
+  let text = "";
 
-    for (const char of line) {
-      if (char.group !== group) {
-        if (group !== undefined) runs.push(`${group}[${text}]`);
-        group = char.group;
-        text = "";
-      }
-      text += char.ch;
+  for (const char of line) {
+    const next = labelOf(char);
+
+    if (text !== "" && next !== label) {
+      runs.push(`${label ?? "none"}[${text}]`);
+      text = "";
     }
 
-    if (group !== undefined && text !== "") runs.push(`${group}[${text}]`);
+    label = next;
+    text += char.ch;
+  }
 
-    return runs.join(" ");
-  });
+  if (text !== "") {
+    runs.push(`${label ?? "none"}[${text}]`);
+  }
+
+  return runs.join(" ");
+}
+
+function linked(source: string, relPath: string): string[] {
+  return parseDocument(source, relPath).lines.map((line) =>
+    runsOf(line, (char) => char.link),
+  );
+}
+
+function painted(source: string): string[] {
+  return parseDocument(source, REL_PATH).lines.map((line) =>
+    runsOf(line, (char) => char.group),
+  );
 }
 
 describe("#parseDocument", () => {
@@ -86,7 +109,7 @@ describe("#parseDocument", () => {
 
   it("throws naming the line when the source contains a tab", () => {
     assert.throws(
-      () => parseDocument("one\n\n- \titem\n"),
+      () => parseDocument("one\n\n- \titem\n", REL_PATH),
       new RegExp("source contains a tab on line 3"),
     );
   });
@@ -155,6 +178,56 @@ describe("#parseDocument", () => {
         'punctuation.delimiter[[] markup.link.label[lab] punctuation.delimiter[](] markup.link.url[dest] text[ ] punctuation.delimiter["] text[title] punctuation.delimiter[")]',
       ]);
     });
+  });
+
+  describe("when a link's destination is a relative .md path", () => {
+    it("stamps the resolved target on every char of the link span (§14.1)", () => {
+      assert.deepEqual(linked("see [about](about.md) here\n", REL_PATH), [
+        "none[see ] /about[[about](about.md)] none[ here]",
+      ]);
+    });
+
+    it("resolves it from the source file's directory (§14.2)", () => {
+      assert.deepEqual(linked("[up](../about.md)\n", "blog/post.md"), [
+        "/about[[up](../about.md)]",
+      ]);
+    });
+
+    it("stamps an angle-bracket destination's link span too (§14.1)", () => {
+      assert.deepEqual(linked("[x](<about.md>)\n", REL_PATH), [
+        "/about[[x](<about.md>)]",
+      ]);
+    });
+
+    it("stamps the title chars inside the link span too (§14.1)", () => {
+      assert.deepEqual(linked('[x](about.md "T")\n', REL_PATH), [
+        '/about[[x](about.md "T")]',
+      ]);
+    });
+
+    it("stamps a link in a list item over its shifted offsets (§14.1)", () => {
+      assert.deepEqual(linked("- [about](about.md)\n", REL_PATH), [
+        "none[- ] /about[[about](about.md)]",
+      ]);
+    });
+
+    it("stamps a link in a blockquote over its shifted offsets (§14.1)", () => {
+      assert.deepEqual(linked("> [about](about.md)\n", REL_PATH), [
+        "none[> ] /about[[about](about.md)]",
+      ]);
+    });
+  });
+
+  it("keeps an http(s) link destination verbatim (§14.2)", () => {
+    assert.deepEqual(linked("[docs](https://example.com)\n", REL_PATH), [
+      "https://example.com[[docs](https://example.com)]",
+    ]);
+  });
+
+  it("gives an anchor-only link no target (§14.2)", () => {
+    assert.deepEqual(linked("[x](#section)\n", REL_PATH), [
+      "none[[x](#section)]",
+    ]);
   });
 
   describe("when highlighting lists", () => {

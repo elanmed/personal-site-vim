@@ -1,6 +1,7 @@
 import Markdown from "@tree-sitter-grammars/tree-sitter-markdown";
 import Parser from "tree-sitter";
 import { captures, highlightQueries, paint } from "#src/server/highlights.ts";
+import { linkTarget } from "#src/server/links.ts";
 import { assertAtBuildtime, assertAtRuntime } from "#src/shared/asserts.ts";
 import type { Document, GroupName } from "#src/shared/types.ts";
 
@@ -28,7 +29,7 @@ interface SourceRow {
 }
 
 // Two passes: blocks, then inline content over the placeholder ranges.
-export function parseDocument(source: string): Document {
+export function parseDocument(source: string, relPath: string): Document {
   assertNoTabs(source);
 
   const blockTree = blockParser.parse(source);
@@ -37,12 +38,43 @@ export function parseDocument(source: string): Document {
     captures(blockTree.rootNode, highlightQueries.block),
     captures(inlineTree.rootNode, highlightQueries.inline),
   ]);
+  const links = linkTargetsByOffset(inlineTree.rootNode, relPath);
 
   return {
     lines: buildLines(source, blockTree).map((line) =>
-      line.map(({ ch, offset }) => ({ ch, group: groupAt(groups, offset) })),
+      line.map(({ ch, offset }) => {
+        const group = groupAt(groups, offset);
+        const link = links.get(offset);
+
+        return link === undefined ? { ch, group } : { ch, group, link };
+      }),
     ),
   };
+}
+
+function linkTargetsByOffset(
+  root: Parser.SyntaxNode,
+  relPath: string,
+): Map<number, string> {
+  const links = new Map<number, string>();
+
+  visit(root, (node) => {
+    if (node.type !== "inline_link") return;
+
+    const destination = node.children.find(
+      (child) => child.type === "link_destination",
+    );
+    if (destination === undefined) return;
+
+    const target = linkTarget(destination.text, relPath);
+    if (target === undefined) return;
+
+    for (let offset = node.startIndex; offset < node.endIndex; offset += 1) {
+      links.set(offset, target);
+    }
+  });
+
+  return links;
 }
 
 function groupAt(groups: GroupName[], offset: number): GroupName {
