@@ -32,9 +32,7 @@ export interface ScreenRow {
 }
 
 export function layoutScreenRows(mdRows: MdRow[], cols: number): ScreenRow[] {
-  return mdRows.flatMap((mdRow, fromMdRow) =>
-    wrap(mdRow, { cols, fromMdRow }),
-  );
+  return mdRows.flatMap((mdRow, fromMdRow) => wrap(mdRow, { cols, fromMdRow }));
 }
 
 export function wrap(
