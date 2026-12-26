@@ -9,10 +9,10 @@ import {
   useState,
 } from "@tanstack/redact";
 import {
-  fitScreenGeometry,
-  layoutScreenRows,
-  type ScreenRow,
+  recomputeScreenLayout,
   type ScreenGeometry,
+  type ScreenLayout,
+  type ScreenRow,
 } from "#src/client/geometry.ts";
 import {
   clampMdCursor,
@@ -31,16 +31,28 @@ const GRID_PADDING = 16;
 const OVERSCAN = 4;
 const CELL_WIDTH_PADDING = 1;
 const CELL_HEIGHT_PADDING = 8;
+const NO_SCREEN_ROWS: ScreenRow[] = [];
 
 interface GridProps {
   page: Page;
+}
+
+interface LayoutState {
+  layout: ScreenLayout | null;
+  resizeCells: boolean;
+  reapplyVisibility: boolean;
 }
 
 export function Grid({ page }: GridProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const probeRef = useRef<HTMLSpanElement | null>(null);
-  const [geometry, setGeometry] = useState<ScreenGeometry | null>(null);
+  const [layoutState, setLayoutState] = useState<LayoutState>({
+    layout: null,
+    resizeCells: false,
+    reapplyVisibility: false,
+  });
+  const layout = layoutState.layout;
   const [mdCursor, setMdCursor] = useState<MdCursor>(() =>
     clampMdCursor(page.lines, {
       mdCursor: loadMdCursor({ storage: window.localStorage }),
@@ -48,11 +60,8 @@ export function Grid({ page }: GridProps) {
   );
   const [pending, setPending] = useState("");
 
-  const cols = geometry === null ? null : geometry.cols;
-  const screenRows = useMemo(
-    () => (cols === null ? [] : layoutScreenRows(page.lines, cols)),
-    [page.lines, cols],
-  );
+  const geometry = layout?.geometry ?? null;
+  const screenRows = layout?.screenRows ?? NO_SCREEN_ROWS;
   const screenCursor = useMemo(
     () =>
       screenRows.length === 0 ? null : toScreenCursor(screenRows, { mdCursor }),
@@ -105,10 +114,11 @@ export function Grid({ page }: GridProps) {
     storeMdCursor({ storage: window.localStorage, mdCursor });
   }, [mdCursor]);
 
+  const cellH = geometry?.cellH ?? 0;
   const virtualizer = useVirtualizer({
-    count: screenRows.length,
+    count: layout?.totalRows ?? 0,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => geometry?.cellH ?? 0,
+    estimateSize: () => cellH,
     overscan: OVERSCAN,
   });
 
@@ -135,19 +145,29 @@ export function Grid({ page }: GridProps) {
       if (container === null || scroll === null || probe === null) return;
 
       const probeRect = probe.getBoundingClientRect();
+      const cellSize = {
+        cellW: probeRect.width / PROBE_TEXT.length + CELL_WIDTH_PADDING,
+        cellH: probeRect.height + CELL_HEIGHT_PADDING,
+      };
+      const box = {
+        width: scroll.clientWidth,
+        height: container.clientHeight - GRID_PADDING * 2,
+      };
 
-      setGeometry(
-        fitScreenGeometry(
-          {
-            cellW: probeRect.width / PROBE_TEXT.length + CELL_WIDTH_PADDING,
-            cellH: probeRect.height + CELL_HEIGHT_PADDING,
-          },
-          {
-            width: scroll.clientWidth,
-            height: container.clientHeight - GRID_PADDING * 2,
-          },
-        ),
-      );
+      setLayoutState((previous) => {
+        const result = recomputeScreenLayout(page.lines, {
+          previous: previous.layout,
+          cellSize,
+          box,
+        });
+
+        return {
+          layout: result.layout,
+          resizeCells: previous.resizeCells || result.cellSizeChanged,
+          reapplyVisibility:
+            previous.reapplyVisibility || result.reapplyVisibility,
+        };
+      });
     };
 
     measure();
@@ -156,13 +176,32 @@ export function Grid({ page }: GridProps) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [page.lines]);
 
   useLayoutEffect(() => {
-    if (geometry === null) return;
+    if (layoutState.layout === null) return;
+    if (!layoutState.resizeCells && !layoutState.reapplyVisibility) return;
+
+    if (layoutState.resizeCells) {
+      virtualizer.measure();
+    }
+
+    if (layoutState.reapplyVisibility && screenCursor !== null) {
+      virtualizer.scrollToIndex(screenCursor.screenRow, { align: "auto" });
+    }
+
+    setLayoutState((previous) => ({
+      layout: previous.layout,
+      resizeCells: false,
+      reapplyVisibility: false,
+    }));
+  }, [layoutState, screenCursor, virtualizer]);
+
+  useLayoutEffect(() => {
+    if (layout === null) return;
 
     document.getElementById("root")?.setAttribute("data-app-ready", "");
-  }, [geometry]);
+  }, [layout]);
 
   return (
     <div
@@ -196,20 +235,20 @@ export function Grid({ page }: GridProps) {
         style={{
           overflowY: "auto",
           scrollbarGutter: "stable",
-          height: geometry === null ? 0 : geometry.rows * geometry.cellH,
+          height: layout === null ? 0 : layout.windowHeight,
         }}
       >
         <div
           style={{
             position: "relative",
-            height: virtualizer.getTotalSize(),
+            height: layout === null ? 0 : layout.contentHeight,
           }}
         >
-          {geometry === null ? null : (
+          {layout === null ? null : (
             <RowViews
               screenRows={screenRows}
               items={virtualizer.getVirtualItems()}
-              geometry={geometry}
+              geometry={layout.geometry}
               cursor={screenCursor}
             />
           )}

@@ -7,14 +7,24 @@ export interface ScreenGeometry {
   rows: number;
 }
 
+export interface CellSize {
+  cellW: number;
+  cellH: number;
+}
+
+export interface ContainerBox {
+  width: number;
+  height: number;
+}
+
 export interface Viewport {
   topScreenRow: number;
   rows: number;
 }
 
 export function fitScreenGeometry(
-  cellSize: { cellW: number; cellH: number },
-  box: { width: number; height: number },
+  cellSize: CellSize,
+  box: ContainerBox,
 ): ScreenGeometry {
   return {
     cellW: cellSize.cellW,
@@ -98,4 +108,106 @@ function padRow(
     cells: [...cells, ...padding],
     usedCols: cells.length,
   };
+}
+
+export interface ScreenLayout {
+  mdRows: MdRow[];
+  geometry: ScreenGeometry;
+  screenRows: ScreenRow[];
+  totalRows: number;
+  windowHeight: number;
+  contentHeight: number;
+}
+
+export interface RecomputeScreenLayoutOptions {
+  previous: ScreenLayout | null;
+  cellSize: CellSize;
+  box: ContainerBox;
+}
+
+export interface ScreenLayoutUpdate {
+  layout: ScreenLayout;
+  cellSizeChanged: boolean;
+  reapplyVisibility: boolean;
+}
+
+export function recomputeScreenLayout(
+  mdRows: MdRow[],
+  options: RecomputeScreenLayoutOptions,
+): ScreenLayoutUpdate {
+  const { previous, cellSize, box } = options;
+  const geometry = fitScreenGeometry(cellSize, box);
+  const cellSizeChanged = didCellSizeChange(previous, geometry);
+  const rewrap = needsRewrap(previous, { mdRows, cols: geometry.cols });
+  const rowsChanged = didRowsChange(previous, geometry);
+  const reapplyVisibility = shouldReapplyVisibility({
+    rewrap,
+    rowsChanged,
+    cellSizeChanged,
+  });
+  const screenRows = resolveScreenRows(previous, {
+    mdRows,
+    cols: geometry.cols,
+    rewrap,
+  });
+  const totalRows = screenRows.length;
+
+  return {
+    layout: {
+      mdRows,
+      geometry,
+      screenRows,
+      totalRows,
+      windowHeight: geometry.rows * geometry.cellH,
+      contentHeight: totalRows * geometry.cellH,
+    },
+    cellSizeChanged,
+    reapplyVisibility,
+  };
+}
+
+function didCellSizeChange(
+  previous: ScreenLayout | null,
+  geometry: ScreenGeometry,
+): boolean {
+  if (previous === null) return false;
+  if (previous.geometry.cellW !== geometry.cellW) return true;
+  return previous.geometry.cellH !== geometry.cellH;
+}
+
+function needsRewrap(
+  previous: ScreenLayout | null,
+  options: { mdRows: MdRow[]; cols: number },
+): boolean {
+  if (previous === null) return true;
+  if (previous.mdRows !== options.mdRows) return true;
+  return previous.geometry.cols !== options.cols;
+}
+
+function didRowsChange(
+  previous: ScreenLayout | null,
+  geometry: ScreenGeometry,
+): boolean {
+  if (previous === null) return true;
+  return previous.geometry.rows !== geometry.rows;
+}
+
+function shouldReapplyVisibility(options: {
+  rewrap: boolean;
+  rowsChanged: boolean;
+  cellSizeChanged: boolean;
+}): boolean {
+  if (options.rewrap) return false;
+  if (options.cellSizeChanged) return false;
+  return options.rowsChanged;
+}
+
+function resolveScreenRows(
+  previous: ScreenLayout | null,
+  options: { mdRows: MdRow[]; cols: number; rewrap: boolean },
+): ScreenRow[] {
+  if (previous === null || options.rewrap) {
+    return layoutScreenRows(options.mdRows, options.cols);
+  }
+  return previous.screenRows;
 }
