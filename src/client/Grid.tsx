@@ -40,7 +40,7 @@ interface GridProps {
 interface LayoutState {
   layout: ScreenLayout | null;
   resizeCells: boolean;
-  reapplyVisibility: boolean;
+  cursorNeedsScroll: boolean;
 }
 
 export function Grid({ page }: GridProps) {
@@ -50,7 +50,7 @@ export function Grid({ page }: GridProps) {
   const [layoutState, setLayoutState] = useState<LayoutState>({
     layout: null,
     resizeCells: false,
-    reapplyVisibility: false,
+    cursorNeedsScroll: false,
   });
   const layout = layoutState.layout;
   const [mdCursor, setMdCursor] = useState<MdCursor>(() =>
@@ -116,7 +116,7 @@ export function Grid({ page }: GridProps) {
 
   const cellH = geometry?.cellH ?? 0;
   const virtualizer = useVirtualizer({
-    count: layout?.totalRows ?? 0,
+    count: layout?.screenRows.length ?? 0,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => cellH,
     overscan: OVERSCAN,
@@ -164,8 +164,8 @@ export function Grid({ page }: GridProps) {
         return {
           layout: result.layout,
           resizeCells: previous.resizeCells || result.cellSizeChanged,
-          reapplyVisibility:
-            previous.reapplyVisibility || result.reapplyVisibility,
+          cursorNeedsScroll:
+            previous.cursorNeedsScroll || result.cursorNeedsScroll,
         };
       });
     };
@@ -180,20 +180,20 @@ export function Grid({ page }: GridProps) {
 
   useLayoutEffect(() => {
     if (layoutState.layout === null) return;
-    if (!layoutState.resizeCells && !layoutState.reapplyVisibility) return;
+    if (!layoutState.resizeCells && !layoutState.cursorNeedsScroll) return;
 
     if (layoutState.resizeCells) {
       virtualizer.measure();
     }
 
-    if (layoutState.reapplyVisibility && screenCursor !== null) {
+    if (layoutState.cursorNeedsScroll && screenCursor !== null) {
       virtualizer.scrollToIndex(screenCursor.screenRow, { align: "auto" });
     }
 
     setLayoutState((previous) => ({
       layout: previous.layout,
       resizeCells: false,
-      reapplyVisibility: false,
+      cursorNeedsScroll: false,
     }));
   }, [layoutState, screenCursor, virtualizer]);
 

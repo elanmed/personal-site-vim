@@ -174,7 +174,6 @@ const PREVIOUS_LAYOUT: ScreenLayout = {
   mdRows: MD_ROWS,
   geometry: { cellW: 10, cellH: 20, cols: 4, rows: 4 },
   screenRows: WRAPPED_ROWS,
-  totalRows: 2,
   windowHeight: 80,
   contentHeight: 40,
 };
@@ -201,17 +200,16 @@ describe("#recomputeScreenLayout", () => {
               usedCols: 5,
             },
           ],
-          totalRows: 1,
           windowHeight: 80,
           contentHeight: 20,
         },
         cellSizeChanged: false,
-        reapplyVisibility: false,
+        cursorNeedsScroll: false,
       },
     );
   });
 
-  it("re-wraps every MdRow, totalRows and the pixel heights when cols changes (§10.3)", () => {
+  it("re-wraps every MdRow, the screen rows and the pixel heights when cols changes (§10.3)", () => {
     // cols 8:
     // "ab cd   "
     assert.deepEqual(
@@ -232,12 +230,11 @@ describe("#recomputeScreenLayout", () => {
               usedCols: 5,
             },
           ],
-          totalRows: 1,
           windowHeight: 80,
           contentHeight: 20,
         },
         cellSizeChanged: false,
-        reapplyVisibility: false,
+        cursorNeedsScroll: false,
       },
     );
   });
@@ -263,12 +260,11 @@ describe("#recomputeScreenLayout", () => {
               usedCols: 4,
             },
           ],
-          totalRows: 1,
           windowHeight: 80,
           contentHeight: 20,
         },
         cellSizeChanged: false,
-        reapplyVisibility: false,
+        cursorNeedsScroll: false,
       },
     );
   });
@@ -294,12 +290,11 @@ describe("#recomputeScreenLayout", () => {
               usedCols: 5,
             },
           ],
-          totalRows: 1,
           windowHeight: 180,
           contentHeight: 20,
         },
         cellSizeChanged: false,
-        reapplyVisibility: false,
+        cursorNeedsScroll: false,
       },
     );
   });
@@ -320,12 +315,11 @@ describe("#recomputeScreenLayout", () => {
         mdRows: MD_ROWS,
         geometry: { cellW: 10, cellH: 20, cols: 4, rows: 9 },
         screenRows: WRAPPED_ROWS,
-        totalRows: 2,
         windowHeight: 180,
         contentHeight: 40,
       },
       cellSizeChanged: false,
-      reapplyVisibility: true,
+      cursorNeedsScroll: true,
     });
   });
 
@@ -345,12 +339,11 @@ describe("#recomputeScreenLayout", () => {
         mdRows: MD_ROWS,
         geometry: { cellW: 9.5, cellH: 10, cols: 4, rows: 9 },
         screenRows: WRAPPED_ROWS,
-        totalRows: 2,
         windowHeight: 90,
         contentHeight: 20,
       },
       cellSizeChanged: true,
-      reapplyVisibility: false,
+      cursorNeedsScroll: false,
     });
   });
 
@@ -370,12 +363,11 @@ describe("#recomputeScreenLayout", () => {
         mdRows: MD_ROWS,
         geometry: { cellW: 9.5, cellH: 20, cols: 4, rows: 4 },
         screenRows: WRAPPED_ROWS,
-        totalRows: 2,
         windowHeight: 80,
         contentHeight: 40,
       },
       cellSizeChanged: true,
-      reapplyVisibility: false,
+      cursorNeedsScroll: false,
     });
   });
 
@@ -395,12 +387,11 @@ describe("#recomputeScreenLayout", () => {
         mdRows: MD_ROWS,
         geometry: { cellW: 10, cellH: 20, cols: 4, rows: 4 },
         screenRows: WRAPPED_ROWS,
-        totalRows: 2,
         windowHeight: 80,
         contentHeight: 40,
       },
       cellSizeChanged: false,
-      reapplyVisibility: false,
+      cursorNeedsScroll: false,
     });
   });
 });

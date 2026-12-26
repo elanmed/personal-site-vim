@@ -114,7 +114,6 @@ export interface ScreenLayout {
   mdRows: MdRow[];
   geometry: ScreenGeometry;
   screenRows: ScreenRow[];
-  totalRows: number;
   windowHeight: number;
   contentHeight: number;
 }
@@ -128,7 +127,7 @@ export interface RecomputeScreenLayoutOptions {
 export interface ScreenLayoutUpdate {
   layout: ScreenLayout;
   cellSizeChanged: boolean;
-  reapplyVisibility: boolean;
+  cursorNeedsScroll: boolean;
 }
 
 export function recomputeScreenLayout(
@@ -140,7 +139,7 @@ export function recomputeScreenLayout(
   const cellSizeChanged = didCellSizeChange(previous, geometry);
   const rewrap = needsRewrap(previous, { mdRows, cols: geometry.cols });
   const rowsChanged = didRowsChange(previous, geometry);
-  const reapplyVisibility = shouldReapplyVisibility({
+  const cursorNeedsScroll = shouldScrollCursorIntoView({
     rewrap,
     rowsChanged,
     cellSizeChanged,
@@ -150,19 +149,16 @@ export function recomputeScreenLayout(
     cols: geometry.cols,
     rewrap,
   });
-  const totalRows = screenRows.length;
-
   return {
     layout: {
       mdRows,
       geometry,
       screenRows,
-      totalRows,
       windowHeight: geometry.rows * geometry.cellH,
-      contentHeight: totalRows * geometry.cellH,
+      contentHeight: screenRows.length * geometry.cellH,
     },
     cellSizeChanged,
-    reapplyVisibility,
+    cursorNeedsScroll,
   };
 }
 
@@ -171,8 +167,10 @@ function didCellSizeChange(
   geometry: ScreenGeometry,
 ): boolean {
   if (previous === null) return false;
-  if (previous.geometry.cellW !== geometry.cellW) return true;
-  return previous.geometry.cellH !== geometry.cellH;
+  return (
+    previous.geometry.cellW !== geometry.cellW ||
+    previous.geometry.cellH !== geometry.cellH
+  );
 }
 
 function needsRewrap(
@@ -180,6 +178,7 @@ function needsRewrap(
   options: { mdRows: MdRow[]; cols: number },
 ): boolean {
   if (previous === null) return true;
+  // A new line array means new content even when cols is unchanged.
   if (previous.mdRows !== options.mdRows) return true;
   return previous.geometry.cols !== options.cols;
 }
@@ -188,11 +187,11 @@ function didRowsChange(
   previous: ScreenLayout | null,
   geometry: ScreenGeometry,
 ): boolean {
-  if (previous === null) return true;
+  if (previous === null) return false;
   return previous.geometry.rows !== geometry.rows;
 }
 
-function shouldReapplyVisibility(options: {
+function shouldScrollCursorIntoView(options: {
   rewrap: boolean;
   rowsChanged: boolean;
   cellSizeChanged: boolean;
