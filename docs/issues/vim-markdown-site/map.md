@@ -57,6 +57,8 @@ A spec precise enough for an implementation session to build the site from with 
 - [Page head and metadata](decisions/14-page-head-and-metadata-RESOLVED.md): YAML frontmatter on every content file (`---` fences, `yaml` package, stripped before parse) with required `title` and `description` — missing/malformed fails the build, no fallbacks; metadata sits at the top level of the page artifact (`{ title, description, lines }`); head gets `<title>`, description meta, fixed `lang="en"`, standard viewport, `public/favicon.svg`, `<noscript>` redirect to `/markdown/<path>.md` (head refresh + body link).
 - [Prototype: the verbatim grid at two widths](decisions/15-prototype-verbatim-grid-RESOLVED.md): `prototype/verbatim-grid.html` (every v1 construct, 80 and 40 cols, ticket 08 palette) looks beautiful — verbatim reading holds at both widths, the colour mapping reads well with no extra glyph groups, and 40-col wrapping holds cleanly.
 
+- [Gutter outside the grid](decisions/21-gutter-outside-the-grid-RESOLVED.md): line numbers sit beside the grid, not in it; `gutterCols = digits(mdRows.length) + 1` cells from `cellW`, `cols = max(1, floor((clientWidth - gutterW) / cellW))`; 1-based **MdRow** index on its first **ScreenRow**, blank on continuations; `lineNr` = `base03`, no cursor-row emphasis; the status row spans `cols + gutterCols` from column 0.
+
 ## Not yet specified
 
 - **Images** — how a cell grid shows one: a keymap-into-dialog, a new tab, a placeholder cell?

@@ -27,6 +27,10 @@ _Avoid_: Display line, md row
 One **MdCell** occupying one column of a **ScreenRow**, or the filler that pads the **ScreenRow** out to `cols`.
 _Avoid_: Column, slot
 
+**Gutter**:
+The column of line numbers beside the **ScreenRow** grid: an **MdRow**'s 1-based position on its first **ScreenRow**, blank beside its continuation **ScreenRows**. It is not made of **ScreenCells**; the **ScreenCursor** never enters it.
+_Avoid_: line number column, number column
+
 **Viewport**:
 The visible window onto the **ScreenRows**: a `topScreenRow` and a height in rows.
 

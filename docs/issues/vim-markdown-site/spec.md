@@ -315,9 +315,14 @@ A hidden probe span in the grid's monospace font is measured once with `getBound
 Sizes come from the container's own box, never the viewport:
 
 ```
-cols = floor(clientWidth / cellW)                // scrollbar excluded
-rows = floor((containerHeight - cellH) / cellH)  // the status Row holds its own cellH
+gutterCols = digits(mdRows.length) + 1                  // the Gutter (§10.6)
+gutterW = gutterCols * cellW
+cols = max(1, floor((clientWidth - gutterW) / cellW))   // scrollbar excluded; the text grid only
+rows = floor((containerHeight - cellH) / cellH)         // the status Row holds its own cellH
 ```
+
+- `cols` is the text grid's width and excludes the **Gutter**; the status row lays out over the full `cols + gutterCols` (§13.1).
+- The `max(1, …)` clamp keeps `wrap` (§10.2) terminating when the window is narrower than the Gutter plus one cell.
 
 ### 10.2 Wrapping (pure function, §19 node tier)
 
@@ -346,10 +351,12 @@ wrap(line, cols) -> Row[]        // Row = { lineIndex, startCol, cells: Cell[col
 - Every **Row** is exactly `cols` Cells: unused tail cells are `{ ch: " ", group: "text" }`.
 - An empty **Line** is one blank Row of `cols` spaces.
 - `totalRows` = sum of Rows per **Line**.
+- `cols` is the text grid's width and already excludes the **Gutter** (§10.6).
 
 ### 10.3 What a geometry change recomputes
 
 - `cols` and `rows` always.
+- `gutterCols`/`gutterW` always, from the **Document**'s **MdRow** count and `cellW`; when `gutterW` changes, `cols` changes with it and the wrap follows.
 - The wrap of every **Line**, `totalRows` and all Row indices **only when `cols` changed**.
 - A `rows`-only change resizes the window and re-applies the visibility rule.
 - A `cellW`/`cellH` change with `cols` unchanged updates the CSS cell size and the pixel heights (`rows * cellH`, `totalRows * cellH`) without re-wrapping.
@@ -362,6 +369,17 @@ rAF-coalesced live reflow: the observer marks the grid dirty and at most one rec
 
 The **Cursor** keeps its logical `(line, col)`; its **desired column** becomes its new screen column; then scroll the minimum to keep the Cursor's new **Row** visible (`scrollToIndex(cursorRow, { align: "auto" })`, after the virtualizer's `count` is updated). Nothing else about the scroll position is preserved.
 
+### 10.6 Gutter
+
+The **Gutter** is the column of line numbers beside the text grid. It is outside the **ScreenRow** model: made of no **ScreenCells**, never entered by the **ScreenCursor** (§12.1), carrying no highlight group.
+
+- `gutterCols = digits(mdRows.length) + 1`: the number right-aligned in the digit width, then one blank cell separating it from the grid. Fixed for the whole **Document** — it does not shrink as you scroll.
+- An **MdRow**'s 1-based index sits on its first **ScreenRow**; its continuation **ScreenRows** are blank. Every **MdRow** consumes a number, blank rows included; frontmatter is stripped before the parse (§3.4), so numbering starts at the first body row.
+- One muted palette colour (`lineNr`, §15.2) for every number; no cursor-row emphasis.
+- Each virtual **Row** renders its Gutter cell (number or blank) beside its **Cells**, so numbers scroll with the rows they label.
+- A click in the Gutter does nothing (§17).
+- The status row is not indented by the Gutter: it spans `cols + gutterCols` from column 0 (§13.1).
+
 ---
 
 ## 11. Grid rendering and scrolling
@@ -369,6 +387,7 @@ The **Cursor** keeps its logical `(line, col)`; its **desired column** becomes i
 ### 11.1 DOM
 
 - One `<span>` per **Cell** in a React component tree: `cols * rows` visible cells plus the window's overscan.
+- Each **Row** also renders its **Gutter** cell beside its **Cells** — the number or a blank — styled with `lineNr`, outside the Cell tree (§10.6).
 - Monospace, `white-space: pre`, `user-select: none` on the grid.
 - No `<a>` anchors anywhere — links are followed by `gf` (§14).
 
@@ -445,6 +464,7 @@ The Cursor's Cell renders with the `Cursor` highlight group's colours **in place
 - `<line>:<col>` is the **Cursor**'s logical position, 1-based, vim-style.
 - `NORMAL` is the mode label.
 - The markdown source file path is not shown.
+- The row spans the full width — `cols + gutterCols` cells from column 0, not indented by the Gutter (§10.6).
 
 ### 13.2 Messages
 
@@ -523,8 +543,9 @@ light: base00 #ffffff  base01 #e0e0e0  base02 #c5c8c6  base03 #b4b7b4
 - `markup.link.url` — `base0C`.
 - `Cursor` — bg `base05`, fg `base00` (inverted block).
 - `StatusLine` — fg `base05`, bg `base01`.
+- `lineNr` — `base03` (the **Gutter**; a palette variable, not a **Highlight group**).
 
-One CSS-variable block per palette (`[data-theme="dark"]`, `[data-theme="light"]`), one declaration per **Highlight group** keyed by group name. `punctuation.special` and `markup.quote` share `base03` in both palettes, knowingly.
+One CSS-variable block per palette (`[data-theme="dark"]`, `[data-theme="light"]`), one declaration per **Highlight group** keyed by group name, plus the `lineNr` variable. `punctuation.special` and `markup.quote` share `base03` in both palettes, knowingly.
 
 ### 15.3 Toggle
 
@@ -570,6 +591,7 @@ One gesture: a **single left click**.
 - Clicking any other Cell moves the **Cursor** to that Cell's `(line, col)` and sets the desired column to the clicked screen column.
 - A click on a filler Cell (a Row tail, an empty Line) clamps to the last **Char** of that Row (col 0 for an empty Line).
 - A click on the status Row or outside the grid does nothing.
+- A click on the Gutter does nothing (§10.6).
 - A click that arrives mid-scroll settles the scroll first (§11.3), then applies to the Cell under the pointer.
 - Everything else is inert: text selection is disabled on the grid (`user-select: none`), so drag and double click paint no browser selection; double click is simply two single clicks; drag, right click (the browser's own context menu stays) and middle click have no app behaviour; no hover styling or pointer change over link Cells. The wheel remains the native scroll.
 
