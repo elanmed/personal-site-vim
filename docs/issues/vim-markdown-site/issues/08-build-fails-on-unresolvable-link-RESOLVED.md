@@ -8,5 +8,5 @@ The build refusing an internal link target that does not resolve against the rou
 
 ## Acceptance criteria
 
-- [ ] a missing internal target fails the build with a non-zero exit, the error naming the source file and the target (§14.4)
-- [ ] node tests cover the failure (§19.2)
+- [x] a missing internal target fails the build with a non-zero exit, the error naming the source file and the target (§14.4)
+- [x] node tests cover the failure (§19.2)

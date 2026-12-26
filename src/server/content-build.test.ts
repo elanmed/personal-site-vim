@@ -108,6 +108,27 @@ describe("#buildContent", () => {
     ]);
   });
 
+  it("fails naming the file and the target when an internal link does not resolve (§14.4)", () => {
+    testFs._files.set(
+      join(CONTENT_DIR, "index.md"),
+      [
+        "---",
+        "title: Personal site",
+        "description: A site",
+        "---",
+        "see [gone](missing.md)",
+        "",
+      ].join("\n"),
+    );
+
+    assert.throws(
+      () => buildContent(),
+      new RegExp(
+        "index\\.md: unknown link target /missing \\(from missing\\.md\\)",
+      ),
+    );
+  });
+
   it("mirrors a nested directory and maps its index.md to the directory route", () => {
     testFs._dirs.add(join(CONTENT_DIR, "blog"));
     testFs._files.set(join(CONTENT_DIR, "blog/index.md"), INDEX);

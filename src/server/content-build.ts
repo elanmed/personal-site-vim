@@ -14,11 +14,11 @@ interface ContentFile {
 
 export function buildContent(): void {
   const files = listContentFiles();
-  const routes = new Map<string, string>();
+  const routeSources = new Map<string, string>();
 
   for (const file of files) {
     const route = routeFor(file.relPath);
-    const existing = routes.get(route);
+    const existing = routeSources.get(route);
 
     if (existing !== undefined) {
       throw new Error(
@@ -26,11 +26,13 @@ export function buildContent(): void {
       );
     }
 
-    routes.set(route, file.relPath);
+    routeSources.set(route, file.relPath);
   }
 
+  const routeTable = new Set(routeSources.keys());
+
   for (const file of files) {
-    writeArtifacts(file);
+    writeArtifacts(file, routeTable);
   }
 }
 
@@ -60,9 +62,12 @@ function listContentFiles(): ContentFile[] {
   return files.sort((a, b) => a.relPath.localeCompare(b.relPath));
 }
 
-function writeArtifacts({ absPath, relPath }: ContentFile): void {
+function writeArtifacts(
+  { absPath, relPath }: ContentFile,
+  routeTable: ReadonlySet<string>,
+): void {
   const raw = fsDeps.readFileSync(absPath);
-  const page = parsePage(relPath, raw.toString());
+  const page = parsePage(relPath, { raw: raw.toString(), routeTable });
 
   const markdownPath = join(MARKDOWN_DIR, relPath);
   fsDeps.mkdirSync(dirname(markdownPath), { recursive: true });
@@ -73,12 +78,20 @@ function writeArtifacts({ absPath, relPath }: ContentFile): void {
   fsDeps.writeFileSync(pagePath, `${JSON.stringify(page, null, 2)}\n`);
 }
 
-function parsePage(relPath: string, raw: string): Page {
+interface ParsePageOptions {
+  raw: string;
+  routeTable: ReadonlySet<string>;
+}
+
+function parsePage(
+  relPath: string,
+  { raw, routeTable }: ParsePageOptions,
+): Page {
   try {
     assertNoTabs(raw);
 
     const { frontmatter, body } = splitFrontmatter(raw);
-    const document = parseDocument(body, relPath);
+    const document = parseDocument(body, { relPath, routeTable });
 
     return {
       title: frontmatter.title,

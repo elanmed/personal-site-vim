@@ -3,10 +3,15 @@ import { routeFor } from "#src/server/page-routes.ts";
 
 const EXTERNAL_SCHEMES = ["http://", "https://"];
 
+export interface LinkContext {
+  relPath: string;
+  routeTable: ReadonlySet<string>;
+}
+
 // The target stamped on a link's chars (§14.2).
 export function linkTarget(
   destination: string,
-  relPath: string,
+  { relPath, routeTable }: LinkContext,
 ): string | undefined {
   const dest = stripAngles(destination);
 
@@ -21,7 +26,12 @@ export function linkTarget(
   const targetPath = join(dirname(relPath), dest);
   if (targetPath === ".." || targetPath.startsWith("../")) return undefined;
 
-  return routeFor(targetPath);
+  const route = routeFor(targetPath);
+  if (!routeTable.has(route)) {
+    throw new Error(`unknown link target ${route} (from ${dest})`);
+  }
+
+  return route;
 }
 
 function stripAngles(destination: string): string {

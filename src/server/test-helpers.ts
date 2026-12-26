@@ -120,6 +120,8 @@ function makeFakeFsDeps(): FakeFsDeps {
 
 export const testFs = makeFakeFsDeps();
 
+export const testRoutes = new Set(["/about", "/blog", "/blog/post"]);
+
 export function setupTestContext(): void {
   testFs._restore();
 

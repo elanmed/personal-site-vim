@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { inlineSpans, parseDocument } from "#src/server/markdown.ts";
+import { testRoutes } from "#src/server/test-helpers.ts";
 import type { MdCell, MdRow } from "#src/shared/types.ts";
 
 const REL_PATH = "index.md";
+const CONTEXT = { relPath: REL_PATH, routeTable: testRoutes };
 
 function linesOf(source: string): string[][] {
-  return parseDocument(source, REL_PATH).lines.map((line) =>
+  return parseDocument(source, CONTEXT).lines.map((line) =>
     line.map((char) => char.ch),
   );
 }
@@ -41,13 +43,13 @@ function runsOf(
 }
 
 function linked(source: string, relPath: string): string[] {
-  return parseDocument(source, relPath).lines.map((line) =>
-    runsOf(line, (char) => char.link),
+  return parseDocument(source, { relPath, routeTable: testRoutes }).lines.map(
+    (line) => runsOf(line, (char) => char.link),
   );
 }
 
 function painted(source: string): string[] {
-  return parseDocument(source, REL_PATH).lines.map((line) =>
+  return parseDocument(source, CONTEXT).lines.map((line) =>
     runsOf(line, (char) => char.group),
   );
 }
@@ -109,7 +111,7 @@ describe("#parseDocument", () => {
 
   it("throws naming the line when the source contains a tab", () => {
     assert.throws(
-      () => parseDocument("one\n\n- \titem\n", REL_PATH),
+      () => parseDocument("one\n\n- \titem\n", CONTEXT),
       new RegExp("source contains a tab on line 3"),
     );
   });
