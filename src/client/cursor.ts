@@ -42,12 +42,6 @@ export interface MoveOptions {
   viewport: Viewport;
 }
 
-export interface SettleOptions {
-  mdCursor: MdCursor;
-  previousViewport: Viewport;
-  nextViewport: Viewport;
-}
-
 export function toScreenCursor(
   screenRows: ScreenRow[],
   options: { mdCursor: MdCursor },
@@ -178,27 +172,27 @@ export function clampMdCursor(
   };
 }
 
-export function settleMdCursor(
+export function clampCursorToViewport(
   screenRows: ScreenRow[],
-  options: SettleOptions,
+  options: { mdCursor: MdCursor; viewport: Viewport },
 ): MdCursor {
-  const { mdCursor, previousViewport, nextViewport } = options;
+  const { mdCursor, viewport } = options;
   const screenCursor = toScreenCursor(screenRows, { mdCursor });
-  const cell = clampToScreenRow(screenRows, {
-    screenRow: clampScreenRow(
-      screenRows,
-      screenCursor.screenRow +
-        nextViewport.topScreenRow -
-        previousViewport.topScreenRow,
+  const lastVisibleScreenRow =
+    viewport.topScreenRow + Math.max(viewport.rows, 1) - 1;
+  const screenRow = clampScreenRow(
+    screenRows,
+    Math.min(
+      Math.max(screenCursor.screenRow, viewport.topScreenRow),
+      lastVisibleScreenRow,
     ),
-    screenCol: mdCursor.desiredColumn,
-  });
+  );
+  if (screenRow === screenCursor.screenRow) return mdCursor;
 
-  return {
-    mdRow: cell.mdRow,
-    mdCol: cell.mdCol,
-    desiredColumn: cell.screenCol,
-  };
+  return landOnScreenRow(screenRows, {
+    screenRow,
+    desiredColumn: mdCursor.desiredColumn,
+  });
 }
 
 interface MdPosition {

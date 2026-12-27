@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   MD_ORIGIN,
+  clampCursorToViewport,
   clampMdCursor,
   moveMdCursor,
-  settleMdCursor,
   toMdCursor,
   toScreenCursor,
   type MdCursor,
@@ -1727,49 +1727,63 @@ describe("#clampMdCursor", () => {
   });
 });
 
-describe("#settleMdCursor", () => {
-  it("moves the MdCursor the ScreenRows the scroll moved, at its desired column", () => {
+describe("#clampCursorToViewport", () => {
+  it("leaves the MdCursor alone when its ScreenRow is visible", () => {
+    // "alpha "
+    // "b[e]ta "     ← visible
+    // "gamma"
+    //   viewport 1..3 keeps md (0,7) on screen (1,1)
+    assert.deepEqual(
+      clampCursorToViewport(PAGE_ROWS, {
+        mdCursor: { mdRow: 0, mdCol: 7, desiredColumn: 1 },
+        viewport: viewport(3, 1),
+      }),
+      { mdRow: 0, mdCol: 7, desiredColumn: 1 },
+    );
+  });
+
+  it("moves the MdCursor to the top visible ScreenRow when it is above the Viewport", () => {
     // "[a]lpha "
     // "beta "
-    // "gamma"
-    //   topScreenRow 0 → 1 lands on "b[e]ta ", desiredColumn 0
+    // "[g]amma"     ← visible top
+    //   viewport 2..4 lands md (0,0) on "g"
     assert.deepEqual(
-      settleMdCursor(PAGE_ROWS, {
+      clampCursorToViewport(PAGE_ROWS, {
         mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
-        previousViewport: viewport(6, 0),
-        nextViewport: viewport(6, 1),
+        viewport: viewport(3, 2),
       }),
-      { mdRow: 0, mdCol: 6, desiredColumn: 0 },
+      { mdRow: 0, mdCol: 11, desiredColumn: 0 },
     );
   });
 
-  it("clamps the desired column to the landed ScreenRow and re-sets desiredColumn to it", () => {
+  it("moves the MdCursor to the bottom visible ScreenRow when it is below the Viewport", () => {
     // "alpha "
-    // "[b]eta "
-    // "gamma"
-    //   desiredColumn 5 clamps to col 4 of "beta ", re-set to 4
+    // "beta "
+    // "gam[m]a"     ← visible bottom
+    // " "           (blank MdRow)
+    // "one "
+    // "tw[o]"
+    //   viewport 1..2 lands md (2,3) on "m" at desiredColumn 3
     assert.deepEqual(
-      settleMdCursor(PAGE_ROWS, {
-        mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 5 },
-        previousViewport: viewport(6, 0),
-        nextViewport: viewport(6, 1),
+      clampCursorToViewport(PAGE_ROWS, {
+        mdCursor: { mdRow: 2, mdCol: 3, desiredColumn: 3 },
+        viewport: viewport(2, 1),
       }),
-      { mdRow: 0, mdCol: 10, desiredColumn: 4 },
+      { mdRow: 0, mdCol: 14, desiredColumn: 3 },
     );
   });
 
-  it("clamps the landed ScreenRow at the Document's first ScreenRow", () => {
-    // "alp[h]a "
-    // "beta "
-    // "gamma"
-    //   topScreenRow 2 → 1 clamps at the top, desiredColumn 3 kept
+  it("clamps the desired column to a short landed ScreenRow, keeping it unclamped", () => {
+    // "alpha "
+    // "beta[ ]"     ← visible bottom, desiredColumn 8 clamps to col 4
+    // "[g]amma"
+    //   viewport 0..1 lands md (0,11) on "beta " at col 4, desiredColumn 8 kept
     assert.deepEqual(
-      settleMdCursor(PAGE_ROWS, {
-        mdCursor: { mdRow: 0, mdCol: 3, desiredColumn: 3 },
-        previousViewport: viewport(6, 2),
-        nextViewport: viewport(6, 1),
+      clampCursorToViewport(PAGE_ROWS, {
+        mdCursor: { mdRow: 0, mdCol: 11, desiredColumn: 8 },
+        viewport: viewport(2, 0),
       }),
-      { mdRow: 0, mdCol: 3, desiredColumn: 3 },
+      { mdRow: 0, mdCol: 10, desiredColumn: 8 },
     );
   });
 });

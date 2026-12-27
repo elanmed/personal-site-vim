@@ -404,7 +404,7 @@ The **Gutter** is the column of line numbers beside the text grid. It is outside
 On the container's `scrollend` event (with a ~120 ms idle debounce as a fallback):
 
 1. `topRow = round(scrollTop / cellH)`; if `scrollTop` drifted from `topRow * cellH`, write it back.
-2. Move the **Cursor** to the **Cell** now under its screen position — same screen Row, same desired column, clamped to that Row's length — and that screen column becomes the new **desired column**.
+2. If the **Cursor**'s **ScreenRow** is still visible, leave it where it is; otherwise move it to the nearest visible **ScreenRow** — the top Row when it is above the viewport, the bottom Row when it is below — landing at the **desired column** (the `j`/`k` rule).
 
 Mid-scroll the Cursor stays where it logically is (off-screen if it is). A key pressed mid-scroll settles first, then the motion applies.
 

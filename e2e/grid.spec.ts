@@ -701,7 +701,7 @@ test("Ctrl-D and Ctrl-U scroll the Cursor's Row into view (§11.4, §12.2)", asy
   await expectCursorRowVisible(page);
 });
 
-test("a scroll that ends between Rows snaps to one and moves the Cursor to the Cell under its screen position (§11.3)", async ({
+test("a scroll that ends between Rows snaps to one and clamps the Cursor into the viewport (§11.3)", async ({
   page,
 }) => {
   await boot(page, { path: "/long" });
@@ -721,7 +721,65 @@ test("a scroll that ends between Rows snaps to one and moves the Cursor to the C
     .toEqual({ row: 2, col: 0, ch: "T" });
 });
 
-test("a settled scroll clamps the desired column to the landed Row and takes it as the new desired column (§11.3)", async ({
+test("a settled scroll leaves the Cursor where it is while it stays visible (§11.3)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long" });
+
+  const { cellH } = await gridWindow(page);
+  await page.keyboard.press("j");
+  await page.keyboard.press("j");
+  expect(await cursorPosition(page)).toEqual({ row: 2, col: 0, ch: "T" });
+
+  await page.mouse.move(180, 100);
+  await page.mouse.wheel(0, cellH + cellH / 4);
+
+  await expect
+    .poll(async () => Math.round(await gridScrollOffset(page)))
+    .toBe(Math.round(cellH));
+  await expect
+    .poll(async () => cursorPosition(page))
+    .toEqual({ row: 2, col: 0, ch: "T" });
+
+  await page.mouse.wheel(0, -cellH - cellH / 4);
+
+  await expect
+    .poll(async () => Math.round(await gridScrollOffset(page)))
+    .toBe(0);
+  await expect
+    .poll(async () => cursorPosition(page))
+    .toEqual({ row: 2, col: 0, ch: "T" });
+});
+
+test("a settled scroll clamps the Cursor to the bottom visible Row when it scrolls past it (§11.3)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long" });
+
+  const { cellH, visibleRows } = await gridWindow(page);
+
+  await page.mouse.move(180, 100);
+  await page.mouse.wheel(0, cellH * 2 + cellH / 4);
+  await expect
+    .poll(async () => cursorPosition(page))
+    .toEqual({ row: 2, col: 0, ch: "T" });
+
+  for (let index = 0; index < visibleRows - 1; index++) {
+    await page.keyboard.press("j");
+  }
+  expect(await cursorPosition(page)).toMatchObject({ row: visibleRows + 1 });
+
+  await page.mouse.wheel(0, -cellH - cellH / 4);
+
+  await expect
+    .poll(async () => Math.round(await gridScrollOffset(page)))
+    .toBe(Math.round(cellH));
+  await expect
+    .poll(async () => cursorPosition(page))
+    .toMatchObject({ row: visibleRows, col: 0 });
+});
+
+test("a settled scroll clamps the Cursor into the viewport at its desired column (§11.3)", async ({
   page,
 }) => {
   await boot(page, { path: "/long" });
@@ -741,7 +799,7 @@ test("a settled scroll clamps the desired column to the landed Row and takes it 
   await page.keyboard.press("k");
   await expect
     .poll(async () => cursorPosition(page))
-    .toEqual({ row: 0, col: 0, ch: "#" });
+    .toEqual({ row: 0, col: 16, ch: "t" });
 });
 
 test("the idle debounce settles a scroll whose scrollend never reaches the container (§11.3)", async ({

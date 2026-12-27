@@ -20,9 +20,9 @@ import {
   type ScreenRow,
 } from "#src/client/geometry.ts";
 import {
+  clampCursorToViewport,
   clampMdCursor,
   moveMdCursor,
-  settleMdCursor,
   toScreenCursor,
   type MdCursor,
   type ScreenCursor,
@@ -102,10 +102,6 @@ function measureGrid(elements: {
   };
 }
 
-function topScreenRowAt(scroll: HTMLDivElement, cellH: number): number {
-  return snapScrollOffset(scroll.scrollTop, { cellH }).topScreenRow;
-}
-
 interface GridProps {
   page: Page;
 }
@@ -113,7 +109,6 @@ interface GridProps {
 export function Grid({ page }: GridProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const topScreenRowRef = useRef(0);
   const probeRef = useRef<HTMLSpanElement | null>(null);
   const layoutStore = useMemo(
     () =>
@@ -167,28 +162,15 @@ export function Grid({ page }: GridProps) {
         scroll.scrollTop = snapped.scrollTop;
       }
 
-      const previousTopScreenRow = topScreenRowRef.current;
-      topScreenRowRef.current = snapped.topScreenRow;
-
-      if (
-        screenRows.length === 0 ||
-        previousTopScreenRow === snapped.topScreenRow
-      ) {
+      if (screenRows.length === 0) {
         return { mdCursor, topScreenRow: snapped.topScreenRow };
       }
 
-      const settled = settleMdCursor(screenRows, {
+      const settled = clampCursorToViewport(screenRows, {
         mdCursor,
-        previousViewport: {
-          topScreenRow: previousTopScreenRow,
-          rows: geometry.rows,
-        },
-        nextViewport: {
-          topScreenRow: snapped.topScreenRow,
-          rows: geometry.rows,
-        },
+        viewport: { topScreenRow: snapped.topScreenRow, rows: geometry.rows },
       });
-      setMdCursor(settled);
+      if (settled !== mdCursor) setMdCursor(settled);
 
       return { mdCursor: settled, topScreenRow: snapped.topScreenRow };
     },
@@ -293,7 +275,6 @@ export function Grid({ page }: GridProps) {
         virtualizer.scrollToOffset(revealed.topScreenRow * geometry.cellH, {
           align: "start",
         });
-        topScreenRowRef.current = revealed.topScreenRow;
       }
     };
 
@@ -388,25 +369,10 @@ export function Grid({ page }: GridProps) {
 
     if (layoutState.cursorNeedsScroll && screenCursor !== null) {
       virtualizer.scrollToIndex(screenCursor.screenRow, { align: "auto" });
-      const scroll = scrollRef.current;
-      if (scroll !== null) {
-        topScreenRowRef.current = topScreenRowAt(
-          scroll,
-          layoutState.layout.geometry.cellH,
-        );
-      }
     }
 
     layoutStore.settle();
   }, [layoutStore, layoutState, screenCursor, virtualizer, helpOpen]);
-
-  useLayoutEffect(() => {
-    if (geometry === null) return;
-    const scroll = scrollRef.current;
-    if (scroll === null) return;
-
-    topScreenRowRef.current = topScreenRowAt(scroll, geometry.cellH);
-  }, [geometry]);
 
   useLayoutEffect(() => {
     if (helpOpen) return;
