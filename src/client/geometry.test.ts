@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  createFrameCoalescer,
   fitScreenGeometry,
   layoutScreenRows,
   recomputeScreenLayout,
+  watchDevicePixelRatio,
   wrap,
   type ScreenLayout,
   type ScreenRow,
@@ -395,3 +397,220 @@ describe("#recomputeScreenLayout", () => {
     });
   });
 });
+
+describe("#createFrameCoalescer", () => {
+  it("runs the leading mark immediately and requests one frame (§10.4)", () => {
+    const { coalescer, frames, runs } = fakeCoalescer();
+
+    coalescer.markDirty();
+
+    assert.equal(runs.count, 1);
+    assert.equal(frames.pendingCount, 1);
+  });
+
+  it("coalesces marks within the frame into one trailing run at the next frame (§10.4)", () => {
+    const { coalescer, frames, runs } = fakeCoalescer();
+
+    coalescer.markDirty();
+    coalescer.markDirty();
+    coalescer.markDirty();
+    assert.equal(runs.count, 1);
+
+    frames.runFrame();
+    assert.equal(runs.count, 2);
+
+    frames.runFrame();
+    assert.equal(runs.count, 2);
+  });
+
+  it("holds a mark arriving in the trailing frame until the next frame (§10.4)", () => {
+    const { coalescer, frames, runs } = fakeCoalescer();
+
+    coalescer.markDirty();
+    coalescer.markDirty();
+    frames.runFrame();
+    assert.equal(runs.count, 2);
+
+    coalescer.markDirty();
+    assert.equal(runs.count, 2);
+
+    frames.runFrame();
+    assert.equal(runs.count, 3);
+  });
+
+  it("stops requesting frames once the marks are flushed (§10.4)", () => {
+    const { coalescer, frames } = fakeCoalescer();
+
+    coalescer.markDirty();
+    coalescer.markDirty();
+    frames.runFrame();
+    assert.equal(frames.pendingCount, 1);
+
+    frames.runFrame();
+    assert.equal(frames.pendingCount, 0);
+  });
+
+  it("cancels a pending frame and ignores later marks once disposed (§10.4)", () => {
+    const { coalescer, frames, runs } = fakeCoalescer();
+
+    coalescer.markDirty();
+    coalescer.markDirty();
+    coalescer.dispose();
+
+    assert.equal(frames.pendingCount, 0);
+
+    coalescer.markDirty();
+    frames.runFrame();
+    assert.equal(runs.count, 1);
+  });
+});
+
+describe("#watchDevicePixelRatio", () => {
+  it("notifies when the current DPR's query stops matching (§10.1)", () => {
+    const queries = fakeQueries();
+    const changes = fakeRuns();
+    watchDevicePixelRatio({
+      currentDpr: () => 1,
+      matchMedia: queries.matchMedia,
+      onChange: changes.run,
+    });
+
+    queries.fire("(resolution: 1dppx)");
+
+    assert.equal(changes.count, 1);
+  });
+
+  it("re-subscribes to the new DPR's query after a change (§10.1)", () => {
+    const queries = fakeQueries();
+    const changes = fakeRuns();
+    watchDevicePixelRatio({
+      currentDpr: () => queries.dpr,
+      matchMedia: queries.matchMedia,
+      onChange: changes.run,
+    });
+    queries.dpr = 2;
+    queries.fire("(resolution: 1dppx)");
+
+    assert.deepEqual(queries.createdQueries, [
+      "(resolution: 1dppx)",
+      "(resolution: 2dppx)",
+    ]);
+    assert.deepEqual(queries.listenerCounts.get("(resolution: 1dppx)"), 0);
+    assert.deepEqual(queries.listenerCounts.get("(resolution: 2dppx)"), 1);
+
+    queries.fire("(resolution: 2dppx)");
+    assert.equal(changes.count, 2);
+  });
+
+  it("stops listening once the watcher is stopped (§10.1)", () => {
+    const queries = fakeQueries();
+    const changes = fakeRuns();
+    const stop = watchDevicePixelRatio({
+      currentDpr: () => 1,
+      matchMedia: queries.matchMedia,
+      onChange: changes.run,
+    });
+
+    stop();
+    queries.fire("(resolution: 1dppx)");
+
+    assert.deepEqual(queries.listenerCounts.get("(resolution: 1dppx)"), 0);
+    assert.equal(changes.count, 0);
+  });
+});
+
+function fakeCoalescer() {
+  const frames = fakeFrames();
+  const runs = fakeRuns();
+
+  return {
+    frames,
+    runs,
+    coalescer: createFrameCoalescer({
+      run: runs.run,
+      requestFrame: frames.requestFrame,
+      cancelFrame: frames.cancelFrame,
+    }),
+  };
+}
+
+function fakeFrames() {
+  let nextHandle = 1;
+  const pending = new Map<number, () => void>();
+
+  return {
+    requestFrame: (callback: () => void): number => {
+      const handle = nextHandle;
+      nextHandle += 1;
+      pending.set(handle, callback);
+      return handle;
+    },
+    cancelFrame: (handle: number): void => {
+      pending.delete(handle);
+    },
+    runFrame: (): void => {
+      const callbacks = Array.from(pending.values());
+      pending.clear();
+      for (const callback of callbacks) callback();
+    },
+    get pendingCount(): number {
+      return pending.size;
+    },
+  };
+}
+
+function fakeRuns() {
+  let count = 0;
+
+  return {
+    get count(): number {
+      return count;
+    },
+    run: (): void => {
+      count += 1;
+    },
+  };
+}
+
+function fakeQueries() {
+  interface FakeQuery {
+    listeners: Set<() => void>;
+  }
+
+  const byQuery = new Map<string, FakeQuery>();
+  const createdQueries: string[] = [];
+  const listenerCounts = new Map<string, number>();
+
+  const query = (name: string): FakeQuery => {
+    const existing = byQuery.get(name);
+    if (existing !== undefined) return existing;
+
+    const fresh: FakeQuery = { listeners: new Set() };
+    byQuery.set(name, fresh);
+    return fresh;
+  };
+
+  return {
+    dpr: 1,
+    createdQueries,
+    listenerCounts,
+    matchMedia: (name: string) => {
+      createdQueries.push(name);
+      const fake = query(name);
+      return {
+        addEventListener: (_type: "change", listener: () => void) => {
+          fake.listeners.add(listener);
+          listenerCounts.set(name, fake.listeners.size);
+        },
+        removeEventListener: (_type: "change", listener: () => void) => {
+          fake.listeners.delete(listener);
+          listenerCounts.set(name, fake.listeners.size);
+        },
+      };
+    },
+    fire: (name: string): void => {
+      const fake = query(name);
+      for (const listener of Array.from(fake.listeners)) listener();
+    },
+  };
+}

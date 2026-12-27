@@ -210,3 +210,82 @@ function resolveScreenRows(
   }
   return previous.screenRows;
 }
+
+export interface FrameCoalescerOptions {
+  run: () => void;
+  requestFrame: (callback: () => void) => number;
+  cancelFrame: (handle: number) => void;
+}
+
+export interface FrameCoalescer {
+  markDirty: () => void;
+  dispose: () => void;
+}
+
+export function createFrameCoalescer(
+  options: FrameCoalescerOptions,
+): FrameCoalescer {
+  let frame: number | null = null;
+  let dirty = false;
+  let disposed = false;
+
+  const flush = () => {
+    frame = null;
+    if (!dirty) return;
+    dirty = false;
+    options.run();
+    frame = options.requestFrame(flush);
+  };
+
+  return {
+    markDirty: () => {
+      if (disposed) return;
+      if (frame !== null) {
+        dirty = true;
+        return;
+      }
+      options.run();
+      frame = options.requestFrame(flush);
+    },
+    dispose: () => {
+      disposed = true;
+      if (frame !== null) options.cancelFrame(frame);
+      frame = null;
+      dirty = false;
+    },
+  };
+}
+
+export interface DprQuery {
+  addEventListener(type: "change", listener: () => void): void;
+  removeEventListener(type: "change", listener: () => void): void;
+}
+
+export interface WatchDevicePixelRatioOptions {
+  currentDpr: () => number;
+  matchMedia: (query: string) => DprQuery;
+  onChange: () => void;
+}
+
+export function watchDevicePixelRatio(
+  options: WatchDevicePixelRatioOptions,
+): () => void {
+  let query = options.matchMedia(dprQuery(options.currentDpr()));
+
+  const onQueryChange = () => {
+    query.removeEventListener("change", onQueryChange);
+    query = options.matchMedia(dprQuery(options.currentDpr()));
+    query.addEventListener("change", onQueryChange);
+    options.onChange();
+  };
+
+  query.addEventListener("change", onQueryChange);
+
+  return () => {
+    query.removeEventListener("change", onQueryChange);
+  };
+}
+
+function dprQuery(dpr: number): string {
+  return `(resolution: ${String(dpr)}dppx)`;
+}

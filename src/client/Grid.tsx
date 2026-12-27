@@ -9,7 +9,11 @@ import {
   useState,
 } from "@tanstack/redact";
 import {
+  createFrameCoalescer,
   recomputeScreenLayout,
+  watchDevicePixelRatio,
+  type CellSize,
+  type ContainerBox,
   type ScreenGeometry,
   type ScreenLayout,
   type ScreenRow,
@@ -59,6 +63,7 @@ export function Grid({ page }: GridProps) {
     }),
   );
   const [pending, setPending] = useState("");
+  const [reflowTick, setReflowTick] = useState(0);
 
   const geometry = layout?.geometry ?? null;
   const screenRows = layout?.screenRows ?? NO_SCREEN_ROWS;
@@ -134,49 +139,66 @@ export function Grid({ page }: GridProps) {
   );
 
   useLayoutEffect(() => {
-    let cancelled = false;
+    const container = containerRef.current;
+    const scroll = scrollRef.current;
+    const probe = probeRef.current;
+    if (container === null || scroll === null || probe === null) return;
 
-    const measure = () => {
-      if (cancelled) return;
-
-      const container = containerRef.current;
-      const scroll = scrollRef.current;
-      const probe = probeRef.current;
-      if (container === null || scroll === null || probe === null) return;
-
-      const probeRect = probe.getBoundingClientRect();
-      const cellSize = {
-        cellW: probeRect.width / PROBE_TEXT.length + CELL_WIDTH_PADDING,
-        cellH: probeRect.height + CELL_HEIGHT_PADDING,
-      };
-      const box = {
-        width: scroll.clientWidth,
-        height: container.clientHeight - GRID_PADDING * 2,
-      };
-
-      setLayoutState((previous) => {
-        const result = recomputeScreenLayout(page.lines, {
-          previous: previous.layout,
-          cellSize,
-          box,
-        });
-
-        return {
-          layout: result.layout,
-          resizeCells: previous.resizeCells || result.cellSizeChanged,
-          cursorNeedsScroll:
-            previous.cursorNeedsScroll || result.cursorNeedsScroll,
-        };
-      });
+    const probeRect = probe.getBoundingClientRect();
+    const cellSize: CellSize = {
+      cellW: probeRect.width / PROBE_TEXT.length + CELL_WIDTH_PADDING,
+      cellH: probeRect.height + CELL_HEIGHT_PADDING,
+    };
+    const box: ContainerBox = {
+      width: scroll.clientWidth,
+      height: container.clientHeight - GRID_PADDING * 2,
     };
 
-    measure();
-    void document.fonts.ready.then(measure);
+    setLayoutState((previous) => {
+      const result = recomputeScreenLayout(page.lines, {
+        previous: previous.layout,
+        cellSize,
+        box,
+      });
+
+      return {
+        layout: result.layout,
+        resizeCells: previous.resizeCells || result.cellSizeChanged,
+        cursorNeedsScroll:
+          previous.cursorNeedsScroll || result.cursorNeedsScroll,
+      };
+    });
+  }, [page.lines, reflowTick]);
+
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (container === null) return;
+
+    const coalescer = createFrameCoalescer({
+      run: () => {
+        setReflowTick((tick) => tick + 1);
+      },
+      requestFrame: (callback) => requestAnimationFrame(callback),
+      cancelFrame: (handle) => cancelAnimationFrame(handle),
+    });
+
+    const observer = new ResizeObserver(coalescer.markDirty);
+    observer.observe(container);
+
+    const stopDprWatch = watchDevicePixelRatio({
+      currentDpr: () => window.devicePixelRatio,
+      matchMedia: (query) => window.matchMedia(query),
+      onChange: coalescer.markDirty,
+    });
+
+    void document.fonts.ready.then(coalescer.markDirty);
 
     return () => {
-      cancelled = true;
+      observer.disconnect();
+      stopDprWatch();
+      coalescer.dispose();
     };
-  }, [page.lines]);
+  }, []);
 
   useLayoutEffect(() => {
     if (layoutState.layout === null) return;

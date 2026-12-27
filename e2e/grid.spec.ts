@@ -16,24 +16,10 @@ test.beforeEach(async ({ page }) => {
 test("paints each MdRow as ScreenRows of ScreenCells, every ScreenRow exactly cols ScreenCells (§10.1–10.2, §11.1)", async ({
   page,
 }) => {
-  const rows = page.locator("[data-grid-scroll] [data-row]");
-  const cols = await rows.first().locator("span").count();
-  const box = await page.evaluate(() => {
-    const scroll = document.querySelector("[data-grid-scroll]");
-    const cell = document.querySelector("[data-row] span");
-    if (scroll === null || cell === null) throw new Error("no grid");
-    return {
-      clientWidth: scroll.clientWidth,
-      cellWidth: cell.getBoundingClientRect().width,
-    };
-  });
+  const cols = await screenCols(page);
 
-  expect(cols).toBe(Math.floor(box.clientWidth / box.cellWidth));
-
-  const counts = await rows.evaluateAll((els) =>
-    els.map((el) => el.querySelectorAll("span").length),
-  );
-  expect(new Set(counts).size).toBe(1);
+  expect(cols).toBe(await fittedCols(page));
+  await expectRowWidths(page, cols);
 
   const heading = page.locator('[data-row][data-line="0"]');
   await expect(heading).toHaveCount(1);
@@ -61,9 +47,7 @@ test("a paragraph wraps greedily with no prefix and loses no chars (§10.2)", as
   for (const text of texts.slice(1)) {
     expect(text.startsWith(" ")).toBe(false);
   }
-  expect(texts.map((text) => text.replace(/\s+$/, "")).join(" ")).toBe(
-    PARAGRAPH,
-  );
+  expect(texts.map((text) => text.trimEnd()).join(" ")).toBe(PARAGRAPH);
 });
 
 test("re-measures cellH once the grid font has loaded (§10.1)", async ({
@@ -424,4 +408,124 @@ test("the wheel reaches the last Row of a long document, still windowed (§11.2)
 
   const { indices } = await gridWindow(page);
   expect(indices.length).toBeLessThanOrEqual(visibleRows + OVERSCAN * 2 + 1);
+});
+
+async function screenCols(page: Page) {
+  return page
+    .locator("[data-grid-scroll] [data-row]")
+    .first()
+    .locator("span")
+    .count();
+}
+
+async function fittedCols(page: Page) {
+  const box = await page.evaluate(() => {
+    const scroll = document.querySelector("[data-grid-scroll]");
+    const cell = document.querySelector("[data-row] span");
+    if (scroll === null || cell === null) throw new Error("no grid");
+    return {
+      clientWidth: scroll.clientWidth,
+      cellWidth: cell.getBoundingClientRect().width,
+    };
+  });
+
+  return Math.floor(box.clientWidth / box.cellWidth);
+}
+
+async function waitForReflow(page: Page) {
+  await expect
+    .poll(async () => {
+      const rendered = await screenCols(page);
+      const fitted = await fittedCols(page);
+      return rendered === fitted;
+    })
+    .toBe(true);
+}
+
+async function paragraphRows(page: Page) {
+  return page
+    .locator('[data-grid-scroll] [data-row][data-line="2"]')
+    .evaluateAll((els) => els.map((el) => el.textContent));
+}
+
+async function paragraphText(page: Page) {
+  return (await paragraphRows(page)).map((row) => row.trimEnd()).join(" ");
+}
+
+async function expectRowWidths(page: Page, cols: number) {
+  const widths = await page
+    .locator("[data-grid-scroll] [data-row]")
+    .evaluateAll((els) => els.map((el) => el.querySelectorAll("span").length));
+
+  expect(new Set(widths)).toEqual(new Set([cols]));
+}
+
+test("a viewport width change re-wraps every ScreenRow, and widening wraps back (§10.3, §10.4)", async ({
+  page,
+}) => {
+  const narrowCols = await screenCols(page);
+  const narrowRows = await paragraphRows(page);
+
+  await page.setViewportSize({ width: 720, height: 480 });
+  await waitForReflow(page);
+
+  const wideCols = await screenCols(page);
+  const wideRows = await paragraphRows(page);
+
+  expect(wideCols).toBeGreaterThan(narrowCols);
+  expect(wideRows.length).toBeLessThan(narrowRows.length);
+  expect(await paragraphText(page)).toBe(PARAGRAPH);
+  await expectRowWidths(page, wideCols);
+
+  const heading = page.locator('[data-row][data-line="0"]');
+  expect(await heading.count()).toBe(1);
+  expect(await heading.textContent()).toBe(
+    "# Personal site".padEnd(wideCols, " "),
+  );
+
+  await page.setViewportSize({ width: 360, height: 240 });
+  await waitForReflow(page);
+
+  expect(await screenCols(page)).toBe(narrowCols);
+  expect(await paragraphRows(page)).toEqual(narrowRows);
+  await expectRowWidths(page, narrowCols);
+});
+
+test("a shorter viewport resizes the window without re-wrapping (§10.3)", async ({
+  page,
+}) => {
+  const before = await gridWindow(page);
+  const beforeCols = await screenCols(page);
+  const beforeRows = await paragraphRows(page);
+
+  await page.setViewportSize({ width: 360, height: 200 });
+
+  await expect
+    .poll(async () => (await gridWindow(page)).visibleRows)
+    .toBeLessThan(before.visibleRows);
+
+  const after = await gridWindow(page);
+
+  expect(after.totalRows).toBe(before.totalRows);
+  expect(after.cellH).toBe(before.cellH);
+  expect(await screenCols(page)).toBe(beforeCols);
+  expect((await paragraphRows(page))[0]).toBe(beforeRows[0]);
+});
+
+test("rapid resizes settle on the last viewport size (§10.4)", async ({
+  page,
+}) => {
+  const startCols = await screenCols(page);
+
+  for (const width of [340, 330, 350, 320]) {
+    await page.setViewportSize({ width, height: 480 });
+  }
+  await waitForReflow(page);
+
+  const settledCols = await screenCols(page);
+
+  expect(settledCols).toBe(await fittedCols(page));
+  expect(settledCols).toBeLessThan(startCols);
+  await expectRowWidths(page, settledCols);
+  expect(await paragraphText(page)).toBe(PARAGRAPH);
 });
