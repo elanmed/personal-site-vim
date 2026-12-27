@@ -211,51 +211,6 @@ function resolveScreenRows(
   return previous.screenRows;
 }
 
-export interface FrameCoalescerOptions {
-  run: () => void;
-  requestFrame: (callback: () => void) => number;
-  cancelFrame: (handle: number) => void;
-}
-
-export interface FrameCoalescer {
-  markDirty: () => void;
-  dispose: () => void;
-}
-
-export function createFrameCoalescer(
-  options: FrameCoalescerOptions,
-): FrameCoalescer {
-  let frame: number | null = null;
-  let dirty = false;
-  let disposed = false;
-
-  const flush = () => {
-    frame = null;
-    if (!dirty) return;
-    dirty = false;
-    options.run();
-    frame = options.requestFrame(flush);
-  };
-
-  return {
-    markDirty: () => {
-      if (disposed) return;
-      if (frame !== null) {
-        dirty = true;
-        return;
-      }
-      options.run();
-      frame = options.requestFrame(flush);
-    },
-    dispose: () => {
-      disposed = true;
-      if (frame !== null) options.cancelFrame(frame);
-      frame = null;
-      dirty = false;
-    },
-  };
-}
-
 export interface DprQuery {
   addEventListener(type: "change", listener: () => void): void;
   removeEventListener(type: "change", listener: () => void): void;
@@ -288,4 +243,76 @@ export function watchDevicePixelRatio(
 
 function dprQuery(dpr: number): string {
   return `(resolution: ${String(dpr)}dppx)`;
+}
+
+export interface ScreenLayoutSnapshot {
+  layout: ScreenLayout | null;
+  resizeCells: boolean;
+  cursorNeedsScroll: boolean;
+}
+
+export interface ScreenLayoutStore {
+  getSnapshot: () => ScreenLayoutSnapshot;
+  subscribe: (listener: () => void) => () => void;
+  refresh: () => void;
+  settle: () => void;
+}
+
+export interface CreateScreenLayoutStoreOptions {
+  mdRows: MdRow[];
+  measure: () => { cellSize: CellSize; box: ContainerBox } | null;
+}
+
+const INITIAL_SCREEN_LAYOUT_SNAPSHOT: ScreenLayoutSnapshot = {
+  layout: null,
+  resizeCells: false,
+  cursorNeedsScroll: false,
+};
+
+export function createScreenLayoutStore(
+  options: CreateScreenLayoutStoreOptions,
+): ScreenLayoutStore {
+  let snapshot = INITIAL_SCREEN_LAYOUT_SNAPSHOT;
+  const listeners = new Set<() => void>();
+
+  const publish = (next: ScreenLayoutSnapshot) => {
+    snapshot = next;
+
+    for (const listener of Array.from(listeners)) listener();
+  };
+
+  const refresh = () => {
+    const measured = options.measure();
+    if (measured === null) return;
+
+    const result = recomputeScreenLayout(options.mdRows, {
+      previous: snapshot.layout,
+      cellSize: measured.cellSize,
+      box: measured.box,
+    });
+
+    publish({
+      layout: result.layout,
+      resizeCells: snapshot.resizeCells || result.cellSizeChanged,
+      cursorNeedsScroll: snapshot.cursorNeedsScroll || result.cursorNeedsScroll,
+    });
+  };
+
+  return {
+    getSnapshot: () => snapshot,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    refresh,
+    settle: () => {
+      publish({
+        layout: snapshot.layout,
+        resizeCells: false,
+        cursorNeedsScroll: false,
+      });
+    },
+  };
 }

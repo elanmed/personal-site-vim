@@ -363,7 +363,7 @@ wrap(line, cols) -> Row[]        // Row = { lineIndex, startCol, cells: Cell[col
 
 ### 10.4 Timing
 
-rAF-coalesced live reflow: the observer marks the grid dirty and at most one recompute runs per animation frame (leading + trailing), so the grid tracks the window edge during a drag. Layout runs in `useLayoutEffect` so re-wrapped Rows render before paint.
+Live reflow: every trigger re-measures and recomputes directly — the ResizeObserver already fires at most once per frame — so the grid tracks the window edge during a drag. The layout state lives in an external store read through `useSyncExternalStore`: the first measure runs in `useLayoutEffect` and publishes render synchronously, so re-wrapped Rows render before paint.
 
 ### 10.5 Anchor
 

@@ -15,6 +15,6 @@ Decide: what a resize recomputes (cols and rows, cell geometry, every line's wra
 
 **What recomputes.** `cols` and `rows` always. The wrap of every Line (and with it `totalRows` and all Row indices) **only when `cols` changed**. A `rows`-only change resizes the window and re-applies the visibility rule. A `cellW`/`cellH` change with `cols` unchanged updates the CSS cell size and the pixel heights (`rows * cellH`, `totalRows * cellH`) without re-wrapping.
 
-**Timing.** rAF-coalesced live reflow: the observer marks the grid dirty and at most one recompute runs per animation frame (leading + trailing), so the grid tracks the window edge during a drag. Layout runs in `useLayoutEffect` so re-wrapped Rows render before paint.
+**Timing.** Live reflow: every trigger re-measures and recomputes directly — the ResizeObserver already fires at most once per frame — so the grid tracks the window edge during a drag. The layout state lives in an external store read through `useSyncExternalStore`: the first measure runs in `useLayoutEffect` and publishes render synchronously, so re-wrapped Rows render before paint.
 
 **Anchor.** The **Cursor** keeps its logical `(line, col)`; its desired column becomes its new screen column; then scroll the minimum to keep the Cursor's new Row visible (`scrollToIndex(cursorRow, { align: 'auto' })`). When `cols` changed, the virtualizer's `count` is updated before that scroll. Nothing else about the scroll position is preserved.

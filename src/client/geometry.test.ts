@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  createFrameCoalescer,
+  createScreenLayoutStore,
   fitScreenGeometry,
   layoutScreenRows,
   recomputeScreenLayout,
   watchDevicePixelRatio,
   wrap,
+  type CellSize,
+  type ContainerBox,
   type ScreenLayout,
   type ScreenRow,
 } from "#src/client/geometry.ts";
@@ -398,73 +400,6 @@ describe("#recomputeScreenLayout", () => {
   });
 });
 
-describe("#createFrameCoalescer", () => {
-  it("runs the leading mark immediately and requests one frame (§10.4)", () => {
-    const { coalescer, frames, runs } = fakeCoalescer();
-
-    coalescer.markDirty();
-
-    assert.equal(runs.count, 1);
-    assert.equal(frames.pendingCount, 1);
-  });
-
-  it("coalesces marks within the frame into one trailing run at the next frame (§10.4)", () => {
-    const { coalescer, frames, runs } = fakeCoalescer();
-
-    coalescer.markDirty();
-    coalescer.markDirty();
-    coalescer.markDirty();
-    assert.equal(runs.count, 1);
-
-    frames.runFrame();
-    assert.equal(runs.count, 2);
-
-    frames.runFrame();
-    assert.equal(runs.count, 2);
-  });
-
-  it("holds a mark arriving in the trailing frame until the next frame (§10.4)", () => {
-    const { coalescer, frames, runs } = fakeCoalescer();
-
-    coalescer.markDirty();
-    coalescer.markDirty();
-    frames.runFrame();
-    assert.equal(runs.count, 2);
-
-    coalescer.markDirty();
-    assert.equal(runs.count, 2);
-
-    frames.runFrame();
-    assert.equal(runs.count, 3);
-  });
-
-  it("stops requesting frames once the marks are flushed (§10.4)", () => {
-    const { coalescer, frames } = fakeCoalescer();
-
-    coalescer.markDirty();
-    coalescer.markDirty();
-    frames.runFrame();
-    assert.equal(frames.pendingCount, 1);
-
-    frames.runFrame();
-    assert.equal(frames.pendingCount, 0);
-  });
-
-  it("cancels a pending frame and ignores later marks once disposed (§10.4)", () => {
-    const { coalescer, frames, runs } = fakeCoalescer();
-
-    coalescer.markDirty();
-    coalescer.markDirty();
-    coalescer.dispose();
-
-    assert.equal(frames.pendingCount, 0);
-
-    coalescer.markDirty();
-    frames.runFrame();
-    assert.equal(runs.count, 1);
-  });
-});
-
 describe("#watchDevicePixelRatio", () => {
   it("notifies when the current DPR's query stops matching (§10.1)", () => {
     const queries = fakeQueries();
@@ -519,46 +454,6 @@ describe("#watchDevicePixelRatio", () => {
   });
 });
 
-function fakeCoalescer() {
-  const frames = fakeFrames();
-  const runs = fakeRuns();
-
-  return {
-    frames,
-    runs,
-    coalescer: createFrameCoalescer({
-      run: runs.run,
-      requestFrame: frames.requestFrame,
-      cancelFrame: frames.cancelFrame,
-    }),
-  };
-}
-
-function fakeFrames() {
-  let nextHandle = 1;
-  const pending = new Map<number, () => void>();
-
-  return {
-    requestFrame: (callback: () => void): number => {
-      const handle = nextHandle;
-      nextHandle += 1;
-      pending.set(handle, callback);
-      return handle;
-    },
-    cancelFrame: (handle: number): void => {
-      pending.delete(handle);
-    },
-    runFrame: (): void => {
-      const callbacks = Array.from(pending.values());
-      pending.clear();
-      for (const callback of callbacks) callback();
-    },
-    get pendingCount(): number {
-      return pending.size;
-    },
-  };
-}
-
 function fakeRuns() {
   let count = 0;
 
@@ -612,5 +507,148 @@ function fakeQueries() {
       const fake = query(name);
       for (const listener of Array.from(fake.listeners)) listener();
     },
+  };
+}
+
+describe("#createScreenLayoutStore", () => {
+  it("starts with no layout and no pending flags", () => {
+    const store = createStore();
+
+    assert.deepEqual(store.getSnapshot(), {
+      layout: null,
+      resizeCells: false,
+      cursorNeedsScroll: false,
+    });
+  });
+
+  it("measures on refresh and publishes the wrapped layout (§10.1, §10.3)", () => {
+    const store = createStore();
+
+    store.refresh();
+
+    assert.deepEqual(store.getSnapshot(), {
+      layout: {
+        mdRows: [lineOf("ab")],
+        geometry: { cellW: 10, cellH: 20, cols: 4, rows: 2 },
+        screenRows: [
+          {
+            fromMdRow: 0,
+            fromMdCol: 0,
+            cells: cellsOf("ab", 4),
+            usedCols: 2,
+          },
+        ],
+        windowHeight: 40,
+        contentHeight: 20,
+      },
+      resizeCells: false,
+      cursorNeedsScroll: false,
+    });
+  });
+
+  it("measures synchronously on every refresh (§10.4)", () => {
+    let measures = 0;
+    const store = createStore({
+      measure: () => {
+        measures += 1;
+        return measuredDefault();
+      },
+    });
+
+    store.refresh();
+    store.refresh();
+
+    assert.equal(measures, 2);
+  });
+
+  it("notifies subscribers on publish until they unsubscribe (§10.4)", () => {
+    const notifications = fakeRuns();
+    const store = createStore();
+    const unsubscribe = store.subscribe(notifications.run);
+
+    store.refresh();
+    assert.equal(notifications.count, 1);
+
+    unsubscribe();
+    store.refresh();
+    assert.equal(notifications.count, 1);
+  });
+
+  it("raises resizeCells on a cell size change and clears it on settle (§10.3)", () => {
+    let cellSize: CellSize = { cellW: 10, cellH: 20 };
+    const store = createStore({
+      measure: () => ({
+        cellSize: { cellW: cellSize.cellW, cellH: cellSize.cellH },
+        box: { width: 40, height: 60 },
+      }),
+    });
+
+    store.refresh();
+    cellSize = { cellW: 9, cellH: 20 };
+    store.refresh();
+
+    const flagged = store.getSnapshot();
+    assert.equal(flagged.resizeCells, true);
+    assert.equal(flagged.cursorNeedsScroll, false);
+
+    store.settle();
+
+    assert.deepEqual(store.getSnapshot(), {
+      layout: flagged.layout,
+      resizeCells: false,
+      cursorNeedsScroll: false,
+    });
+  });
+
+  it("keeps a flag raised before settle when a later measure changes nothing (§10.3)", () => {
+    let box: ContainerBox = { width: 40, height: 60 };
+    const store = createStore({
+      measure: () => ({
+        cellSize: { cellW: 10, cellH: 20 },
+        box: { width: box.width, height: box.height },
+      }),
+    });
+
+    store.refresh();
+    box = { width: 40, height: 80 };
+    store.refresh();
+    store.refresh();
+
+    const snapshot = store.getSnapshot();
+
+    assert.equal(snapshot.cursorNeedsScroll, true);
+    assert.equal(snapshot.resizeCells, false);
+  });
+
+  it("publishes nothing while the grid elements are not measurable", () => {
+    const notifications = fakeRuns();
+    const store = createStore({ measure: () => null });
+    store.subscribe(notifications.run);
+
+    store.refresh();
+
+    assert.deepEqual(store.getSnapshot(), {
+      layout: null,
+      resizeCells: false,
+      cursorNeedsScroll: false,
+    });
+    assert.equal(notifications.count, 0);
+  });
+});
+
+function createStore(overrides?: {
+  mdRows?: MdRow[];
+  measure?: () => { cellSize: CellSize; box: ContainerBox } | null;
+}) {
+  return createScreenLayoutStore({
+    mdRows: overrides?.mdRows ?? [lineOf("ab")],
+    measure: overrides?.measure ?? (() => measuredDefault()),
+  });
+}
+
+function measuredDefault() {
+  return {
+    cellSize: { cellW: 10, cellH: 20 },
+    box: { width: 40, height: 60 },
   };
 }
