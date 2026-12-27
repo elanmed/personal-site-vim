@@ -132,6 +132,88 @@ test("the status row sits below the scroll container and never scrolls (§11.2)"
   expect(afterBox?.y).toBeCloseTo(statusBox.y, 0);
 });
 
+test("the status row reads the route, 1-based logical position and mode in the StatusLine group (§13.1, §13.4, §15.2)", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect(page.locator("[data-app-ready]")).toBeVisible();
+
+  const status = page.locator("[data-status]");
+
+  await expect(status).toBeVisible();
+  expect(await status.textContent()).toBe("/   1:1    NORMAL");
+  expect(await status.getAttribute("data-group")).toBe("StatusLine");
+
+  const statusBox = await status.boundingBox();
+  const scrollBox = await page.locator("[data-grid-scroll]").boundingBox();
+  expect(statusBox).not.toBeNull();
+  expect(scrollBox).not.toBeNull();
+  if (statusBox === null || scrollBox === null) return;
+  expect(statusBox.x).toBeCloseTo(scrollBox.x, 0);
+  expect(
+    await status.evaluate((el) => ({
+      color: getComputedStyle(el).color,
+      backgroundColor: getComputedStyle(el).backgroundColor,
+    })),
+  ).toEqual({
+    color: "rgb(197, 200, 198)",
+    backgroundColor: "rgb(40, 42, 46)",
+  });
+});
+
+test("the status row tracks the Cursor's logical position as it moves (§13.1)", async ({
+  page,
+}) => {
+  const expectStatus = (expected: string) =>
+    expect
+      .poll(async () => page.locator("[data-status]").textContent())
+      .toBe(expected);
+
+  await page.keyboard.press("l");
+  await expectStatus("/   1:2    NORMAL");
+
+  await page.keyboard.press("$");
+  await expectStatus("/   1:15   NORMAL");
+
+  await page.keyboard.press("h");
+  await expectStatus("/   1:14   NORMAL");
+
+  await page.keyboard.press("^");
+  await expectStatus("/   1:1    NORMAL");
+
+  await page.keyboard.press("w");
+  await expectStatus("/   1:3    NORMAL");
+
+  await page.keyboard.press("j");
+  await expectStatus("/   2:1    NORMAL");
+
+  await page.keyboard.press("k");
+  await expectStatus("/   1:3    NORMAL");
+
+  await page.keyboard.press("j");
+  await page.keyboard.press("j");
+  await expectStatus("/   3:3    NORMAL");
+});
+
+test("the status row shows the route of the current document (§13.1)", async ({
+  page,
+}) => {
+  await page.goto("/long");
+  await expect(page.locator("[data-app-ready]")).toBeVisible();
+
+  await expect
+    .poll(async () => page.locator("[data-status]").textContent())
+    .toBe("/long    1:1    NORMAL");
+
+  await page.goto("/l%6fng");
+  await expect(page.locator("[data-app-ready]")).toBeVisible();
+
+  await expect
+    .poll(async () => page.locator("[data-status]").textContent())
+    .toBe("/long    1:1    NORMAL");
+});
+
 test("paints Cells from the dark palette variables keyed by group name (§4.4, §15.2)", async ({
   page,
 }) => {
@@ -187,15 +269,22 @@ test("paints the Cursor group on the Cursor's Cell in place of the Char's own gr
 });
 
 async function cursorPosition(page: Page) {
-  return page.locator('[data-group="Cursor"]').evaluate((el) => {
-    const row = el.parentElement;
-    if (row === null) throw new Error("the cursor Cell has no Row");
-    return {
-      row: Number(row.getAttribute("data-row")),
-      col: Array.from(row.children).indexOf(el),
-      ch: el.textContent,
-    };
-  });
+  const position = await page
+    .locator('[data-group="Cursor"]')
+    .evaluate((el) => {
+      const row = el.parentElement;
+      if (row === null) return null;
+      return {
+        row: Number(row.getAttribute("data-row")),
+        col: Array.from(row.children).indexOf(el),
+        ch: el.textContent,
+      };
+    });
+
+  expect(position).not.toBeNull();
+  if (position === null) return { row: -1, col: -1, ch: "" };
+
+  return position;
 }
 
 test("the keymap moves the Cursor across Rows and along the Line (§12.2)", async ({
@@ -274,7 +363,8 @@ test("0 stops at the current ScreenRow's first Cell (§12.2)", async ({
   await page.keyboard.press("l");
 
   const text = await page.locator('[data-row="3"]').textContent();
-  if (text === null) throw new Error("the ScreenRow has no text");
+  expect(text).not.toBeNull();
+  if (text === null) return;
 
   expect(await cursorPosition(page)).toEqual({
     row: 3,
@@ -355,6 +445,10 @@ test("an unmatched key leaves the Cursor put and drops the pending key (§12.2, 
 const OVERSCAN = 4;
 
 async function gridWindow(page: Page) {
+  await expect(
+    page.locator("[data-grid-scroll] [data-row]").first(),
+  ).toBeVisible();
+
   const indices = await page
     .locator("[data-grid-scroll] [data-row]")
     .evaluateAll((els) => els.map((el) => Number(el.getAttribute("data-row"))));
@@ -365,7 +459,9 @@ async function gridWindow(page: Page) {
       scrollHeight: el.scrollHeight,
     }));
   const rowBox = await page.locator("[data-row]").first().boundingBox();
-  if (rowBox === null) throw new Error("no Row rendered");
+  expect(rowBox).not.toBeNull();
+  if (rowBox === null)
+    return { indices, cellH: 0, visibleRows: 0, totalRows: 0 };
 
   const cellH = rowBox.height;
 

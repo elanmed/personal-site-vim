@@ -27,7 +27,8 @@ import {
 import { loadMdCursor, storeMdCursor } from "#src/client/cursor-storage.ts";
 import { keyLabel, resolveKey } from "#src/client/keys.ts";
 import { toggleTheme } from "#src/client/theme.ts";
-import type { Page, ScreenCell } from "#src/shared/types.ts";
+import type { MdRow, Page, ScreenCell } from "#src/shared/types.ts";
+import { tryCatch } from "#src/shared/utils.ts";
 
 const PROBE_TEXT = "AAAAAAAAAA";
 const GRID_PADDING = 16;
@@ -35,6 +36,19 @@ const OVERSCAN = 4;
 const CELL_WIDTH_PADDING = 1;
 const CELL_HEIGHT_PADDING = 8;
 const NO_SCREEN_ROWS: ScreenRow[] = [];
+
+function decodeRoute(pathname: string): string {
+  const decoded = tryCatch(() => decodeURIComponent(pathname));
+  return decoded.ok ? decoded.value : pathname;
+}
+
+function statusWidths(lines: MdRow[]): { rowWidth: number; colWidth: number } {
+  const maxCols = lines.reduce((max, line) => Math.max(max, line.length), 1);
+  return {
+    rowWidth: String(lines.length).length,
+    colWidth: String(maxCols).length,
+  };
+}
 
 function measureGrid(elements: {
   container: HTMLDivElement | null;
@@ -146,6 +160,11 @@ export function Grid({ page }: GridProps) {
   }, [mdCursor]);
 
   const cellH = geometry?.cellH ?? 0;
+  const route = decodeRoute(window.location.pathname);
+  const { rowWidth, colWidth } = useMemo(
+    () => statusWidths(page.lines),
+    [page.lines],
+  );
   const virtualizer = useVirtualizer({
     count: layout?.screenRows.length ?? 0,
     getScrollElement: () => scrollRef.current,
@@ -261,8 +280,19 @@ export function Grid({ page }: GridProps) {
       </div>
       <div
         data-status=""
-        style={{ height: geometry === null ? 0 : geometry.cellH }}
-      />
+        data-group="StatusLine"
+        style={{
+          height: cellH,
+          lineHeight: `${String(cellH)}px`,
+        }}
+      >
+        {route}
+        {"  "}
+        {String(mdCursor.mdRow + 1).padStart(rowWidth, " ")}:
+        {String(mdCursor.mdCol + 1).padEnd(colWidth, " ")}
+        {"  "}
+        NORMAL
+      </div>
     </div>
   );
 }
