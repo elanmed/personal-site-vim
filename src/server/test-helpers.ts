@@ -118,6 +118,22 @@ function makeFakeFsDeps(): FakeFsDeps {
   };
 }
 
+export function fakeStorage(entries: [string, string][] = []) {
+  const items = new Map<string, string>(entries);
+  const writes: [string, string][] = [];
+
+  return {
+    writes,
+    getItem(key: string) {
+      return items.get(key) ?? null;
+    },
+    setItem(key: string, value: string) {
+      items.set(key, value);
+      writes.push([key, value]);
+    },
+  };
+}
+
 export const testFs = makeFakeFsDeps();
 
 export const testRoutes = new Set(["/about", "/blog", "/blog/post"]);

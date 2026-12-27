@@ -144,15 +144,16 @@ describe("#groupKeymap", () => {
     assert.deepEqual(
       groupKeymap().map((section) => [
         section.group,
+        section.heading,
         section.entries.map((entry) => entry.keys.join("/")),
       ]),
       [
-        ["move", ["h", "j", "k", "l"]],
-        ["word", ["w", "b", "e"]],
-        ["line", ["0", "^", "$", "gg", "G"]],
-        ["scroll", ["Ctrl-D", "Ctrl-U"]],
-        ["links", ["gf"]],
-        ["app", ["t", "?", "Esc"]],
+        ["app", "App", ["Esc", "t", "?"]],
+        ["move", "Move", ["h", "j", "k", "l"]],
+        ["word", "Word", ["w", "b", "e"]],
+        ["line", "Line", ["0", "^", "$", "gg", "G"]],
+        ["scroll", "Scroll", ["Ctrl-D", "Ctrl-U"]],
+        ["links", "Links", ["gf"]],
       ],
     );
   });

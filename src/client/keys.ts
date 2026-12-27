@@ -8,12 +8,12 @@ export interface KeyPress {
 }
 
 export const KEYMAP_GROUPS = [
+  "app",
   "move",
   "word",
   "line",
   "scroll",
   "links",
-  "app",
 ] as const;
 
 export type KeymapGroup = (typeof KEYMAP_GROUPS)[number];
@@ -31,6 +31,24 @@ export interface KeymapEntry {
 }
 
 export const KEYMAP: KeymapEntry[] = [
+  {
+    keys: ["Esc"],
+    action: "close-help",
+    description: "close the help dialog",
+    group: "app",
+  },
+  {
+    keys: ["t"],
+    action: "toggle-theme",
+    description: "toggle the light and dark theme",
+    group: "app",
+  },
+  {
+    keys: ["?"],
+    action: "toggle-help",
+    description: "toggle the help dialog",
+    group: "app",
+  },
   {
     keys: ["h"],
     action: "left",
@@ -106,13 +124,13 @@ export const KEYMAP: KeymapEntry[] = [
   {
     keys: ["Ctrl-D"],
     action: "half-page-down",
-    description: "move half a page down",
+    description: "scroll half a screen down",
     group: "scroll",
   },
   {
     keys: ["Ctrl-U"],
     action: "half-page-up",
-    description: "move half a page up",
+    description: "scroll half a screen up",
     group: "scroll",
   },
   {
@@ -121,34 +139,27 @@ export const KEYMAP: KeymapEntry[] = [
     description: "follow the link under the cursor",
     group: "links",
   },
-  {
-    keys: ["t"],
-    action: "toggle-theme",
-    description: "toggle the light and dark theme",
-    group: "app",
-  },
-  {
-    keys: ["?"],
-    action: "toggle-help",
-    description: "toggle the help dialog",
-    group: "app",
-  },
-  {
-    keys: ["Esc"],
-    action: "close-help",
-    description: "close the help dialog",
-    group: "app",
-  },
 ];
+
+const GROUP_HEADINGS: Record<KeymapGroup, string> = {
+  app: "App",
+  move: "Move",
+  word: "Word",
+  line: "Line",
+  scroll: "Scroll",
+  links: "Links",
+};
 
 export interface KeymapGroupSection {
   group: KeymapGroup;
+  heading: string;
   entries: KeymapEntry[];
 }
 
 export function groupKeymap(): KeymapGroupSection[] {
   return KEYMAP_GROUPS.map((group) => ({
     group,
+    heading: GROUP_HEADINGS[group],
     entries: KEYMAP.filter((entry) => entry.group === group),
   }));
 }

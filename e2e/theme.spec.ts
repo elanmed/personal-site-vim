@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { boot } from "#e2e/helpers.ts";
+import { boot, reload } from "#e2e/helpers.ts";
 
 test("first visit follows prefers-color-scheme light (§15.4)", async ({
   page,
@@ -64,8 +64,7 @@ test("t toggles the theme and persists across reloads (§15.3–15.4)", async ({
     await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
   ).toBe("rgb(29, 31, 33)");
 
-  await page.reload();
-  await expect(page.locator("[data-app-ready]")).toBeVisible();
+  await reload(page);
 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   expect(await page.evaluate(() => localStorage.getItem("theme"))).toBe("dark");

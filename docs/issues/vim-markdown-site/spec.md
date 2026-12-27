@@ -573,11 +573,11 @@ One CSS-variable block per palette (`[data-theme="dark"]`, `[data-theme="light"]
 
 ### 16.1 Opening
 
-Opens automatically on the first visit. `localStorage` records that it has been seen, written when the dialog is first **closed** (not when it opens), so a reload mid-read shows it again and it never auto-opens twice. `?` reopens it at any time.
+Opens automatically on the first visit — except on a `pointer: coarse` device (§12.4), where it never opens on its own. `localStorage` records that it has been seen, written when the dialog is first **closed** (not when it opens), so a reload mid-read shows it again and it never auto-opens twice. `?` reopens it at any time.
 
 ### 16.2 Content
 
-Rendered from the keymap table the key handler dispatches on — one entry per binding `{ keys, action, description }` — so help cannot drift from behaviour. Grouped: move (`h j k l`), word (`w b e`), line (`0 ^ $ gg G`), scroll (`Ctrl-D`, `Ctrl-U`), links (`gf`), app (`t`, `?`, `Esc`). Each binding carries a one-line description. One further row states the count rule once — keys `[count]`, description "repeat a motion; `[count]gg` and `[count]G` go to line `[count]`" — and the per-binding descriptions stay as they are.
+Rendered from the keymap table the key handler dispatches on — one entry per binding `{ keys, action, description }` — so help cannot drift from behaviour. Grouped in that order under capitalised, bold, underlined headings: App (`Esc`, `t`, `?`), Move (`h j k l`), Word (`w b e`), Line (`0 ^ $ gg G`), Scroll (`Ctrl-D`, `Ctrl-U`), Links (`gf`). Each binding carries a one-line description. One further row states the count rule once — keys `[count]`, description "repeat a motion; `[count]gg` and `[count]G` go to line `[count]`" — and the per-binding descriptions stay as they are.
 
 ### 16.3 Rendering
 

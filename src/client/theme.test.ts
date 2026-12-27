@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { toggleTheme, type Theme } from "#src/client/theme.ts";
+import { fakeStorage } from "#src/server/test-helpers.ts";
 
 describe("#toggleTheme", () => {
   it("flips a light root to dark and records the choice (§15.3)", () => {
@@ -48,17 +49,6 @@ function fakeRoot(theme: Theme | undefined) {
     },
     setAttribute(name: string, value: string) {
       attrs.set(name, value);
-    },
-  };
-}
-
-function fakeStorage() {
-  const writes: [string, string][] = [];
-
-  return {
-    writes,
-    setItem(key: string, value: string) {
-      writes.push([key, value]);
     },
   };
 }

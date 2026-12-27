@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { fakeStorage } from "#src/server/test-helpers.ts";
 import { loadMdCursor, storeMdCursor } from "#src/client/cursor-storage.ts";
 
 describe("#storeMdCursor", () => {
@@ -70,19 +71,3 @@ describe("#loadMdCursor", () => {
     });
   });
 });
-
-function fakeStorage(entries: [string, string][] = []) {
-  const items = new Map<string, string>(entries);
-  const writes: [string, string][] = [];
-
-  return {
-    writes,
-    getItem(key: string) {
-      return items.get(key) ?? null;
-    },
-    setItem(key: string, value: string) {
-      items.set(key, value);
-      writes.push([key, value]);
-    },
-  };
-}

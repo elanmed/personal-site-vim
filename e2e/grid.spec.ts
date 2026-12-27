@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boot, expectStatus } from "#e2e/helpers.ts";
+import { boot, expectStatus, reload } from "#e2e/helpers.ts";
 
 test.use({ viewport: { width: 360, height: 240 } });
 
@@ -380,8 +380,7 @@ test("the Cursor is stored in localStorage and restored on refresh", async ({
     '{"mdRow":0,"mdCol":2,"desiredColumn":2}',
   );
 
-  await page.reload();
-  await expect(page.locator("[data-app-ready]")).toBeVisible();
+  await reload(page);
 
   expect(await cursorPosition(page)).toEqual({ row: 0, col: 2, ch: "P" });
 });

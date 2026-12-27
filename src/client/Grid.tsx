@@ -25,6 +25,7 @@ import {
   type ScreenCursor,
 } from "#src/client/cursor.ts";
 import { loadMdCursor, storeMdCursor } from "#src/client/cursor-storage.ts";
+import { shouldAutoOpenHelp, storeHelpSeen } from "#src/client/help.ts";
 import {
   groupKeymap,
   keyLabel,
@@ -110,10 +111,16 @@ export function Grid({ page }: GridProps) {
     }),
   );
   const [pending, setPending] = useState("");
-  const [helpOpen, setHelpOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(() =>
+    shouldAutoOpenHelp({
+      storage: window.localStorage,
+      matchMedia: (query) => window.matchMedia(query),
+    }),
+  );
   const closeHelp = useCallback(() => {
     setPending("");
     setHelpOpen(false);
+    storeHelpSeen({ storage: window.localStorage });
   }, []);
 
   const geometry = layout?.geometry ?? null;
@@ -198,8 +205,9 @@ export function Grid({ page }: GridProps) {
   }, [mdCursor]);
 
   useEffect(() => {
+    if (helpOpen) return;
     containerRef.current?.focus();
-  }, []);
+  }, [helpOpen]);
 
   const cellH = geometry?.cellH ?? 0;
   const route = decodeRoute(window.location.pathname);
@@ -473,7 +481,7 @@ function HelpDialog({ open, onClose }: HelpDialogProps) {
       </p>
       {HELP_SECTIONS.map((section) => (
         <div key={section.group} data-help-group={section.group}>
-          <h2>{section.group}</h2>
+          <h2>{section.heading}</h2>
           {section.entries.map((entry) => {
             const keysLabel = entry.keys.join("/");
             return (

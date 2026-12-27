@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { boot, expectStatus } from "#e2e/helpers.ts";
+import { boot, expectStatus, reload } from "#e2e/helpers.ts";
 
 async function openHelp(page: Page): Promise<Locator> {
   await page.keyboard.press("?");
@@ -46,7 +46,27 @@ test("the help dialog is a modal dialog rendering every binding from the keymap 
       .evaluateAll((els) =>
         els.map((el) => el.getAttribute("data-help-group")),
       ),
-  ).toEqual(["move", "word", "line", "scroll", "links", "app"]);
+  ).toEqual(["app", "move", "word", "line", "scroll", "links"]);
+  expect(await dialog.locator("h2").allTextContents()).toEqual([
+    "App",
+    "Move",
+    "Word",
+    "Line",
+    "Scroll",
+    "Links",
+  ]);
+  expect(
+    await dialog
+      .locator("h2")
+      .first()
+      .evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          fontWeight: style.fontWeight,
+          textDecorationLine: style.textDecorationLine,
+        };
+      }),
+  ).toEqual({ fontWeight: "700", textDecorationLine: "underline" });
 
   await expectGroup(dialog, {
     group: "move",
@@ -81,7 +101,7 @@ test("the help dialog is a modal dialog rendering every binding from the keymap 
   await expectGroup(dialog, {
     group: "scroll",
     keys: ["Ctrl-D", "Ctrl-U"],
-    descriptions: ["move half a page down", "move half a page up"],
+    descriptions: ["scroll half a screen down", "scroll half a screen up"],
   });
   await expectGroup(dialog, {
     group: "links",
@@ -90,11 +110,11 @@ test("the help dialog is a modal dialog rendering every binding from the keymap 
   });
   await expectGroup(dialog, {
     group: "app",
-    keys: ["t", "?", "Esc"],
+    keys: ["Esc", "t", "?"],
     descriptions: [
+      "close the help dialog",
       "toggle the light and dark theme",
       "toggle the help dialog",
-      "close the help dialog",
     ],
   });
 });
@@ -346,4 +366,55 @@ test("the help dialog shrinks to fit a small viewport without overflowing (§16.
   expect(box.x + box.width).toBeLessThanOrEqual(360);
   expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.y + box.height).toBeLessThanOrEqual(240);
+});
+
+test("the help dialog opens on a first visit and records the visit when it is first closed (§16.1)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/", helpSeen: false });
+  const dialog = page.locator("dialog[data-help]");
+  await expect(dialog).toBeVisible();
+  expect(await storedHelpSeen(page)).toBeNull();
+
+  await reload(page);
+  await expect(dialog).toBeVisible();
+  expect(await storedHelpSeen(page)).toBeNull();
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  expect(await storedHelpSeen(page)).toBe("true");
+  expect(
+    await page.evaluate(() =>
+      document.activeElement?.hasAttribute("data-grid"),
+    ),
+  ).toBe(true);
+
+  await reload(page);
+  await expect(dialog).toBeHidden();
+  await page.keyboard.press("?");
+  await expect(dialog).toBeVisible();
+});
+
+async function storedHelpSeen(page: Page) {
+  return page.evaluate(() => localStorage.getItem("helpSeen"));
+}
+
+test.describe("on a coarse pointer", () => {
+  test.use({ hasTouch: true });
+
+  test("the help dialog does not open on a first visit but ? still opens it (§16.1)", async ({
+    page,
+  }) => {
+    await boot(page, { path: "/", helpSeen: false });
+    const dialog = page.locator("dialog[data-help]");
+    await expect(dialog).toBeHidden();
+    expect(await storedHelpSeen(page)).toBeNull();
+
+    await page.keyboard.press("?");
+    await expect(dialog).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    expect(await storedHelpSeen(page)).toBe("true");
+  });
 });

@@ -1,10 +1,23 @@
 import { expect, type Page } from "@playwright/test";
 
-export async function boot(
-  page: Page,
-  options: { path: string } = { path: "/" },
-) {
+interface BootOptions {
+  path: string;
+  helpSeen?: boolean;
+}
+
+export async function boot(page: Page, options: BootOptions = { path: "/" }) {
+  if (options.helpSeen !== false) {
+    await page.addInitScript(() => {
+      localStorage.setItem("helpSeen", "true");
+    });
+  }
+
   await page.goto(options.path);
+  await expect(page.locator("[data-app-ready]")).toBeVisible();
+}
+
+export async function reload(page: Page) {
+  await page.reload();
   await expect(page.locator("[data-app-ready]")).toBeVisible();
 }
 
