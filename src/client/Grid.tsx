@@ -23,14 +23,15 @@ import {
   type ScreenCursor,
 } from "#src/client/cursor.ts";
 import {
+  effectsOf,
   initialState,
-  reducer,
+  selectPressHandled,
   selectStatusText,
   statusWidths,
-  type GridAction,
+  type GridContext,
   type GridEffect,
-  type GridState,
 } from "#src/client/grid-state.ts";
+import { createGridStore } from "#src/client/grid-store.ts";
 import { loadMdCursor, storeMdCursor } from "#src/client/cursor-storage.ts";
 import { shouldAutoOpenHelp, storeHelpSeen } from "#src/client/help.ts";
 import { groupKeymap } from "#src/client/keys.ts";
@@ -152,17 +153,24 @@ export function Grid({ page }: GridProps) {
     layoutStore.getSnapshot,
   );
   const layout = layoutState.layout;
-  const [state, setState] = useState<GridState>(() =>
-    initialState({
-      mdCursor: clampMdCursor(page.lines, {
-        mdCursor: loadMdCursor({ storage: window.localStorage }),
+  const applyRef = useRef<(effects: GridEffect[]) => void>(() => undefined);
+  const [store] = useState(() =>
+    createGridStore({
+      initialState: initialState({
+        mdCursor: clampMdCursor(page.lines, {
+          mdCursor: loadMdCursor({ storage: window.localStorage }),
+        }),
+        helpOpen: shouldAutoOpenHelp({
+          storage: window.localStorage,
+          matchMedia: (query) => window.matchMedia(query),
+        }),
       }),
-      helpOpen: shouldAutoOpenHelp({
-        storage: window.localStorage,
-        matchMedia: (query) => window.matchMedia(query),
-      }),
+      listener: (action, previous, next) => {
+        applyRef.current(effectsOf(previous, action, next));
+      },
     }),
   );
+  const state = useSyncExternalStore(store.subscribe, store.getState);
   const mdCursor = state.mdCursor;
   const helpOpen = state.helpOpen;
 
@@ -182,63 +190,66 @@ export function Grid({ page }: GridProps) {
     overscan: OVERSCAN,
   });
 
-  const dispatch = useCallback(
-    (action: GridAction, scroll: HTMLDivElement): boolean => {
-      if (geometry === null) return false;
+  useLayoutEffect(() => {
+    applyRef.current = (effects) => {
+      if (geometry === null) return;
+      const scroll = scrollRef.current;
+      if (scroll === null) return;
 
-      const result = reducer(state, {
-        action,
-        context: {
-          mdRows: page.lines,
-          screenRows,
-          geometry,
-          scrollTop: scroll.scrollTop,
-        },
-      });
-
-      setState(result.state);
-      applyEffects(result.effects, {
+      applyEffects(effects, {
         scroll,
         cellH: geometry.cellH,
         scrollToOffset: (offset) => {
           virtualizer.scrollToOffset(offset, { align: "start" });
         },
       });
+    };
+  });
 
-      return result.handled;
-    },
-    [geometry, page.lines, screenRows, state, virtualizer],
+  const contextAt = useCallback(
+    (scroll: HTMLDivElement): GridContext | null =>
+      geometry === null
+        ? null
+        : {
+            mdRows: page.lines,
+            screenRows,
+            geometry,
+            scrollTop: scroll.scrollTop,
+          },
+    [geometry, page.lines, screenRows],
   );
 
   const closeHelp = useCallback(() => {
-    const scroll = scrollRef.current;
-    if (scroll === null) return;
-
-    dispatch({ type: "help-closed" }, scroll);
-  }, [dispatch]);
+    store.dispatch({ type: "help-closed" });
+  }, [store]);
 
   useEffect(() => {
     const scroll = scrollRef.current;
-    if (screenRows.length === 0 || geometry === null || scroll === null) return;
+    if (screenRows.length === 0 || scroll === null) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      const handled = dispatch(
-        { type: "press", press: event, repeat: event.repeat },
-        scroll,
-      );
+      const context = contextAt(scroll);
+      if (context === null) return;
 
-      if (handled) event.preventDefault();
+      if (selectPressHandled(state, event)) event.preventDefault();
+
+      store.dispatch({
+        type: "press",
+        press: event,
+        repeat: event.repeat,
+        context,
+      });
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [dispatch, geometry, screenRows]);
+  }, [contextAt, screenRows, state, store]);
 
   useEffect(() => {
     const scroll = scrollRef.current;
-    if (helpOpen || scroll === null || geometry === null) return;
+    if (helpOpen || scroll === null) return;
 
     let idleTimer: number | null = null;
     const clearIdleTimer = () => {
@@ -248,7 +259,10 @@ export function Grid({ page }: GridProps) {
     };
     const settleNow = () => {
       clearIdleTimer();
-      dispatch({ type: "scroll-settled" }, scroll);
+      const context = contextAt(scroll);
+      if (context === null) return;
+
+      store.dispatch({ type: "scroll-settled", context });
     };
     const onScroll = () => {
       clearIdleTimer();
@@ -263,7 +277,7 @@ export function Grid({ page }: GridProps) {
       scroll.removeEventListener("scroll", onScroll);
       clearIdleTimer();
     };
-  }, [dispatch, helpOpen, geometry]);
+  }, [contextAt, helpOpen, store]);
 
   useEffect(() => {
     if (helpOpen) return;
@@ -316,9 +330,11 @@ export function Grid({ page }: GridProps) {
     if (helpOpen) return;
     const scroll = scrollRef.current;
     if (scroll === null) return;
+    const context = contextAt(scroll);
+    if (context === null) return;
 
-    dispatch({ type: "scroll-settled" }, scroll);
-  }, [helpOpen, dispatch]);
+    store.dispatch({ type: "scroll-settled", context });
+  }, [helpOpen, contextAt, store]);
 
   useLayoutEffect(() => {
     if (layout === null) return;
@@ -365,32 +381,29 @@ export function Grid({ page }: GridProps) {
           if (scroll === null) return;
 
           const rect = scroll.getBoundingClientRect();
-          dispatch(
-            {
-              type: "pointer-down",
-              point: {
-                x: event.clientX - rect.left,
-                y: event.clientY - rect.top,
-              },
+          store.dispatch({
+            type: "pointer-down",
+            point: {
+              x: event.clientX - rect.left,
+              y: event.clientY - rect.top,
             },
-            scroll,
-          );
+          });
         }}
         onClick={(event) => {
           const scroll = scrollRef.current;
           if (scroll === null) return;
+          const context = contextAt(scroll);
+          if (context === null) return;
 
           const rect = scroll.getBoundingClientRect();
-          dispatch(
-            {
-              type: "click",
-              point: {
-                x: event.clientX - rect.left,
-                y: event.clientY - rect.top,
-              },
+          store.dispatch({
+            type: "click",
+            point: {
+              x: event.clientX - rect.left,
+              y: event.clientY - rect.top,
             },
-            scroll,
-          );
+            context,
+          });
         }}
         style={{
           overflowY: "auto",

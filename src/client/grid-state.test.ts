@@ -2,12 +2,19 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { MdCursor } from "#src/client/cursor.ts";
 import { layoutScreenRows, type Point } from "#src/client/geometry.ts";
-import type { GridContext, GridState } from "#src/client/grid-state.ts";
+import type {
+  GridAction,
+  GridContext,
+  GridEffect,
+  GridState,
+} from "#src/client/grid-state.ts";
 import {
+  effectsOf,
   initialState,
+  reducer,
+  selectPressHandled,
   selectStatusText,
   statusWidths,
-  reducer,
 } from "#src/client/grid-state.ts";
 import type { KeyPress } from "#src/client/keys.ts";
 import type { MdCell, MdRow } from "#src/shared/types.ts";
@@ -75,6 +82,14 @@ function contextOf(mdRows: MdRow[], options: ContextOptions = {}): GridContext {
   };
 }
 
+function dispatchOf(
+  state: GridState,
+  action: GridAction,
+): { state: GridState; effects: GridEffect[] } {
+  const next = reducer(state, action);
+  return { state: next, effects: effectsOf(state, action, next) };
+}
+
 describe("#initialState", () => {
   it("starts with no pending, message or pointer", () => {
     assert.deepEqual(initialState({ mdCursor: cursor(1, 2), helpOpen: true }), {
@@ -89,24 +104,28 @@ describe("#initialState", () => {
 
 describe("#reducer", () => {
   describe("when a modifier key is pressed", () => {
-    it("leaves the state alone and handles nothing", () => {
+    it("leaves the state alone and reports no effects", () => {
       const state = makeState({ mdCursor: cursor(0, 1), message: "old" });
 
-      const result = reducer(state, {
-        action: { type: "press", press: key("Shift"), repeat: false },
+      const result = dispatchOf(state, {
+        type: "press",
+        press: key("Shift"),
+        repeat: false,
         context: contextOf([rowOf("abcd")]),
       });
 
-      assert.deepEqual(result, { state, effects: [], handled: false });
+      assert.deepEqual(result, { state, effects: [] });
     });
   });
 
   describe("when the key is unknown", () => {
     it("shows unknown key and clears the message", () => {
-      const result = reducer(
+      const result = dispatchOf(
         makeState({ mdCursor: cursor(0, 1), message: "old" }),
         {
-          action: { type: "press", press: key("x"), repeat: false },
+          type: "press",
+          press: key("x"),
+          repeat: false,
           context: contextOf([rowOf("abcd")]),
         },
       );
@@ -117,22 +136,22 @@ describe("#reducer", () => {
           message: "unknown key: x",
         }),
         effects: [],
-        handled: false,
       });
     });
   });
 
   describe("when the key starts a sequence", () => {
     it("holds it as pending", () => {
-      const result = reducer(makeState({}), {
-        action: { type: "press", press: key("g"), repeat: false },
+      const result = dispatchOf(makeState({}), {
+        type: "press",
+        press: key("g"),
+        repeat: false,
         context: contextOf([rowOf("abcd")]),
       });
 
       assert.deepEqual(result, {
         state: makeState({ pending: "g" }),
         effects: [],
-        handled: false,
       });
     });
   });
@@ -146,15 +165,16 @@ describe("#reducer", () => {
         ]),
       ];
 
-      const result = reducer(makeState({ pending: "g" }), {
-        action: { type: "press", press: key("f"), repeat: false },
+      const result = dispatchOf(makeState({ pending: "g" }), {
+        type: "press",
+        press: key("f"),
+        repeat: false,
         context: contextOf(rows),
       });
 
       assert.deepEqual(result, {
         state: makeState({}),
         effects: [{ type: "assign", route: "/about" }],
-        handled: true,
       });
     });
   });
@@ -163,40 +183,44 @@ describe("#reducer", () => {
     it("asks to open the URL", () => {
       const rows = [linkedRowOf([{ ch: "h", link: "https://example.com/" }])];
 
-      const result = reducer(makeState({ pending: "g" }), {
-        action: { type: "press", press: key("f"), repeat: false },
+      const result = dispatchOf(makeState({ pending: "g" }), {
+        type: "press",
+        press: key("f"),
+        repeat: false,
         context: contextOf(rows),
       });
 
       assert.deepEqual(result, {
         state: makeState({}),
         effects: [{ type: "open-external", url: "https://example.com/" }],
-        handled: true,
       });
     });
   });
 
   describe("when gf completes on a cell with no link", () => {
     it("reports no link under cursor", () => {
-      const result = reducer(makeState({ pending: "g" }), {
-        action: { type: "press", press: key("f"), repeat: false },
+      const result = dispatchOf(makeState({ pending: "g" }), {
+        type: "press",
+        press: key("f"),
+        repeat: false,
         context: contextOf([rowOf("abcd")]),
       });
 
       assert.deepEqual(result, {
         state: makeState({ message: "no link under cursor" }),
         effects: [],
-        handled: true,
       });
     });
   });
 
   describe("when a motion key is pressed", () => {
     it("moves the cursor, clears the message and asks to persist it", () => {
-      const result = reducer(
+      const result = dispatchOf(
         makeState({ mdCursor: cursor(0, 1), message: "old" }),
         {
-          action: { type: "press", press: key("j"), repeat: false },
+          type: "press",
+          press: key("j"),
+          repeat: false,
           context: contextOf([rowOf("abcd"), rowOf("efgh")]),
         },
       );
@@ -204,15 +228,16 @@ describe("#reducer", () => {
       assert.deepEqual(result, {
         state: makeState({ mdCursor: cursor(1, 1) }),
         effects: [{ type: "persist-cursor", mdCursor: cursor(1, 1) }],
-        handled: true,
       });
     });
   });
 
   describe("when a motion moves the cursor past the viewport", () => {
     it("asks to scroll the revealed row into view", () => {
-      const result = reducer(makeState({ mdCursor: cursor(2, 0) }), {
-        action: { type: "press", press: key("j"), repeat: false },
+      const result = dispatchOf(makeState({ mdCursor: cursor(2, 0) }), {
+        type: "press",
+        press: key("j"),
+        repeat: false,
         context: contextOf(rowsOf(5)),
       });
 
@@ -222,15 +247,16 @@ describe("#reducer", () => {
           { type: "scroll-to-row", topScreenRow: 1 },
           { type: "persist-cursor", mdCursor: cursor(3, 0) },
         ],
-        handled: true,
       });
     });
   });
 
   describe("when the scroll is mid-row", () => {
     it("snaps the scroll offset before the motion", () => {
-      const result = reducer(makeState({ mdCursor: cursor(3, 0) }), {
-        action: { type: "press", press: key("j"), repeat: false },
+      const result = dispatchOf(makeState({ mdCursor: cursor(3, 0) }), {
+        type: "press",
+        press: key("j"),
+        repeat: false,
         context: contextOf(rowsOf(6), { scrollTop: 15 }),
       });
 
@@ -240,112 +266,116 @@ describe("#reducer", () => {
           { type: "snap-scroll", scrollTop: 20 },
           { type: "persist-cursor", mdCursor: cursor(4, 0) },
         ],
-        handled: true,
       });
     });
   });
 
   describe("when the theme key is pressed", () => {
     it("asks to toggle the theme", () => {
-      const result = reducer(makeState({}), {
-        action: { type: "press", press: key("t"), repeat: false },
+      const result = dispatchOf(makeState({}), {
+        type: "press",
+        press: key("t"),
+        repeat: false,
         context: contextOf([rowOf("abcd")]),
       });
 
       assert.deepEqual(result, {
         state: makeState({}),
         effects: [{ type: "toggle-theme" }],
-        handled: true,
       });
     });
   });
 
   describe("when an action key repeats", () => {
-    it("handles the press without acting", () => {
-      const result = reducer(makeState({}), {
-        action: { type: "press", press: key("t"), repeat: true },
+    it("clears the sequence without acting", () => {
+      const result = dispatchOf(makeState({}), {
+        type: "press",
+        press: key("t"),
+        repeat: true,
         context: contextOf([rowOf("abcd")]),
       });
 
-      assert.deepEqual(result, {
-        state: makeState({}),
-        effects: [],
-        handled: true,
-      });
+      assert.deepEqual(result, { state: makeState({}), effects: [] });
     });
   });
 
   describe("when the help key is pressed outside help", () => {
     it("opens the help dialog", () => {
-      const result = reducer(makeState({}), {
-        action: { type: "press", press: key("?"), repeat: false },
+      const result = dispatchOf(makeState({}), {
+        type: "press",
+        press: key("?"),
+        repeat: false,
         context: contextOf([rowOf("abcd")]),
       });
 
       assert.deepEqual(result, {
         state: makeState({ helpOpen: true }),
         effects: [],
-        handled: true,
       });
     });
   });
 
   describe("when help is open", () => {
     it("closes on Esc, clears pending and marks help seen", () => {
-      const result = reducer(makeState({ pending: "g", helpOpen: true }), {
-        action: { type: "press", press: key("Escape"), repeat: false },
+      const result = dispatchOf(makeState({ pending: "g", helpOpen: true }), {
+        type: "press",
+        press: key("Escape"),
+        repeat: false,
         context: contextOf([rowOf("abcd")]),
       });
 
       assert.deepEqual(result, {
         state: makeState({}),
         effects: [{ type: "mark-help-seen" }],
-        handled: true,
       });
     });
 
     it("closes on ? and marks help seen", () => {
-      const result = reducer(makeState({ helpOpen: true }), {
-        action: { type: "press", press: key("?"), repeat: false },
+      const result = dispatchOf(makeState({ helpOpen: true }), {
+        type: "press",
+        press: key("?"),
+        repeat: false,
         context: contextOf([rowOf("abcd")]),
       });
 
       assert.deepEqual(result, {
         state: makeState({}),
         effects: [{ type: "mark-help-seen" }],
-        handled: true,
       });
     });
 
-    it("ignores a repeat of ? but still handles the press", () => {
+    it("ignores a repeat of ?", () => {
       const state = makeState({ helpOpen: true });
 
-      const result = reducer(state, {
-        action: { type: "press", press: key("?"), repeat: true },
+      const result = dispatchOf(state, {
+        type: "press",
+        press: key("?"),
+        repeat: true,
         context: contextOf([rowOf("abcd")]),
       });
 
-      assert.deepEqual(result, { state, effects: [], handled: true });
+      assert.deepEqual(result, { state, effects: [] });
     });
 
     it("clears the message on an unbound key without acting", () => {
-      const result = reducer(makeState({ helpOpen: true, message: "old" }), {
-        action: { type: "press", press: key("j"), repeat: false },
+      const result = dispatchOf(makeState({ helpOpen: true, message: "old" }), {
+        type: "press",
+        press: key("j"),
+        repeat: false,
         context: contextOf([rowOf("abcd")]),
       });
 
       assert.deepEqual(result, {
         state: makeState({ helpOpen: true }),
         effects: [],
-        handled: false,
       });
     });
   });
 
   describe("when the scroll settles", () => {
     it("snaps the offset and clamps the cursor into view", () => {
-      const result = reducer(makeState({ mdCursor: cursor(0, 0) }), {
-        action: { type: "scroll-settled" },
+      const result = dispatchOf(makeState({ mdCursor: cursor(0, 0) }), {
+        type: "scroll-settled",
         context: contextOf(rowsOf(6), { scrollTop: 15 }),
       });
 
@@ -355,15 +385,14 @@ describe("#reducer", () => {
           { type: "snap-scroll", scrollTop: 20 },
           { type: "persist-cursor", mdCursor: cursor(2, 0) },
         ],
-        handled: false,
       });
     });
 
     it("returns the same state when nothing changes", () => {
       const state = makeState({ mdCursor: cursor(3, 0) });
 
-      const result = reducer(state, {
-        action: { type: "scroll-settled" },
+      const result = dispatchOf(state, {
+        type: "scroll-settled",
         context: contextOf(rowsOf(5), { scrollTop: 20 }),
       });
 
@@ -380,21 +409,22 @@ describe("#reducer", () => {
         pending: "g",
       });
 
-      const result = reducer(state, {
-        action: { type: "click", point: { x: 15, y: 5 } },
+      const result = dispatchOf(state, {
+        type: "click",
+        point: { x: 15, y: 5 },
         context: contextOf([rowOf("abcd"), rowOf("efgh")]),
       });
 
       assert.deepEqual(result, {
         state: makeState({ mdCursor: cursor(0, 1) }),
         effects: [{ type: "persist-cursor", mdCursor: cursor(0, 1) }],
-        handled: false,
       });
     });
 
     it("clamps a click on filler to the row's last cell", () => {
-      const result = reducer(makeState({ pointerDown: { x: 35, y: 0 } }), {
-        action: { type: "click", point: { x: 35, y: 0 } },
+      const result = dispatchOf(makeState({ pointerDown: { x: 35, y: 0 } }), {
+        type: "click",
+        point: { x: 35, y: 0 },
         context: contextOf([rowOf("ab")]),
       });
 
@@ -408,22 +438,21 @@ describe("#reducer", () => {
             mdCursor: { mdRow: 0, mdCol: 1, desiredColumn: 3 },
           },
         ],
-        handled: false,
       });
     });
 
     it("ignores a click that drags past the threshold", () => {
       const state = makeState({ pointerDown: { x: 0, y: 0 } });
 
-      const result = reducer(state, {
-        action: { type: "click", point: { x: 5, y: 0 } },
+      const result = dispatchOf(state, {
+        type: "click",
+        point: { x: 5, y: 0 },
         context: contextOf([rowOf("abcd"), rowOf("efgh")]),
       });
 
       assert.deepEqual(result, {
         state: makeState({}),
         effects: [],
-        handled: false,
       });
     });
 
@@ -434,15 +463,15 @@ describe("#reducer", () => {
         helpOpen: true,
       });
 
-      const result = reducer(state, {
-        action: { type: "click", point: { x: 15, y: 0 } },
+      const result = dispatchOf(state, {
+        type: "click",
+        point: { x: 15, y: 0 },
         context: contextOf([rowOf("abcd")]),
       });
 
       assert.deepEqual(result, {
         state: makeState({ mdCursor: cursor(0, 1), helpOpen: true }),
         effects: [],
-        handled: false,
       });
     });
 
@@ -454,8 +483,9 @@ describe("#reducer", () => {
         ]),
       ];
 
-      const result = reducer(makeState({ pointerDown: { x: 15, y: 0 } }), {
-        action: { type: "click", point: { x: 15, y: 0 } },
+      const result = dispatchOf(makeState({ pointerDown: { x: 15, y: 0 } }), {
+        type: "click",
+        point: { x: 15, y: 0 },
         context: contextOf(rows),
       });
 
@@ -465,49 +495,83 @@ describe("#reducer", () => {
           { type: "assign", route: "/about" },
           { type: "persist-cursor", mdCursor: cursor(0, 1) },
         ],
-        handled: false,
       });
     });
 
     it("only settles when the click is outside the grid", () => {
-      const result = reducer(makeState({ pointerDown: { x: 45, y: 0 } }), {
-        action: { type: "click", point: { x: 45, y: 0 } },
+      const result = dispatchOf(makeState({ pointerDown: { x: 45, y: 0 } }), {
+        type: "click",
+        point: { x: 45, y: 0 },
         context: contextOf([rowOf("abcd")]),
       });
 
       assert.deepEqual(result, {
         state: makeState({}),
         effects: [],
-        handled: false,
       });
     });
   });
 
   describe("when the dialog closes itself", () => {
     it("clears pending and marks help seen", () => {
-      const result = reducer(makeState({ pending: "g", helpOpen: true }), {
-        action: { type: "help-closed" },
-        context: contextOf([rowOf("abcd")]),
+      const result = dispatchOf(makeState({ pending: "g", helpOpen: true }), {
+        type: "help-closed",
       });
 
       assert.deepEqual(result, {
         state: makeState({}),
         effects: [{ type: "mark-help-seen" }],
-        handled: false,
       });
     });
 
     it("does nothing when help is already closed", () => {
       const state = makeState({});
 
-      const result = reducer(state, {
-        action: { type: "help-closed" },
-        context: contextOf([rowOf("abcd")]),
-      });
+      const result = dispatchOf(state, { type: "help-closed" });
 
       assert.equal(result.state, state);
       assert.deepEqual(result.effects, []);
     });
+  });
+});
+
+describe("#selectPressHandled", () => {
+  it("is true for a bound motion and action key", () => {
+    const state = makeState({});
+
+    assert.deepEqual(
+      [
+        selectPressHandled(state, key("j")),
+        selectPressHandled(state, key("t")),
+      ],
+      [true, true],
+    );
+  });
+
+  it("is false for a modifier, a prefix and an unbound key", () => {
+    const state = makeState({});
+
+    assert.deepEqual(
+      [
+        selectPressHandled(state, key("Shift")),
+        selectPressHandled(state, key("g")),
+        selectPressHandled(state, key("x")),
+      ],
+      [false, false, false],
+    );
+  });
+
+  it("is true for the help keys and false for the rest while help is open", () => {
+    const state = makeState({ helpOpen: true });
+
+    assert.deepEqual(
+      [
+        selectPressHandled(state, key("Escape")),
+        selectPressHandled(state, key("?")),
+        selectPressHandled(state, key("j")),
+      ],
+      [true, true, false],
+    );
   });
 });
 

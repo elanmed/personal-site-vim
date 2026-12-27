@@ -8,6 +8,7 @@ import {
   toMdCursor,
   toScreenCursor,
   type MdCursor,
+  type ScreenCursor,
 } from "#src/client/cursor.ts";
 import {
   revealViewport,
@@ -21,8 +22,8 @@ import {
   keyLabel,
   resolveHelpKey,
   resolveKey,
-  type AppAction,
   type KeyPress,
+  type KeyResolution,
 } from "#src/client/keys.ts";
 import { linkAt } from "#src/client/links.ts";
 
@@ -45,10 +46,10 @@ export interface GridContext {
 }
 
 export type GridAction =
-  | { type: "press"; press: KeyPress; repeat: boolean }
-  | { type: "scroll-settled" }
+  | { type: "press"; press: KeyPress; repeat: boolean; context: GridContext }
+  | { type: "scroll-settled"; context: GridContext }
   | { type: "pointer-down"; point: Point }
-  | { type: "click"; point: Point }
+  | { type: "click"; point: Point; context: GridContext }
   | { type: "help-closed" };
 
 export type GridEffect =
@@ -59,12 +60,6 @@ export type GridEffect =
   | { type: "toggle-theme" }
   | { type: "persist-cursor"; mdCursor: MdCursor }
   | { type: "mark-help-seen" };
-
-export interface GridReducerResult {
-  state: GridState;
-  effects: GridEffect[];
-  handled: boolean;
-}
 
 export interface StatusWidths {
   rowWidth: number;
@@ -84,51 +79,49 @@ export function initialState(options: {
   };
 }
 
-export function reducer(
-  state: GridState,
-  options: { action: GridAction; context: GridContext },
-): GridReducerResult {
-  const { action, context } = options;
-  let outcome: GridReducerResult;
-
+export function reducer(state: GridState, action: GridAction): GridState {
   switch (action.type) {
     case "press":
-      outcome = press(state, {
-        press: action.press,
-        repeat: action.repeat,
-        context,
-      });
-      break;
+      return unchanged(state, pressState(state, action));
     case "scroll-settled":
-      outcome = scrollSettled(state, context);
-      break;
+      return unchanged(state, scrollSettledState(state, action.context));
     case "pointer-down":
-      outcome = {
-        state: {
-          mdCursor: state.mdCursor,
-          pointerDown: action.point,
-          pending: state.pending,
-          message: state.message,
-          helpOpen: state.helpOpen,
-        },
-        effects: [],
-        handled: false,
+      return {
+        mdCursor: state.mdCursor,
+        pointerDown: action.point,
+        pending: state.pending,
+        message: state.message,
+        helpOpen: state.helpOpen,
       };
-      break;
     case "click":
-      outcome = click(state, { point: action.point, context });
-      break;
+      return unchanged(state, clickState(state, action));
     case "help-closed":
-      outcome = helpClosed(state);
-      break;
+      return unchanged(state, helpClosedState(state));
   }
+}
 
-  const next = sameState(state, outcome.state) ? state : outcome.state;
-  const effects: GridEffect[] = sameCursor(state.mdCursor, next.mdCursor)
-    ? outcome.effects
-    : [...outcome.effects, { type: "persist-cursor", mdCursor: next.mdCursor }];
+export function effectsOf(
+  previous: GridState,
+  action: GridAction,
+  next: GridState,
+): GridEffect[] {
+  const effects = actionEffects(previous, action, next);
 
-  return { state: next, effects, handled: outcome.handled };
+  return sameCursor(previous.mdCursor, next.mdCursor)
+    ? effects
+    : [...effects, { type: "persist-cursor", mdCursor: next.mdCursor }];
+}
+
+export function selectPressHandled(state: GridState, press: KeyPress): boolean {
+  if (isIgnoredPress(press)) return false;
+
+  const label = keyLabel(press);
+
+  if (state.helpOpen) return resolveHelpKey(label) !== null;
+
+  const resolution = resolveKey({ pending: state.pending, label });
+
+  return resolution.kind === "motion" || resolution.kind === "action";
 }
 
 export function statusWidths(mdRows: MdRow[]): StatusWidths {
@@ -158,310 +151,332 @@ export function selectStatusText(
   return `${options.route}  ${row}:${col}  NORMAL`;
 }
 
-function press(
+type PressDecision =
+  | { kind: "ignored" }
+  | { kind: "help"; closes: boolean }
+  | {
+      kind: "normal";
+      label: string;
+      settled: Settlement;
+      resolution: KeyResolution;
+      repeat: boolean;
+    };
+
+function pressDecision(
   state: GridState,
-  options: { press: KeyPress; repeat: boolean; context: GridContext },
-): GridReducerResult {
-  const { press: key, repeat, context } = options;
+  action: { press: KeyPress; repeat: boolean; context: GridContext },
+): PressDecision {
+  if (isIgnoredPress(action.press)) return { kind: "ignored" };
 
-  if (isIgnoredPress(key)) {
-    return { state, effects: [], handled: false };
-  }
-
-  const label = keyLabel(key);
+  const label = keyLabel(action.press);
 
   if (state.helpOpen) {
-    return pressInHelp(
-      {
-        mdCursor: state.mdCursor,
-        pointerDown: state.pointerDown,
-        pending: state.pending,
-        message: null,
-        helpOpen: state.helpOpen,
-      },
-      { label, repeat },
-    );
+    const helpAction = resolveHelpKey(label);
+
+    return {
+      kind: "help",
+      closes:
+        helpAction !== null && !(helpAction === "toggle-help" && action.repeat),
+    };
   }
 
-  const settled = settleScroll(state.mdCursor, context);
-  const cleared: GridState = {
-    mdCursor: settled.mdCursor,
-    pointerDown: state.pointerDown,
-    pending: state.pending,
-    message: null,
-    helpOpen: state.helpOpen,
+  return {
+    kind: "normal",
+    label,
+    settled: settleCursor(state.mdCursor, action.context),
+    resolution: resolveKey({ pending: state.pending, label }),
+    repeat: action.repeat,
   };
-  const resolution = resolveKey({ pending: state.pending, label });
+}
+
+function pressState(
+  state: GridState,
+  action: { press: KeyPress; repeat: boolean; context: GridContext },
+): GridState {
+  const decision = pressDecision(state, action);
+
+  if (decision.kind === "ignored") return state;
+
+  if (decision.kind === "help") {
+    return {
+      mdCursor: state.mdCursor,
+      pointerDown: state.pointerDown,
+      pending: decision.closes ? "" : state.pending,
+      message: null,
+      helpOpen: decision.closes ? false : state.helpOpen,
+    };
+  }
+
+  const { label, settled, resolution, repeat } = decision;
 
   if (resolution.kind === "pending") {
     return {
-      state: {
-        mdCursor: cleared.mdCursor,
-        pointerDown: cleared.pointerDown,
-        pending: label,
-        message: cleared.message,
-        helpOpen: cleared.helpOpen,
-      },
-      effects: settled.effects,
-      handled: false,
+      mdCursor: settled.mdCursor,
+      pointerDown: state.pointerDown,
+      pending: label,
+      message: null,
+      helpOpen: state.helpOpen,
     };
   }
 
   if (resolution.kind === "unmatched") {
     return {
-      state: {
-        mdCursor: cleared.mdCursor,
-        pointerDown: cleared.pointerDown,
-        pending: "",
-        message: resolution.message,
-        helpOpen: cleared.helpOpen,
-      },
-      effects: settled.effects,
-      handled: false,
+      mdCursor: settled.mdCursor,
+      pointerDown: state.pointerDown,
+      pending: "",
+      message: resolution.message,
+      helpOpen: state.helpOpen,
     };
   }
 
   if (resolution.kind === "action") {
-    return pressAction(cleared, {
-      action: resolution.action,
-      repeat,
-      mdRows: context.mdRows,
-      effects: settled.effects,
-    });
+    if (repeat) {
+      return {
+        mdCursor: settled.mdCursor,
+        pointerDown: state.pointerDown,
+        pending: "",
+        message: null,
+        helpOpen: state.helpOpen,
+      };
+    }
+
+    if (resolution.action === "toggle-help") {
+      return {
+        mdCursor: settled.mdCursor,
+        pointerDown: state.pointerDown,
+        pending: "",
+        message: null,
+        helpOpen: !state.helpOpen,
+      };
+    }
+
+    if (resolution.action === "follow-link") {
+      const target = linkAt(action.context.mdRows, {
+        mdCursor: settled.mdCursor,
+      });
+
+      return {
+        mdCursor: settled.mdCursor,
+        pointerDown: state.pointerDown,
+        pending: "",
+        message: target === undefined ? NO_LINK_MESSAGE : null,
+        helpOpen: state.helpOpen,
+      };
+    }
+
+    return {
+      mdCursor: settled.mdCursor,
+      pointerDown: state.pointerDown,
+      pending: "",
+      message: null,
+      helpOpen: state.helpOpen,
+    };
   }
 
   const viewport = {
     topScreenRow: settled.topScreenRow,
-    rows: context.geometry.rows,
+    rows: action.context.geometry.rows,
   };
-  const moved = moveMdCursor({
-    mdRows: context.mdRows,
-    screenRows: context.screenRows,
-    mdCursor: settled.mdCursor,
-    motion: resolution.motion,
-    viewport,
-  });
-  const cursorScreenRow = toScreenCursor(context.screenRows, {
-    mdCursor: moved,
-  }).screenRow;
-  const revealed = revealViewport(viewport, { cursorScreenRow });
-  const effects: GridEffect[] = [...settled.effects];
-
-  if (revealed.topScreenRow !== viewport.topScreenRow) {
-    effects.push({
-      type: "scroll-to-row",
-      topScreenRow: revealed.topScreenRow,
-    });
-  }
 
   return {
-    state: {
-      mdCursor: moved,
-      pointerDown: cleared.pointerDown,
-      pending: "",
-      message: null,
-      helpOpen: cleared.helpOpen,
-    },
-    effects,
-    handled: true,
-  };
-}
-
-function pressInHelp(
-  state: GridState,
-  options: { label: string; repeat: boolean },
-): GridReducerResult {
-  const helpAction = resolveHelpKey(options.label);
-
-  if (helpAction === null) {
-    return { state, effects: [], handled: false };
-  }
-
-  if (helpAction === "toggle-help" && options.repeat) {
-    return { state, effects: [], handled: true };
-  }
-
-  return {
-    state: {
-      mdCursor: state.mdCursor,
-      pointerDown: state.pointerDown,
-      pending: "",
-      message: state.message,
-      helpOpen: false,
-    },
-    effects: [{ type: "mark-help-seen" }],
-    handled: true,
-  };
-}
-
-function pressAction(
-  state: GridState,
-  options: {
-    action: AppAction;
-    repeat: boolean;
-    mdRows: MdRow[];
-    effects: GridEffect[];
-  },
-): GridReducerResult {
-  const { action, repeat, mdRows, effects } = options;
-  const cleared: GridState = {
-    mdCursor: state.mdCursor,
+    mdCursor: moveMdCursor({
+      mdRows: action.context.mdRows,
+      screenRows: action.context.screenRows,
+      mdCursor: settled.mdCursor,
+      motion: resolution.motion,
+      viewport,
+    }),
     pointerDown: state.pointerDown,
     pending: "",
-    message: state.message,
+    message: null,
     helpOpen: state.helpOpen,
   };
-
-  if (repeat) {
-    return { state: cleared, effects, handled: true };
-  }
-
-  switch (action) {
-    case "close-help":
-      return { state: cleared, effects, handled: true };
-    case "toggle-theme":
-      return {
-        state: cleared,
-        effects: [...effects, { type: "toggle-theme" }],
-        handled: true,
-      };
-    case "toggle-help":
-      return {
-        state: {
-          mdCursor: state.mdCursor,
-          pointerDown: state.pointerDown,
-          pending: "",
-          message: state.message,
-          helpOpen: !state.helpOpen,
-        },
-        effects,
-        handled: true,
-      };
-    case "follow-link": {
-      const target = linkAt(mdRows, { mdCursor: state.mdCursor });
-
-      if (target === undefined) {
-        return {
-          state: {
-            mdCursor: state.mdCursor,
-            pointerDown: state.pointerDown,
-            pending: "",
-            message: NO_LINK_MESSAGE,
-            helpOpen: state.helpOpen,
-          },
-          effects,
-          handled: true,
-        };
-      }
-
-      return {
-        state: cleared,
-        effects: [...effects, followEffect(target)],
-        handled: true,
-      };
-    }
-  }
 }
 
-function click(
+type ClickDecision =
+  | { kind: "blocked" }
+  | { kind: "outside"; settled: Settlement }
+  | {
+      kind: "placed";
+      settled: Settlement;
+      screenCursor: ScreenCursor;
+      filler: boolean;
+    };
+
+function clickDecision(
   state: GridState,
-  options: { point: Point; context: GridContext },
-): GridReducerResult {
-  const { point, context } = options;
+  action: { point: Point; context: GridContext },
+): ClickDecision {
+  if (state.helpOpen) return { kind: "blocked" };
+  if (isDrag(state.pointerDown, action.point)) return { kind: "blocked" };
 
-  if (state.helpOpen) {
-    return { state: releasePointer(state), effects: [], handled: false };
-  }
-
-  if (isDrag(state.pointerDown, point)) {
-    return { state: releasePointer(state), effects: [], handled: false };
-  }
-
-  const settled = settleScroll(state.mdCursor, context);
-  const clicked = screenCursorAtPoint(context.screenRows, {
-    point,
+  const settled = settleCursor(state.mdCursor, action.context);
+  const clicked = screenCursorAtPoint(action.context.screenRows, {
+    point: action.point,
     scrollTop: settled.scrollTop,
-    geometry: context.geometry,
+    geometry: action.context.geometry,
   });
 
-  if (clicked === null) {
+  if (clicked === null) return { kind: "outside", settled };
+
+  const screenRow = action.context.screenRows[clicked.screenRow];
+  assertAtRuntime(screenRow !== undefined);
+
+  return {
+    kind: "placed",
+    settled,
+    screenCursor: clicked,
+    filler: clicked.screenCol >= screenRow.usedCols,
+  };
+}
+
+function clickState(
+  state: GridState,
+  action: { point: Point; context: GridContext },
+): GridState {
+  const decision = clickDecision(state, action);
+
+  if (decision.kind === "blocked") {
     return {
-      state: {
-        mdCursor: settled.mdCursor,
-        pointerDown: null,
-        pending: state.pending,
-        message: state.message,
-        helpOpen: state.helpOpen,
-      },
-      effects: settled.effects,
-      handled: false,
+      mdCursor: state.mdCursor,
+      pointerDown: null,
+      pending: state.pending,
+      message: state.message,
+      helpOpen: state.helpOpen,
     };
   }
 
-  const screenRow = context.screenRows[clicked.screenRow];
-  assertAtRuntime(screenRow !== undefined);
+  if (decision.kind === "outside") {
+    return {
+      mdCursor: decision.settled.mdCursor,
+      pointerDown: null,
+      pending: state.pending,
+      message: state.message,
+      helpOpen: state.helpOpen,
+    };
+  }
 
-  const next = toMdCursor(context.screenRows, { screenCursor: clicked });
-  const placed: GridState = {
-    mdCursor: next,
+  return {
+    mdCursor: toMdCursor(action.context.screenRows, {
+      screenCursor: decision.screenCursor,
+    }),
     pointerDown: null,
     pending: "",
     message: state.message,
     helpOpen: state.helpOpen,
   };
+}
 
-  if (clicked.screenCol >= screenRow.usedCols) {
-    return { state: placed, effects: settled.effects, handled: false };
-  }
-
-  const target = linkAt(context.mdRows, { mdCursor: next });
-
-  if (target === undefined) {
-    return { state: placed, effects: settled.effects, handled: false };
-  }
+function scrollSettledState(state: GridState, context: GridContext): GridState {
+  const settled = settleCursor(state.mdCursor, context);
 
   return {
-    state: placed,
-    effects: [...settled.effects, followEffect(target)],
-    handled: false,
+    mdCursor: settled.mdCursor,
+    pointerDown: state.pointerDown,
+    pending: state.pending,
+    message: state.message,
+    helpOpen: state.helpOpen,
   };
 }
 
-function scrollSettled(
-  state: GridState,
-  context: GridContext,
-): GridReducerResult {
-  const settled = settleScroll(state.mdCursor, context);
+function helpClosedState(state: GridState): GridState {
+  if (!state.helpOpen && state.pending === "") return state;
 
   return {
-    state: {
-      mdCursor: settled.mdCursor,
-      pointerDown: state.pointerDown,
-      pending: state.pending,
-      message: state.message,
-      helpOpen: state.helpOpen,
-    },
-    effects: settled.effects,
-    handled: false,
+    mdCursor: state.mdCursor,
+    pointerDown: state.pointerDown,
+    pending: "",
+    message: state.message,
+    helpOpen: false,
   };
 }
 
-function helpClosed(state: GridState): GridReducerResult {
-  if (!state.helpOpen && state.pending === "") {
-    return { state, effects: [], handled: false };
+function actionEffects(
+  previous: GridState,
+  action: GridAction,
+  next: GridState,
+): GridEffect[] {
+  switch (action.type) {
+    case "press":
+      return pressEffects(previous, action, next);
+    case "scroll-settled":
+      return settleCursor(previous.mdCursor, action.context).effects;
+    case "pointer-down":
+      return [];
+    case "click":
+      return clickEffects(previous, action, next);
+    case "help-closed":
+      return previous === next ? [] : [{ type: "mark-help-seen" }];
+  }
+}
+
+function pressEffects(
+  previous: GridState,
+  action: { press: KeyPress; repeat: boolean; context: GridContext },
+  next: GridState,
+): GridEffect[] {
+  const decision = pressDecision(previous, action);
+
+  if (decision.kind === "ignored") return [];
+
+  if (decision.kind === "help") {
+    return decision.closes ? [{ type: "mark-help-seen" }] : [];
   }
 
-  return {
-    state: {
-      mdCursor: state.mdCursor,
-      pointerDown: state.pointerDown,
-      pending: "",
-      message: state.message,
-      helpOpen: false,
-    },
-    effects: [{ type: "mark-help-seen" }],
-    handled: false,
-  };
+  const { settled, resolution, repeat } = decision;
+  const effects: GridEffect[] = [...settled.effects];
+
+  if (resolution.kind === "action" && !repeat) {
+    if (resolution.action === "toggle-theme") {
+      effects.push({ type: "toggle-theme" });
+    }
+
+    if (resolution.action === "follow-link") {
+      const target = linkAt(action.context.mdRows, { mdCursor: next.mdCursor });
+
+      if (target !== undefined) effects.push(followEffect(target));
+    }
+  }
+
+  if (resolution.kind === "motion") {
+    const viewport = {
+      topScreenRow: settled.topScreenRow,
+      rows: action.context.geometry.rows,
+    };
+    const cursorScreenRow = toScreenCursor(action.context.screenRows, {
+      mdCursor: next.mdCursor,
+    }).screenRow;
+    const revealed = revealViewport(viewport, { cursorScreenRow });
+
+    if (revealed.topScreenRow !== viewport.topScreenRow) {
+      effects.push({
+        type: "scroll-to-row",
+        topScreenRow: revealed.topScreenRow,
+      });
+    }
+  }
+
+  return effects;
+}
+
+function clickEffects(
+  previous: GridState,
+  action: { point: Point; context: GridContext },
+  next: GridState,
+): GridEffect[] {
+  const decision = clickDecision(previous, action);
+
+  if (decision.kind === "blocked") return [];
+
+  const effects: GridEffect[] = [...decision.settled.effects];
+
+  if (decision.kind === "outside" || decision.filler) return effects;
+
+  const target = linkAt(action.context.mdRows, { mdCursor: next.mdCursor });
+
+  if (target !== undefined) effects.push(followEffect(target));
+
+  return effects;
 }
 
 interface Settlement {
@@ -471,7 +486,7 @@ interface Settlement {
   effects: GridEffect[];
 }
 
-function settleScroll(mdCursor: MdCursor, context: GridContext): Settlement {
+function settleCursor(mdCursor: MdCursor, context: GridContext): Settlement {
   const snapped = snapScrollOffset(context.scrollTop, {
     cellH: context.geometry.cellH,
   });
@@ -510,16 +525,6 @@ function followEffect(target: string): GridEffect {
     : { type: "assign", route: target };
 }
 
-function releasePointer(state: GridState): GridState {
-  return {
-    mdCursor: state.mdCursor,
-    pointerDown: null,
-    pending: state.pending,
-    message: state.message,
-    helpOpen: state.helpOpen,
-  };
-}
-
 function isDrag(start: Point | null, end: Point): boolean {
   if (start === null) return false;
 
@@ -545,4 +550,8 @@ function sameState(a: GridState, b: GridState): boolean {
     a.message === b.message &&
     a.helpOpen === b.helpOpen
   );
+}
+
+function unchanged(previous: GridState, next: GridState): GridState {
+  return sameState(previous, next) ? previous : next;
 }
