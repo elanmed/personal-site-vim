@@ -11,38 +11,32 @@ import {
 } from "@tanstack/redact";
 import {
   createScreenLayoutStore,
-  revealViewport,
-  snapScrollOffset,
   watchDevicePixelRatio,
   type CellSize,
   type ContainerBox,
-  type Point,
   type ScreenGeometry,
   type ScreenRow,
 } from "#src/client/geometry.ts";
 import {
-  clampCursorToViewport,
   clampMdCursor,
-  moveMdCursor,
-  screenCursorAtPoint,
-  toMdCursor,
   toScreenCursor,
-  type MdCursor,
   type ScreenCursor,
 } from "#src/client/cursor.ts";
+import {
+  initialState,
+  reducer,
+  selectStatusText,
+  statusWidths,
+  type GridAction,
+  type GridEffect,
+  type GridState,
+} from "#src/client/grid-state.ts";
 import { loadMdCursor, storeMdCursor } from "#src/client/cursor-storage.ts";
 import { shouldAutoOpenHelp, storeHelpSeen } from "#src/client/help.ts";
-import {
-  groupKeymap,
-  isIgnoredPress,
-  keyLabel,
-  resolveHelpKey,
-  resolveKey,
-} from "#src/client/keys.ts";
-import { followLink, linkAt, type LinkBrowser } from "#src/client/links.ts";
+import { groupKeymap } from "#src/client/keys.ts";
+import { type LinkBrowser } from "#src/client/links.ts";
 import { toggleTheme } from "#src/client/theme.ts";
-import { assertAtRuntime } from "#src/shared/asserts.ts";
-import type { MdRow, Page, ScreenCell } from "#src/shared/types.ts";
+import type { Page, ScreenCell } from "#src/shared/types.ts";
 import { tryCatch } from "#src/shared/utils.ts";
 
 const PROBE_TEXT = "AAAAAAAAAA";
@@ -51,7 +45,6 @@ const OVERSCAN = 4;
 const CELL_WIDTH_PADDING = 1;
 const CELL_HEIGHT_PADDING = 8;
 const SCROLL_IDLE_MS = 120;
-const DRAG_THRESHOLD = 4;
 const NO_SCREEN_ROWS: ScreenRow[] = [];
 const HELP_SECTIONS = groupKeymap();
 const LINK_BROWSER: LinkBrowser = {
@@ -66,32 +59,6 @@ const LINK_BROWSER: LinkBrowser = {
 function decodeRoute(pathname: string): string {
   const decoded = tryCatch(() => decodeURIComponent(pathname));
   return decoded.ok ? decoded.value : pathname;
-}
-
-interface StatusWidths {
-  rowWidth: number;
-  colWidth: number;
-}
-
-function statusWidths(lines: MdRow[]): StatusWidths {
-  const maxCols = lines.reduce((max, line) => Math.max(max, line.length), 1);
-  return {
-    rowWidth: String(lines.length).length,
-    colWidth: String(maxCols).length,
-  };
-}
-
-interface StatusRowOptions {
-  route: string;
-  mdCursor: MdCursor;
-  widths: StatusWidths;
-}
-
-function statusRowText({ route, mdCursor, widths }: StatusRowOptions): string {
-  const row = String(mdCursor.mdRow + 1).padStart(widths.rowWidth, " ");
-  const col = String(mdCursor.mdCol + 1).padEnd(widths.colWidth, " ");
-
-  return `${route}  ${row}:${col}  NORMAL`;
 }
 
 function measureGrid(elements: {
@@ -114,6 +81,49 @@ function measureGrid(elements: {
       height: container.clientHeight - GRID_PADDING * 2,
     },
   };
+}
+
+interface ApplyEffectsOptions {
+  scroll: HTMLDivElement;
+  cellH: number;
+  scrollToOffset: (offset: number) => void;
+}
+
+function applyEffects(
+  effects: GridEffect[],
+  options: ApplyEffectsOptions,
+): void {
+  for (const effect of effects) {
+    switch (effect.type) {
+      case "snap-scroll":
+        options.scroll.scrollTop = effect.scrollTop;
+        break;
+      case "scroll-to-row":
+        options.scrollToOffset(effect.topScreenRow * options.cellH);
+        break;
+      case "assign":
+        LINK_BROWSER.assign(effect.route);
+        break;
+      case "open-external":
+        LINK_BROWSER.openExternal(effect.url);
+        break;
+      case "toggle-theme":
+        toggleTheme({
+          root: document.documentElement,
+          storage: window.localStorage,
+        });
+        break;
+      case "persist-cursor":
+        storeMdCursor({
+          storage: window.localStorage,
+          mdCursor: effect.mdCursor,
+        });
+        break;
+      case "mark-help-seen":
+        storeHelpSeen({ storage: window.localStorage });
+        break;
+    }
+  }
 }
 
 interface GridProps {
@@ -142,55 +152,19 @@ export function Grid({ page }: GridProps) {
     layoutStore.getSnapshot,
   );
   const layout = layoutState.layout;
-  const [mdCursor, setMdCursor] = useState<MdCursor>(() =>
-    clampMdCursor(page.lines, {
-      mdCursor: loadMdCursor({ storage: window.localStorage }),
+  const [state, setState] = useState<GridState>(() =>
+    initialState({
+      mdCursor: clampMdCursor(page.lines, {
+        mdCursor: loadMdCursor({ storage: window.localStorage }),
+      }),
+      helpOpen: shouldAutoOpenHelp({
+        storage: window.localStorage,
+        matchMedia: (query) => window.matchMedia(query),
+      }),
     }),
   );
-  const [pointerDown, setPointerDown] = useState<Point | null>(null);
-  const [pending, setPending] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
-  const [helpOpen, setHelpOpen] = useState(() =>
-    shouldAutoOpenHelp({
-      storage: window.localStorage,
-      matchMedia: (query) => window.matchMedia(query),
-    }),
-  );
-  const closeHelp = useCallback(() => {
-    setPending("");
-    setHelpOpen(false);
-    storeHelpSeen({ storage: window.localStorage });
-  }, []);
-  const settleScroll = useCallback(
-    (options: {
-      scroll: HTMLDivElement;
-      geometry: ScreenGeometry;
-      screenRows: ScreenRow[];
-      mdCursor: MdCursor;
-    }): { mdCursor: MdCursor; topScreenRow: number } => {
-      const { scroll, geometry, screenRows, mdCursor } = options;
-      const snapped = snapScrollOffset(scroll.scrollTop, {
-        cellH: geometry.cellH,
-      });
-
-      if (scroll.scrollTop !== snapped.scrollTop) {
-        scroll.scrollTop = snapped.scrollTop;
-      }
-
-      if (screenRows.length === 0) {
-        return { mdCursor, topScreenRow: snapped.topScreenRow };
-      }
-
-      const settled = clampCursorToViewport(screenRows, {
-        mdCursor,
-        viewport: { topScreenRow: snapped.topScreenRow, rows: geometry.rows },
-      });
-      if (settled !== mdCursor) setMdCursor(settled);
-
-      return { mdCursor: settled, topScreenRow: snapped.topScreenRow };
-    },
-    [],
-  );
+  const mdCursor = state.mdCursor;
+  const helpOpen = state.helpOpen;
 
   const geometry = layout?.geometry ?? null;
   const screenRows = layout?.screenRows ?? NO_SCREEN_ROWS;
@@ -208,110 +182,59 @@ export function Grid({ page }: GridProps) {
     overscan: OVERSCAN,
   });
 
+  const dispatch = useCallback(
+    (action: GridAction, scroll: HTMLDivElement): boolean => {
+      if (geometry === null) return false;
+
+      const result = reducer(state, {
+        action,
+        context: {
+          mdRows: page.lines,
+          screenRows,
+          geometry,
+          scrollTop: scroll.scrollTop,
+        },
+      });
+
+      setState(result.state);
+      applyEffects(result.effects, {
+        scroll,
+        cellH: geometry.cellH,
+        scrollToOffset: (offset) => {
+          virtualizer.scrollToOffset(offset, { align: "start" });
+        },
+      });
+
+      return result.handled;
+    },
+    [geometry, page.lines, screenRows, state, virtualizer],
+  );
+
+  const closeHelp = useCallback(() => {
+    const scroll = scrollRef.current;
+    if (scroll === null) return;
+
+    dispatch({ type: "help-closed" }, scroll);
+  }, [dispatch]);
+
   useEffect(() => {
     const scroll = scrollRef.current;
     if (screenRows.length === 0 || geometry === null || scroll === null) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isIgnoredPress(event)) return;
-
-      setMessage(null);
-
-      const label = keyLabel(event);
-
-      if (helpOpen) {
-        const helpAction = resolveHelpKey(label);
-        if (helpAction === null) return;
-
-        event.preventDefault();
-        if (helpAction === "toggle-help" && event.repeat) return;
-        closeHelp();
-        return;
-      }
-
-      const settled = settleScroll({
+      const handled = dispatch(
+        { type: "press", press: event, repeat: event.repeat },
         scroll,
-        geometry,
-        screenRows,
-        mdCursor,
-      });
+      );
 
-      const resolution = resolveKey({
-        pending,
-        label,
-      });
-
-      if (resolution.kind === "pending") {
-        setPending(label);
-        return;
-      }
-
-      setPending("");
-      if (resolution.kind === "unmatched") {
-        setMessage(resolution.message);
-        return;
-      }
-
-      event.preventDefault();
-
-      if (resolution.kind === "action") {
-        if (event.repeat) return;
-        if (resolution.action === "toggle-theme") {
-          toggleTheme({
-            root: document.documentElement,
-            storage: window.localStorage,
-          });
-        }
-        if (resolution.action === "toggle-help") {
-          setHelpOpen((open) => !open);
-        }
-        if (resolution.action === "follow-link") {
-          const target = linkAt(page.lines, { mdCursor: settled.mdCursor });
-          const failure = followLink(target, LINK_BROWSER);
-          if (failure !== null) setMessage(failure);
-        }
-        return;
-      }
-
-      const viewport = {
-        topScreenRow: settled.topScreenRow,
-        rows: geometry.rows,
-      };
-      const nextCursor = moveMdCursor({
-        mdRows: page.lines,
-        screenRows,
-        mdCursor: settled.mdCursor,
-        motion: resolution.motion,
-        viewport,
-      });
-      setMdCursor(nextCursor);
-
-      const cursorScreenRow = toScreenCursor(screenRows, {
-        mdCursor: nextCursor,
-      }).screenRow;
-      const revealed = revealViewport(viewport, { cursorScreenRow });
-      if (revealed.topScreenRow !== viewport.topScreenRow) {
-        virtualizer.scrollToOffset(revealed.topScreenRow * geometry.cellH, {
-          align: "start",
-        });
-      }
+      if (handled) event.preventDefault();
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [
-    page.lines,
-    screenRows,
-    geometry,
-    pending,
-    helpOpen,
-    closeHelp,
-    mdCursor,
-    settleScroll,
-    virtualizer,
-  ]);
+  }, [dispatch, geometry, screenRows]);
 
   useEffect(() => {
     const scroll = scrollRef.current;
@@ -325,7 +248,7 @@ export function Grid({ page }: GridProps) {
     };
     const settleNow = () => {
       clearIdleTimer();
-      settleScroll({ scroll, geometry, screenRows, mdCursor });
+      dispatch({ type: "scroll-settled" }, scroll);
     };
     const onScroll = () => {
       clearIdleTimer();
@@ -340,11 +263,7 @@ export function Grid({ page }: GridProps) {
       scroll.removeEventListener("scroll", onScroll);
       clearIdleTimer();
     };
-  }, [settleScroll, helpOpen, geometry, screenRows, mdCursor]);
-
-  useEffect(() => {
-    storeMdCursor({ storage: window.localStorage, mdCursor });
-  }, [mdCursor]);
+  }, [dispatch, helpOpen, geometry]);
 
   useEffect(() => {
     if (helpOpen) return;
@@ -396,10 +315,10 @@ export function Grid({ page }: GridProps) {
   useLayoutEffect(() => {
     if (helpOpen) return;
     const scroll = scrollRef.current;
-    if (scroll === null || geometry === null) return;
+    if (scroll === null) return;
 
-    settleScroll({ scroll, geometry, screenRows, mdCursor });
-  }, [helpOpen, settleScroll, geometry, screenRows, mdCursor]);
+    dispatch({ type: "scroll-settled" }, scroll);
+  }, [helpOpen, dispatch]);
 
   useLayoutEffect(() => {
     if (layout === null) return;
@@ -442,52 +361,36 @@ export function Grid({ page }: GridProps) {
         data-grid-scroll=""
         onMouseDown={(event) => {
           if (event.button !== 0) return;
-          setPointerDown({ x: event.clientX, y: event.clientY });
-        }}
-        onClick={(event) => {
-          const down = pointerDown;
-          setPointerDown(null);
-          if (helpOpen) return;
-          if (
-            down !== null &&
-            (Math.abs(event.clientX - down.x) > DRAG_THRESHOLD ||
-              Math.abs(event.clientY - down.y) > DRAG_THRESHOLD)
-          ) {
-            return;
-          }
-
           const scroll = scrollRef.current;
-          if (scroll === null || geometry === null) return;
+          if (scroll === null) return;
 
           const rect = scroll.getBoundingClientRect();
-          const point = {
-            x: event.clientX - rect.left,
-            y: event.clientY - rect.top,
-          };
+          dispatch(
+            {
+              type: "pointer-down",
+              point: {
+                x: event.clientX - rect.left,
+                y: event.clientY - rect.top,
+              },
+            },
+            scroll,
+          );
+        }}
+        onClick={(event) => {
+          const scroll = scrollRef.current;
+          if (scroll === null) return;
 
-          settleScroll({ scroll, geometry, screenRows, mdCursor });
-
-          const clickedScreenCursor = screenCursorAtPoint(screenRows, {
-            point,
-            scrollTop: scroll.scrollTop,
-            geometry,
-          });
-          if (clickedScreenCursor === null) return;
-
-          const screenRow = screenRows[clickedScreenCursor.screenRow];
-          assertAtRuntime(screenRow !== undefined);
-          const clickedFiller =
-            clickedScreenCursor.screenCol >= screenRow.usedCols;
-          const next = toMdCursor(screenRows, {
-            screenCursor: clickedScreenCursor,
-          });
-
-          setPending("");
-          setMdCursor(next);
-          if (clickedFiller) return;
-
-          const target = linkAt(page.lines, { mdCursor: next });
-          if (target !== undefined) followLink(target, LINK_BROWSER);
+          const rect = scroll.getBoundingClientRect();
+          dispatch(
+            {
+              type: "click",
+              point: {
+                x: event.clientX - rect.left,
+                y: event.clientY - rect.top,
+              },
+            },
+            scroll,
+          );
         }}
         style={{
           overflowY: "auto",
@@ -519,7 +422,7 @@ export function Grid({ page }: GridProps) {
           lineHeight: `${String(cellH)}px`,
         }}
       >
-        {message ?? statusRowText({ route, mdCursor, widths })}
+        {selectStatusText(state, { route, widths })}
       </div>
       <HelpDialog open={helpOpen} onClose={closeHelp} />
     </div>

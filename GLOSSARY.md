@@ -60,3 +60,7 @@ _Avoid_: token, chunk
 **Count**:
 A number typed before a **Motion** in normal mode, either an address (**MdRow**'s 1-based Gutter number for `gg`/`G`) or a repetition of the motion.
 _Avoid_: Number, digit, prefix
+
+**Grid state**:
+The grid's interaction state — **MdCursor**, pending key sequence, message, help open, pointer down — with the actions that change it and the reducer that turns an action and the current **ScreenRows** into the next state plus a list of effects. `dispatch` reduces and applies the effects; the state owns no layout and touches no DOM.
+_Avoid_: store, slice, app state

@@ -4,4 +4,4 @@ _A markdown-backed personal site that renders each document as a grid of charact
 
 ## Features
 
-- **Minimal**: ~2,900 lines of source code, ~3,900 lines of tests
+- **Minimal**: ~3,300 lines of source code, ~4,300 lines of tests
