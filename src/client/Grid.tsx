@@ -1,6 +1,7 @@
 import { useVirtualizer, type VirtualItem } from "@tanstack/react-virtual";
 import {
   memo,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -24,7 +25,12 @@ import {
   type ScreenCursor,
 } from "#src/client/cursor.ts";
 import { loadMdCursor, storeMdCursor } from "#src/client/cursor-storage.ts";
-import { groupKeymap, keyLabel, resolveKey } from "#src/client/keys.ts";
+import {
+  groupKeymap,
+  keyLabel,
+  resolveHelpKey,
+  resolveKey,
+} from "#src/client/keys.ts";
 import { toggleTheme } from "#src/client/theme.ts";
 import type { MdRow, Page, ScreenCell } from "#src/shared/types.ts";
 import { tryCatch } from "#src/shared/utils.ts";
@@ -105,6 +111,10 @@ export function Grid({ page }: GridProps) {
   );
   const [pending, setPending] = useState("");
   const [helpOpen, setHelpOpen] = useState(false);
+  const closeHelp = useCallback(() => {
+    setPending("");
+    setHelpOpen(false);
+  }, []);
 
   const geometry = layout?.geometry ?? null;
   const screenRows = layout?.screenRows ?? NO_SCREEN_ROWS;
@@ -121,13 +131,25 @@ export function Grid({ page }: GridProps) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.altKey) return;
 
+      const label = keyLabel(event);
+
+      if (helpOpen) {
+        const helpAction = resolveHelpKey(label);
+        if (helpAction === null) return;
+
+        event.preventDefault();
+        if (helpAction === "toggle-help" && event.repeat) return;
+        closeHelp();
+        return;
+      }
+
       const resolution = resolveKey({
         pending,
-        label: keyLabel(event),
+        label,
       });
 
       if (resolution.kind === "pending") {
-        setPending(keyLabel(event));
+        setPending(label);
         return;
       }
 
@@ -137,24 +159,18 @@ export function Grid({ page }: GridProps) {
       event.preventDefault();
 
       if (resolution.kind === "action") {
-        switch (resolution.action) {
-          case "toggle-theme":
-            if (event.repeat) return;
-            toggleTheme({
-              root: document.documentElement,
-              storage: window.localStorage,
-            });
-            return;
-          case "toggle-help":
-            if (event.repeat) return;
-            setHelpOpen((open) => !open);
-            return;
-          case "close-help":
-            setHelpOpen(false);
-            return;
-          case "follow-link":
-            return;
+        if (resolution.action === "toggle-theme") {
+          if (event.repeat) return;
+          toggleTheme({
+            root: document.documentElement,
+            storage: window.localStorage,
+          });
         }
+        if (resolution.action === "toggle-help") {
+          if (event.repeat) return;
+          setHelpOpen((open) => !open);
+        }
+        return;
       }
 
       setMdCursor((mdCursor) =>
@@ -175,11 +191,15 @@ export function Grid({ page }: GridProps) {
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [page.lines, screenRows, geometry, pending]);
+  }, [page.lines, screenRows, geometry, pending, helpOpen, closeHelp]);
 
   useEffect(() => {
     storeMdCursor({ storage: window.localStorage, mdCursor });
   }, [mdCursor]);
+
+  useEffect(() => {
+    containerRef.current?.focus();
+  }, []);
 
   const cellH = geometry?.cellH ?? 0;
   const route = decodeRoute(window.location.pathname);
@@ -218,6 +238,7 @@ export function Grid({ page }: GridProps) {
   }, [layoutStore]);
 
   useLayoutEffect(() => {
+    if (helpOpen) return;
     if (layoutState.layout === null) return;
     if (!layoutState.resizeCells && !layoutState.cursorNeedsScroll) return;
 
@@ -230,7 +251,7 @@ export function Grid({ page }: GridProps) {
     }
 
     layoutStore.settle();
-  }, [layoutStore, layoutState, screenCursor, virtualizer]);
+  }, [layoutStore, layoutState, screenCursor, virtualizer, helpOpen]);
 
   useLayoutEffect(() => {
     if (layout === null) return;
@@ -241,6 +262,8 @@ export function Grid({ page }: GridProps) {
   return (
     <div
       ref={containerRef}
+      data-grid=""
+      tabIndex={-1}
       style={{
         position: "relative",
         display: "flex",
@@ -251,6 +274,7 @@ export function Grid({ page }: GridProps) {
         color: "inherit",
         fontFamily: '"Comic Mono", monospace',
         whiteSpace: "pre",
+        outline: "none",
       }}
     >
       <span
@@ -304,12 +328,7 @@ export function Grid({ page }: GridProps) {
         {"  "}
         NORMAL
       </div>
-      <HelpDialog
-        open={helpOpen}
-        onClose={() => {
-          setHelpOpen(false);
-        }}
-      />
+      <HelpDialog open={helpOpen} onClose={closeHelp} />
     </div>
   );
 }
@@ -430,7 +449,23 @@ function HelpDialog({ open, onClose }: HelpDialogProps) {
   };
 
   return (
-    <dialog ref={dialogRef} data-help="" onClose={syncClosed}>
+    <dialog
+      ref={dialogRef}
+      data-help=""
+      onClose={syncClosed}
+      onClick={(event) => {
+        const dialog = dialogRef.current;
+        if (dialog === null) return;
+
+        const box = dialog.getBoundingClientRect();
+        const inside =
+          event.clientX >= box.left &&
+          event.clientX <= box.right &&
+          event.clientY >= box.top &&
+          event.clientY <= box.bottom;
+        if (!inside) onClose();
+      }}
+    >
       <h1 data-help-heading="">Keymaps</h1>
       <p data-help-intro="">
         This site is navigated with vim normal-mode keybindings - or a mouse if

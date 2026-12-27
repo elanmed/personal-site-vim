@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { groupKeymap, keyLabel, resolveKey } from "#src/client/keys.ts";
+import {
+  groupKeymap,
+  keyLabel,
+  resolveHelpKey,
+  resolveKey,
+} from "#src/client/keys.ts";
 
 describe("#keyLabel", () => {
   it("names a printable key by its character", () => {
@@ -112,6 +117,25 @@ describe("#resolveKey", () => {
       kind: "action",
       action: "toggle-help",
     });
+  });
+});
+
+describe("#resolveHelpKey", () => {
+  it("resolves Esc as closing the help dialog", () => {
+    assert.equal(resolveHelpKey("Esc"), "close-help");
+  });
+
+  it("resolves ? as toggling the help dialog", () => {
+    assert.equal(resolveHelpKey("?"), "toggle-help");
+  });
+
+  it("ignores motions, other app actions and unmatched keys", () => {
+    assert.deepEqual(
+      ["j", "^", "Ctrl-D", "gf", "t", "x", "g", "q"].map((label) =>
+        resolveHelpKey(label),
+      ),
+      [null, null, null, null, null, null, null, null],
+    );
   });
 });
 

@@ -577,7 +577,7 @@ Opens automatically on the first visit. `localStorage` records that it has been 
 
 ### 16.2 Content
 
-Rendered from the keymap table the key handler dispatches on — one entry per binding `{ keys, action, description }` — so help cannot drift from behaviour. Grouped: move (`h j k l`), word (`w b e`), line (`0 ^ $ gg G`), scroll (`Ctrl-D`, `Ctrl-U`), links (`gf`), app (`t`, `?`, `q`/`Esc`). Each binding carries a one-line description. One further row states the count rule once — keys `[count]`, description "repeat a motion; `[count]gg` and `[count]G` go to line `[count]`" — and the per-binding descriptions stay as they are.
+Rendered from the keymap table the key handler dispatches on — one entry per binding `{ keys, action, description }` — so help cannot drift from behaviour. Grouped: move (`h j k l`), word (`w b e`), line (`0 ^ $ gg G`), scroll (`Ctrl-D`, `Ctrl-U`), links (`gf`), app (`t`, `?`, `Esc`). Each binding carries a one-line description. One further row states the count rule once — keys `[count]`, description "repeat a motion; `[count]gg` and `[count]G` go to line `[count]`" — and the per-binding descriptions stay as they are.
 
 ### 16.3 Rendering
 
@@ -589,7 +589,7 @@ While open the grid is inert: no motions, no scroll, no scroll-end snapping, no 
 
 ### 16.5 Closing
 
-`q`, `Esc`, `?` (toggle), and a click on the backdrop close it; every other key is ignored so a stray keypress cannot dismiss it. On close focus returns to the grid and any pending state is cleared.
+`Esc`, `?` (toggle), and a click on the backdrop close it; every other key is ignored so a stray keypress cannot dismiss it. On close focus returns to the grid and any pending state is cleared.
 
 ---
 

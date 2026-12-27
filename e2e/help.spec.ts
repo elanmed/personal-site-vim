@@ -1,5 +1,13 @@
-import { expect, test, type Locator } from "@playwright/test";
-import { boot } from "#e2e/helpers.ts";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { boot, expectStatus } from "#e2e/helpers.ts";
+
+async function openHelp(page: Page): Promise<Locator> {
+  await page.keyboard.press("?");
+
+  const dialog = page.locator("dialog[data-help]");
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
 
 async function expectGroup(
   dialog: Locator,
@@ -139,38 +147,164 @@ test("the help dialog lays its rows out in two text columns styled from the root
   });
 });
 
-test("? toggles the help dialog and Esc closes it (§16.1)", async ({
-  page,
-}) => {
+test("the help dialog closes on Esc and ? (§16.5)", async ({ page }) => {
   await boot(page);
-
-  await page.keyboard.press("j");
-  await page.keyboard.press("l");
-  await page.keyboard.press("g");
-
-  await page.keyboard.press("?");
-
-  const dialog = page.locator("dialog[data-help]");
-  await expect(dialog).toBeVisible();
-  expect(await dialog.evaluate((el) => el.matches(":modal"))).toBe(true);
-
-  await page.keyboard.press("?");
+  const dialog = await openHelp(page);
+  await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
+  await openHelp(page);
   await page.keyboard.press("?");
+  await expect(dialog).toBeHidden();
+});
+
+test("while the help dialog is open the grid is inert: no motions, theme toggle or scroll (§16.4)", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await boot(page, { path: "/long" });
+  await page.keyboard.press("l");
+  const dialog = await openHelp(page);
+
+  await page.keyboard.press("j");
+  await page.keyboard.press("w");
+  await page.keyboard.press("$");
+  await page.keyboard.press("Control+d");
+  await page.keyboard.press("t");
+  await page.mouse.move(180, 100);
+  await page.mouse.wheel(0, 400);
+
+  await expect(dialog).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(await page.evaluate(() => localStorage.getItem("theme"))).toBeNull();
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expectStatus(page, "/long    1:2    NORMAL");
+  expect(
+    await page.locator("[data-grid-scroll]").evaluate((el) => el.scrollTop),
+  ).toBe(0);
+});
+
+test("a viewport change while the help dialog is open defers the cursor scroll until close (§16.4)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long" });
+
+  const scroll = page.locator("[data-grid-scroll]");
+  await page.mouse.move(180, 100);
+  await page.mouse.wheel(0, 400);
+  await expect
+    .poll(async () => scroll.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(0);
+  const before = await scroll.evaluate((el) => el.scrollTop);
+
+  const dialog = await openHelp(page);
+  await page.setViewportSize({ width: 1280, height: 240 });
+  await expect
+    .poll(async () => scroll.evaluate((el) => el.scrollTop))
+    .toBe(before);
   await expect(dialog).toBeVisible();
 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+  await expect
+    .poll(async () => scroll.evaluate((el) => el.scrollTop))
+    .toBeLessThan(before);
 });
 
-test("q does not close the help dialog", async ({ page }) => {
+test("every key other than the close keys is ignored while the help dialog is open (§16.5)", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
   await boot(page);
-  await page.keyboard.press("?");
+  const dialog = await openHelp(page);
 
-  const dialog = page.locator("dialog[data-help]");
+  for (const key of [
+    "q",
+    "x",
+    "j",
+    "l",
+    "w",
+    "g",
+    "f",
+    "t",
+    "0",
+    "Control+d",
+  ]) {
+    await page.keyboard.press(key);
+  }
+
   await expect(dialog).toBeVisible();
-  await page.keyboard.press("q");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(await page.evaluate(() => localStorage.getItem("theme"))).toBeNull();
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expectStatus(page, "/   1:1    NORMAL");
+});
+
+test("a click on the backdrop closes the help dialog, a click inside does not (§16.5)", async ({
+  page,
+}) => {
+  await boot(page);
+  const dialog = await openHelp(page);
+
+  await dialog.locator("[data-help-intro]").click();
+  await expect(dialog).toBeVisible();
+
+  const box = await dialog.boundingBox();
+  expect(box).not.toBeNull();
+  if (box === null) return;
+  expect(box.x).toBeGreaterThan(4);
+  expect(box.y).toBeGreaterThan(4);
+
+  await page.mouse.click(2, 2);
+  await expect(dialog).toBeHidden();
+});
+
+test("closing the help dialog returns focus to the grid and clears any pending keys (§16.5)", async ({
+  page,
+}) => {
+  await boot(page);
+  await page.keyboard.press("j");
+  const dialog = await openHelp(page);
+  expect(
+    await page.evaluate(() =>
+      document
+        .querySelector("dialog[data-help]")
+        ?.contains(document.activeElement),
+    ),
+  ).toBe(true);
+
+  await page.keyboard.press("g");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+
+  expect(
+    await page.evaluate(() =>
+      document.activeElement?.hasAttribute("data-grid"),
+    ),
+  ).toBe(true);
+
+  await page.keyboard.press("g");
+  await expectStatus(page, "/   2:1    NORMAL");
+  await page.keyboard.press("g");
+  await expectStatus(page, "/   1:1    NORMAL");
+});
+
+test("a repeated ? does not close the help dialog (§16.5)", async ({
+  page,
+}) => {
+  await boot(page);
+  const dialog = await openHelp(page);
+
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "?", repeat: true }),
+    );
+  });
+
   await expect(dialog).toBeVisible();
 });
 

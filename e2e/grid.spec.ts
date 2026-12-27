@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boot } from "#e2e/helpers.ts";
+import { boot, expectStatus } from "#e2e/helpers.ts";
 
 test.use({ viewport: { width: 360, height: 240 } });
 
@@ -164,35 +164,30 @@ test("the status row reads the route, 1-based logical position and mode in the S
 test("the status row tracks the Cursor's logical position as it moves (§13.1)", async ({
   page,
 }) => {
-  const expectStatus = (expected: string) =>
-    expect
-      .poll(async () => page.locator("[data-status]").textContent())
-      .toBe(expected);
-
   await page.keyboard.press("l");
-  await expectStatus("/   1:2    NORMAL");
+  await expectStatus(page, "/   1:2    NORMAL");
 
   await page.keyboard.press("$");
-  await expectStatus("/   1:15   NORMAL");
+  await expectStatus(page, "/   1:15   NORMAL");
 
   await page.keyboard.press("h");
-  await expectStatus("/   1:14   NORMAL");
+  await expectStatus(page, "/   1:14   NORMAL");
 
   await page.keyboard.press("^");
-  await expectStatus("/   1:1    NORMAL");
+  await expectStatus(page, "/   1:1    NORMAL");
 
   await page.keyboard.press("w");
-  await expectStatus("/   1:3    NORMAL");
+  await expectStatus(page, "/   1:3    NORMAL");
 
   await page.keyboard.press("j");
-  await expectStatus("/   2:1    NORMAL");
+  await expectStatus(page, "/   2:1    NORMAL");
 
   await page.keyboard.press("k");
-  await expectStatus("/   1:3    NORMAL");
+  await expectStatus(page, "/   1:3    NORMAL");
 
   await page.keyboard.press("j");
   await page.keyboard.press("j");
-  await expectStatus("/   3:3    NORMAL");
+  await expectStatus(page, "/   3:3    NORMAL");
 });
 
 test("the status row shows the route of the current document (§13.1)", async ({

@@ -186,6 +186,20 @@ export function resolveKey(options: ResolveOptions): KeyResolution {
   return resolveLabel(label);
 }
 
+export function resolveHelpKey(
+  label: string,
+): "close-help" | "toggle-help" | null {
+  const resolution = resolveKey({ pending: "", label });
+  if (resolution.kind !== "action") return null;
+  if (
+    resolution.action !== "close-help" &&
+    resolution.action !== "toggle-help"
+  ) {
+    return null;
+  }
+  return resolution.action;
+}
+
 function resolveLabel(label: string): KeyResolution {
   for (const entry of KEYMAP) {
     if (!entry.keys.includes(label)) continue;

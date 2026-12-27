@@ -12,10 +12,10 @@ It opens automatically on the first visit (a `localStorage` flag records that it
 
 **When it opens.** Automatically on the first visit; a `localStorage` flag (written when the dialog is first **closed**, not when it opens) records that the reader has seen it, so a reload mid-read shows it again and it never auto-opens twice. `?` reopens it any time afterwards.
 
-**Content.** Rendered from the keymap table the key handler dispatches on — one entry per binding (`keys`, `action`, `description`) — so help cannot drift from behaviour. Grouped: move (`h j k l`), word (`w b e`), line (`0 ^ $ gg G`), scroll (`Ctrl-D`/`Ctrl-U`), links (`gf`), app (`<Space>t`, `?`, `q`/`Esc`). Each binding has a one-line description.
+**Content.** Rendered from the keymap table the key handler dispatches on — one entry per binding (`keys`, `action`, `description`) — so help cannot drift from behaviour. Grouped: move (`h j k l`), word (`w b e`), line (`0 ^ $ gg G`), scroll (`Ctrl-D`/`Ctrl-U`), links (`gf`), app (`<Space>t`, `?`, `Esc`). Each binding has a one-line description.
 
 **Rendering.** A native `<dialog>` element opened with `showModal()`, styled from the root palette CSS variables (it follows `<Space>t`), two text columns: keys, description.
 
 **Modal.** While open the grid is inert: only the close keys are read — no motions, no scroll, no scroll-end snapping, no `<Space>t`; the scroll container does not scroll. Native modal inertness covers the pointer.
 
-**Closing.** `q`, `Esc`, `?` (toggle), and a click on the backdrop close it; every other key is ignored, so a stray keypress cannot dismiss it. On close focus returns to the grid and any pending state is cleared.
+**Closing.** `Esc`, `?` (toggle), and a click on the backdrop close it; every other key is ignored, so a stray keypress cannot dismiss it. On close focus returns to the grid and any pending state is cleared.
