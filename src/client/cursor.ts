@@ -15,21 +15,24 @@ export interface ScreenCursor {
 
 export const MD_ORIGIN: MdCursor = { mdRow: 0, mdCol: 0, desiredColumn: 0 };
 
-export type Motion =
-  | "down"
-  | "up"
-  | "left"
-  | "right"
-  | "line-start"
-  | "line-first-non-blank"
-  | "line-end"
-  | "word-forward"
-  | "word-back"
-  | "word-end"
-  | "document-start"
-  | "document-end"
-  | "half-page-down"
-  | "half-page-up";
+export const MOTIONS = [
+  "down",
+  "up",
+  "left",
+  "right",
+  "line-start",
+  "line-first-non-blank",
+  "line-end",
+  "word-forward",
+  "word-back",
+  "word-end",
+  "document-start",
+  "document-end",
+  "half-page-down",
+  "half-page-up",
+] as const;
+
+export type Motion = (typeof MOTIONS)[number];
 
 export interface MoveOptions {
   mdRows: MdRow[];

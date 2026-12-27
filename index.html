@@ -136,6 +136,28 @@
         color: var(--StatusLine);
         background: var(--StatusLine-bg);
       }
+      dialog[data-help] {
+        background: var(--text-bg);
+        color: var(--text);
+        border: 1px solid var(--text);
+        padding: 16px 24px;
+      }
+      dialog[data-help] h2 {
+        margin: 0 0 4px;
+        font-size: inherit;
+        font-weight: 700;
+      }
+      [data-help-group] {
+        margin-bottom: 12px;
+      }
+      [data-help-group]:last-child {
+        margin-bottom: 0;
+      }
+      [data-help-row] {
+        display: grid;
+        grid-template-columns: 8ch 1fr;
+        column-gap: 16px;
+      }
     </style>
     <script>
       (() => {

@@ -1,4 +1,4 @@
-import type { Motion } from "#src/client/cursor.ts";
+import { MOTIONS, type Motion } from "#src/client/cursor.ts";
 
 export interface KeyPress {
   key: string;
@@ -7,30 +7,155 @@ export interface KeyPress {
   altKey: boolean;
 }
 
+export const KEYMAP_GROUPS = [
+  "move",
+  "word",
+  "line",
+  "scroll",
+  "links",
+  "app",
+] as const;
+
+export type KeymapGroup = (typeof KEYMAP_GROUPS)[number];
+
+export type AppAction =
+  "follow-link" | "toggle-theme" | "open-help" | "close-help";
+
+export type KeyAction = Motion | AppAction;
+
 export interface KeymapEntry {
-  key: string;
-  motion: Motion;
+  keys: string[];
+  action: KeyAction;
+  description: string;
+  group: KeymapGroup;
 }
 
 export const KEYMAP: KeymapEntry[] = [
-  { key: "h", motion: "left" },
-  { key: "j", motion: "down" },
-  { key: "k", motion: "up" },
-  { key: "l", motion: "right" },
-  { key: "w", motion: "word-forward" },
-  { key: "b", motion: "word-back" },
-  { key: "e", motion: "word-end" },
-  { key: "0", motion: "line-start" },
-  { key: "^", motion: "line-first-non-blank" },
-  { key: "$", motion: "line-end" },
-  { key: "gg", motion: "document-start" },
-  { key: "G", motion: "document-end" },
-  { key: "Ctrl-D", motion: "half-page-down" },
-  { key: "Ctrl-U", motion: "half-page-up" },
+  {
+    keys: ["h"],
+    action: "left",
+    description: "move left one cell",
+    group: "move",
+  },
+  {
+    keys: ["j"],
+    action: "down",
+    description: "move down one ScreenRow",
+    group: "move",
+  },
+  {
+    keys: ["k"],
+    action: "up",
+    description: "move up one ScreenRow",
+    group: "move",
+  },
+  {
+    keys: ["l"],
+    action: "right",
+    description: "move right one cell",
+    group: "move",
+  },
+  {
+    keys: ["w"],
+    action: "word-forward",
+    description: "to the start of the next word",
+    group: "word",
+  },
+  {
+    keys: ["b"],
+    action: "word-back",
+    description: "to the start of the previous word",
+    group: "word",
+  },
+  {
+    keys: ["e"],
+    action: "word-end",
+    description: "to the end of the word",
+    group: "word",
+  },
+  {
+    keys: ["0"],
+    action: "line-start",
+    description: "to the first cell of the ScreenRow",
+    group: "line",
+  },
+  {
+    keys: ["^"],
+    action: "line-first-non-blank",
+    description: "to the first non-blank cell of the MdRow",
+    group: "line",
+  },
+  {
+    keys: ["$"],
+    action: "line-end",
+    description: "to the last cell of the ScreenRow",
+    group: "line",
+  },
+  {
+    keys: ["gg"],
+    action: "document-start",
+    description: "to the first MdRow",
+    group: "line",
+  },
+  {
+    keys: ["G"],
+    action: "document-end",
+    description: "to the last MdRow",
+    group: "line",
+  },
+  {
+    keys: ["Ctrl-D"],
+    action: "half-page-down",
+    description: "move half a page down",
+    group: "scroll",
+  },
+  {
+    keys: ["Ctrl-U"],
+    action: "half-page-up",
+    description: "move half a page up",
+    group: "scroll",
+  },
+  {
+    keys: ["gf"],
+    action: "follow-link",
+    description: "follow the link under the cursor",
+    group: "links",
+  },
+  {
+    keys: ["t"],
+    action: "toggle-theme",
+    description: "toggle the light and dark theme",
+    group: "app",
+  },
+  {
+    keys: ["?"],
+    action: "open-help",
+    description: "open the help dialog",
+    group: "app",
+  },
+  {
+    keys: ["q", "Esc"],
+    action: "close-help",
+    description: "close the help dialog",
+    group: "app",
+  },
 ];
+
+export interface KeymapGroupSection {
+  group: KeymapGroup;
+  entries: KeymapEntry[];
+}
+
+export function groupKeymap(): KeymapGroupSection[] {
+  return KEYMAP_GROUPS.map((group) => ({
+    group,
+    entries: KEYMAP.filter((entry) => entry.group === group),
+  }));
+}
 
 export type KeyResolution =
   | { kind: "motion"; motion: Motion }
+  | { kind: "action"; action: AppAction }
   | { kind: "pending" }
   | { kind: "unmatched"; message: string };
 
@@ -43,6 +168,7 @@ export function keyLabel(press: KeyPress): string {
   if (press.ctrlKey) {
     return `Ctrl-${press.key.toUpperCase()}`;
   }
+  if (press.key === "Escape") return "Esc";
 
   return press.key;
 }
@@ -61,17 +187,24 @@ export function resolveKey(options: ResolveOptions): KeyResolution {
 }
 
 function resolveLabel(label: string): KeyResolution {
-  const entry = KEYMAP.find((keymapEntry) => keymapEntry.key === label);
-  if (entry !== undefined) {
-    return { kind: "motion", motion: entry.motion };
+  for (const entry of KEYMAP) {
+    if (!entry.keys.includes(label)) continue;
+
+    return isMotion(entry.action)
+      ? { kind: "motion", motion: entry.action }
+      : { kind: "action", action: entry.action };
   }
 
-  const waiting = KEYMAP.some((keymapEntry) =>
-    keymapEntry.key.startsWith(label),
+  const waiting = KEYMAP.some((entry) =>
+    entry.keys.some((key) => key.startsWith(label)),
   );
   if (waiting) {
     return { kind: "pending" };
   }
 
   return { kind: "unmatched", message: `unknown key: ${label}` };
+}
+
+function isMotion(action: KeyAction): action is Motion {
+  return MOTIONS.some((motion) => motion === action);
 }

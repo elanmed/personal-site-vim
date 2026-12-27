@@ -1,4 +1,4 @@
-# 11: Keymap table and help dialog content
+# 12: Keymap table and help dialog content
 
 Blocked by: 06
 

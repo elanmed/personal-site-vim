@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#src/*": "./src/*"
+    "#src/*": "./src/*",
+    "#e2e/*": "./e2e/*"
   },
   "packageManager": "npm@11.21.3",
   "scripts": {

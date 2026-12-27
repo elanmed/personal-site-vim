@@ -1,9 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-
-async function boot(page: Page) {
-  await page.goto("/");
-  await expect(page.locator("[data-app-ready]")).toBeVisible();
-}
+import { expect, test } from "@playwright/test";
+import { boot } from "#e2e/helpers.ts";
 
 test("first visit follows prefers-color-scheme light (§15.4)", async ({
   page,
@@ -87,6 +83,20 @@ test("a modified t does not toggle the theme (§15.3)", async ({ page }) => {
   await boot(page);
 
   await page.keyboard.press("Control+t");
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(await page.evaluate(() => localStorage.getItem("theme"))).toBeNull();
+});
+
+test("a repeated t toggles the theme only once (§15.3)", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await boot(page);
+
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "t", repeat: true }),
+    );
+  });
 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(await page.evaluate(() => localStorage.getItem("theme"))).toBeNull();

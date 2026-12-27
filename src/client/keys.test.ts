@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { keyLabel, resolveKey } from "#src/client/keys.ts";
+import { groupKeymap, keyLabel, resolveKey } from "#src/client/keys.ts";
 
 describe("#keyLabel", () => {
   it("names a printable key by its character", () => {
@@ -21,6 +21,18 @@ describe("#keyLabel", () => {
     assert.equal(
       keyLabel({ key: "^", ctrlKey: false, metaKey: false, altKey: false }),
       "^",
+    );
+  });
+
+  it("names the Escape key Esc", () => {
+    assert.equal(
+      keyLabel({
+        key: "Escape",
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false,
+      }),
+      "Esc",
     );
   });
 });
@@ -65,5 +77,63 @@ describe("#resolveKey", () => {
       kind: "unmatched",
       message: "unknown key: Ctrl-X",
     });
+  });
+
+  it("resolves an app action", () => {
+    assert.deepEqual(resolveKey({ pending: "", label: "?" }), {
+      kind: "action",
+      action: "open-help",
+    });
+  });
+
+  it("resolves the theme toggle key", () => {
+    assert.deepEqual(resolveKey({ pending: "", label: "t" }), {
+      kind: "action",
+      action: "toggle-theme",
+    });
+  });
+
+  it("resolves a close key from the app group", () => {
+    assert.deepEqual(resolveKey({ pending: "", label: "q" }), {
+      kind: "action",
+      action: "close-help",
+    });
+    assert.deepEqual(resolveKey({ pending: "", label: "Esc" }), {
+      kind: "action",
+      action: "close-help",
+    });
+  });
+
+  it("resolves a link action after a pending g", () => {
+    assert.deepEqual(resolveKey({ pending: "g", label: "f" }), {
+      kind: "action",
+      action: "follow-link",
+    });
+  });
+
+  it("reads a key after a pending g as a fresh key when it forms no binding", () => {
+    assert.deepEqual(resolveKey({ pending: "g", label: "?" }), {
+      kind: "action",
+      action: "open-help",
+    });
+  });
+});
+
+describe("#groupKeymap", () => {
+  it("groups every binding under its group in the canonical order", () => {
+    assert.deepEqual(
+      groupKeymap().map((section) => [
+        section.group,
+        section.entries.map((entry) => entry.keys.join("/")),
+      ]),
+      [
+        ["move", ["h", "j", "k", "l"]],
+        ["word", ["w", "b", "e"]],
+        ["line", ["0", "^", "$", "gg", "G"]],
+        ["scroll", ["Ctrl-D", "Ctrl-U"]],
+        ["links", ["gf"]],
+        ["app", ["t", "?", "q/Esc"]],
+      ],
+    );
   });
 });

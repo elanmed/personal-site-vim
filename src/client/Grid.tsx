@@ -1,4 +1,3 @@
-import { useHotkey } from "@tanstack/react-hotkeys";
 import { useVirtualizer, type VirtualItem } from "@tanstack/react-virtual";
 import {
   memo,
@@ -25,7 +24,7 @@ import {
   type ScreenCursor,
 } from "#src/client/cursor.ts";
 import { loadMdCursor, storeMdCursor } from "#src/client/cursor-storage.ts";
-import { keyLabel, resolveKey } from "#src/client/keys.ts";
+import { groupKeymap, keyLabel, resolveKey } from "#src/client/keys.ts";
 import { toggleTheme } from "#src/client/theme.ts";
 import type { MdRow, Page, ScreenCell } from "#src/shared/types.ts";
 import { tryCatch } from "#src/shared/utils.ts";
@@ -36,6 +35,7 @@ const OVERSCAN = 4;
 const CELL_WIDTH_PADDING = 1;
 const CELL_HEIGHT_PADDING = 8;
 const NO_SCREEN_ROWS: ScreenRow[] = [];
+const HELP_SECTIONS = groupKeymap();
 
 function decodeRoute(pathname: string): string {
   const decoded = tryCatch(() => decodeURIComponent(pathname));
@@ -104,6 +104,7 @@ export function Grid({ page }: GridProps) {
     }),
   );
   const [pending, setPending] = useState("");
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const geometry = layout?.geometry ?? null;
   const screenRows = layout?.screenRows ?? NO_SCREEN_ROWS;
@@ -134,6 +135,26 @@ export function Grid({ page }: GridProps) {
       if (resolution.kind === "unmatched") return;
 
       event.preventDefault();
+
+      if (resolution.kind === "action") {
+        switch (resolution.action) {
+          case "toggle-theme":
+            if (event.repeat) return;
+            toggleTheme({
+              root: document.documentElement,
+              storage: window.localStorage,
+            });
+            return;
+          case "open-help":
+            setHelpOpen(true);
+            return;
+          case "close-help":
+            setHelpOpen(false);
+            return;
+          case "follow-link":
+            return;
+        }
+      }
 
       setMdCursor((mdCursor) =>
         moveMdCursor({
@@ -171,17 +192,6 @@ export function Grid({ page }: GridProps) {
     estimateSize: () => cellH,
     overscan: OVERSCAN,
   });
-
-  useHotkey(
-    "T",
-    () => {
-      toggleTheme({
-        root: document.documentElement,
-        storage: window.localStorage,
-      });
-    },
-    { requireReset: true },
-  );
 
   useLayoutEffect(() => {
     const container = containerRef.current;
@@ -293,6 +303,12 @@ export function Grid({ page }: GridProps) {
         {"  "}
         NORMAL
       </div>
+      <HelpDialog
+        open={helpOpen}
+        onClose={() => {
+          setHelpOpen(false);
+        }}
+      />
     </div>
   );
 }
@@ -388,5 +404,41 @@ function ScreenCellSpan({ cell, geometry, isCursor }: ScreenCellSpanProps) {
     >
       {cell.ch}
     </span>
+  );
+}
+
+interface HelpDialogProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+function HelpDialog({ open, onClose }: HelpDialogProps) {
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog === null) return;
+
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  return (
+    <dialog ref={dialogRef} data-help="" onClose={onClose}>
+      {HELP_SECTIONS.map((section) => (
+        <div key={section.group} data-help-group={section.group}>
+          <h2>{section.group}</h2>
+          {section.entries.map((entry) => {
+            const keysLabel = entry.keys.join("/");
+            return (
+              <div key={keysLabel} data-help-row="">
+                <span data-help-keys="">{keysLabel}</span>
+                <span data-help-description="">{entry.description}</span>
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </dialog>
   );
 }

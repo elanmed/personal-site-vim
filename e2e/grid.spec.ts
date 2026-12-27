@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { boot } from "#e2e/helpers.ts";
 
 test.use({ viewport: { width: 360, height: 240 } });
 
@@ -6,8 +7,7 @@ const PARAGRAPH =
   "A markdown-backed personal site that renders each document as a grid of character cells, navigated with vim normal-mode keys.";
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("[data-app-ready]")).toBeVisible();
+  await boot(page);
   await expect(
     page.locator("[data-grid-scroll] [data-row]").first(),
   ).toBeVisible();
@@ -136,8 +136,7 @@ test("the status row reads the route, 1-based logical position and mode in the S
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/");
-  await expect(page.locator("[data-app-ready]")).toBeVisible();
+  await boot(page);
 
   const status = page.locator("[data-status]");
 
@@ -199,15 +198,13 @@ test("the status row tracks the Cursor's logical position as it moves (§13.1)",
 test("the status row shows the route of the current document (§13.1)", async ({
   page,
 }) => {
-  await page.goto("/long");
-  await expect(page.locator("[data-app-ready]")).toBeVisible();
+  await boot(page, { path: "/long" });
 
   await expect
     .poll(async () => page.locator("[data-status]").textContent())
     .toBe("/long    1:1    NORMAL");
 
-  await page.goto("/l%6fng");
-  await expect(page.locator("[data-app-ready]")).toBeVisible();
+  await boot(page, { path: "/l%6fng" });
 
   await expect
     .poll(async () => page.locator("[data-status]").textContent())
@@ -219,8 +216,7 @@ test("paints Cells from the dark palette variables keyed by group name (§4.4, �
 }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.setViewportSize({ width: 720, height: 480 });
-  await page.goto("/");
-  await expect(page.locator("[data-app-ready]")).toBeVisible();
+  await boot(page);
 
   const line = page.locator('[data-row][data-line="0"]');
   const marker = page.locator('[data-group="punctuation.special"]').first();
@@ -245,8 +241,7 @@ test("paints the Cursor group on the Cursor's Cell in place of the Char's own gr
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/");
-  await expect(page.locator("[data-app-ready]")).toBeVisible();
+  await boot(page);
 
   const painted = page.locator('[data-group="Cursor"]');
 
@@ -487,8 +482,7 @@ test("windows Rows: the visible ones plus an overscan of 4 (§11.2)", async ({
 test("the wheel reaches the last Row of a long document, still windowed (§11.2)", async ({
   page,
 }) => {
-  await page.goto("/long");
-  await expect(page.locator("[data-app-ready]")).toBeVisible();
+  await boot(page, { path: "/long" });
 
   const { visibleRows, totalRows } = await gridWindow(page);
 
