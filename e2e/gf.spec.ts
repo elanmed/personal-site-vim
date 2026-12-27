@@ -20,7 +20,7 @@ test("gf follows an internal link in the same tab (§14.3)", async ({
   expect(context.pages().length).toBe(1);
 });
 
-test("gf opens an external link in a new tab without an opener and leaves the grid and Cursor untouched (§14.3)", async ({
+test("gf opens an external link in a new tab without an opener and leaves the Cursor on the link Cell (§14.3)", async ({
   page,
   context,
 }) => {

@@ -1046,15 +1046,44 @@ test("a click on a filler Cell clamps to the Row's last Char and sets the desire
   expect(await cursorPosition(page)).toMatchObject({ row: 2, col: 20 });
 });
 
-test("a click on a link Cell leaves the Cursor put until ticket 22 follows it (§17)", async ({
+test("a click on an internal link Cell follows the link in the same tab (§17, §14.3)", async ({
   page,
+  context,
 }) => {
+  await page.setViewportSize({ width: 720, height: 480 });
   await boot(page, { path: "/links" });
 
+  const navigated = page.waitForURL((url) => url.pathname === "/");
   await clickCellAt(page, { row: 2, col: 1 });
+  await navigated;
 
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
-  await expectStatus(page, "/links  1:1   NORMAL");
+  expect(new URL(page.url()).pathname).toBe("/");
+  expect(context.pages().length).toBe(1);
+});
+
+test("a click on an external link Cell opens a new tab without an opener and leaves the Cursor on the clicked Cell (§17, §14.3)", async ({
+  page,
+  context,
+}) => {
+  await context.route("https://example.com/**", (route) =>
+    route.fulfill({ body: "external" }),
+  );
+  await page.setViewportSize({ width: 720, height: 480 });
+  await boot(page, { path: "/links" });
+
+  const popupPromise = page.waitForEvent("popup");
+  await clickCellAt(page, { row: 4, col: 5 });
+  const popup = await popupPromise;
+
+  expect(popup.url()).toBe("https://example.com/");
+  expect(await popup.evaluate(() => window.opener === null)).toBe(true);
+  expect(new URL(page.url()).pathname).toBe("/links");
+  expect(await cursorPosition(page)).toEqual({ row: 4, col: 5, ch: "p" });
+  await expectStatus(page, "/links  5:6   NORMAL");
+
+  await page.keyboard.press("k");
+  await page.keyboard.press("j");
+  expect(await cursorPosition(page)).toEqual({ row: 4, col: 5, ch: "p" });
 });
 
 test("a click on a filler Cell of a link Row clamps to its last Char instead of following the link (§17)", async ({

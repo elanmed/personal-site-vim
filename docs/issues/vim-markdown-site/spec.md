@@ -480,7 +480,7 @@ On a touch-primary device (`@media (pointer: coarse)`) the cursor is not painted
 
 Only failures produce one, in plain lowercase words (no `E…` codes):
 
-- `no link under cursor` — `gf` or click on a Cell with no target;
+- `no link under cursor` — `gf` on a Cell with no target;
 - `unknown key: x` — an unmatched key (a leading count is dropped, §12.2).
 
 Successful actions show nothing.
@@ -510,7 +510,7 @@ Every char of a link's source span — `[`, the label, `]`, `(`, the destination
 ### 14.3 Navigation
 
 - Internal: same tab, `window.location.assign(route)` — a full server navigation.
-- External: new tab, `window.open(url, "_blank", "noopener")`, leaving the grid and Cursor untouched.
+- External: new tab, `window.open(url, "_blank", "noopener")`; the grid stays put and the Cursor is left on the Cell that followed the link.
 
 ### 14.4 Validation and failures
 
@@ -596,7 +596,7 @@ While open the grid is inert: no motions, no scroll, no scroll-end snapping, no 
 
 One gesture: a **single left click**.
 
-- Clicking a Cell where `gf` resolves follows the link — same resolution rule and same navigation handler as `gf`.
+- Clicking a Cell where `gf` resolves moves the **Cursor** to that Cell (desired column = the clicked screen column) and follows the link — same resolution rule and same navigation handler as `gf`; on an external link the new tab opens and the Cursor stays on the clicked Cell.
 - Clicking any other Cell moves the **Cursor** to that Cell's `(line, col)` and sets the desired column to the clicked screen column.
 - A click on a filler Cell (a Row tail, an empty Line) clamps to the last **Char** of that Row (col 0 for an empty Line).
 - A click on the status Row or outside the grid does nothing.

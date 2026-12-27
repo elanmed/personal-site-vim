@@ -483,13 +483,11 @@ export function Grid({ page }: GridProps) {
           });
 
           setPending("");
-          if (
-            !clickedFiller &&
-            linkAt(page.lines, { mdCursor: next }) !== undefined
-          ) {
-            return;
-          }
           setMdCursor(next);
+          if (clickedFiller) return;
+
+          const target = linkAt(page.lines, { mdCursor: next });
+          if (target !== undefined) followLink(target, LINK_BROWSER);
         }}
         style={{
           overflowY: "auto",
