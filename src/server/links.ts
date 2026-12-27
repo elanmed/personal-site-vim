@@ -1,7 +1,6 @@
 import { dirname, join } from "node:path";
 import { routeFor } from "#src/server/page-routes.ts";
-
-const EXTERNAL_SCHEMES = ["http://", "https://"];
+import { isExternalUrl } from "#src/shared/utils.ts";
 
 export interface LinkContext {
   relPath: string;
@@ -17,9 +16,7 @@ export function linkTarget(
 
   if (dest.startsWith("#")) return undefined;
 
-  if (EXTERNAL_SCHEMES.some((scheme) => dest.startsWith(scheme))) {
-    return dest;
-  }
+  if (isExternalUrl(dest)) return dest;
 
   if (!dest.endsWith(".md") || dest.startsWith("/")) return undefined;
 

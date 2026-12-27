@@ -18,6 +18,12 @@ export function toMdPath(path: string): string {
   return swapExtension(path, ".md");
 }
 
+const EXTERNAL_SCHEMES = ["http://", "https://"];
+
+export function isExternalUrl(value: string): boolean {
+  return EXTERNAL_SCHEMES.some((scheme) => value.startsWith(scheme));
+}
+
 export function stripPathExtension(path: string): string {
   for (const ext of [".md", ".json"]) {
     if (path.endsWith(ext)) return path.slice(0, -ext.length);

@@ -36,6 +36,7 @@ import {
   resolveHelpKey,
   resolveKey,
 } from "#src/client/keys.ts";
+import { followLink, linkAt, type LinkBrowser } from "#src/client/links.ts";
 import { toggleTheme } from "#src/client/theme.ts";
 import type { MdRow, Page, ScreenCell } from "#src/shared/types.ts";
 import { tryCatch } from "#src/shared/utils.ts";
@@ -48,6 +49,14 @@ const CELL_HEIGHT_PADDING = 8;
 const SCROLL_IDLE_MS = 120;
 const NO_SCREEN_ROWS: ScreenRow[] = [];
 const HELP_SECTIONS = groupKeymap();
+const LINK_BROWSER: LinkBrowser = {
+  assign: (route: string) => {
+    window.location.assign(route);
+  },
+  openExternal: (url: string) => {
+    window.open(url, "_blank", "noopener");
+  },
+};
 
 function decodeRoute(pathname: string): string {
   const decoded = tryCatch(() => decodeURIComponent(pathname));
@@ -240,16 +249,21 @@ export function Grid({ page }: GridProps) {
       event.preventDefault();
 
       if (resolution.kind === "action") {
+        if (event.repeat) return;
         if (resolution.action === "toggle-theme") {
-          if (event.repeat) return;
           toggleTheme({
             root: document.documentElement,
             storage: window.localStorage,
           });
         }
         if (resolution.action === "toggle-help") {
-          if (event.repeat) return;
           setHelpOpen((open) => !open);
+        }
+        if (resolution.action === "follow-link") {
+          const target = linkAt(page.lines, { mdCursor: settled.mdCursor });
+          if (target !== undefined) {
+            followLink(target, LINK_BROWSER);
+          }
         }
         return;
       }

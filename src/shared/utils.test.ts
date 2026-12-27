@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   isExisty,
+  isExternalUrl,
   isNullish,
   stripPathExtension,
   toJsonPath,
@@ -115,5 +116,19 @@ describe("#stripPathExtension", () => {
 
   it("leaves a path with another extension alone", () => {
     assert.equal(stripPathExtension("blog/post.txt"), "blog/post.txt");
+  });
+});
+
+describe("#isExternalUrl", () => {
+  it("is true for an http or https destination", () => {
+    assert.equal(isExternalUrl("http://example.com"), true);
+    assert.equal(isExternalUrl("https://example.com/page"), true);
+  });
+
+  it("is false for a route or another scheme", () => {
+    assert.equal(isExternalUrl("/about"), false);
+    assert.equal(isExternalUrl("about.md"), false);
+    assert.equal(isExternalUrl("#section"), false);
+    assert.equal(isExternalUrl("mailto:a@example.com"), false);
   });
 });
