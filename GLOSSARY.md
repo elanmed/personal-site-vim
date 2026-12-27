@@ -62,5 +62,12 @@ A number typed before a **Motion** in normal mode, either an address (**MdRow**'
 _Avoid_: Number, digit, prefix
 
 **Grid state**:
-The grid's interaction state — **MdCursor**, pending key sequence, message, help open, pointer down — with the actions that change it and the reducer that returns the next state from an action and the current **ScreenRows**. A listener beside the reducer turns `(action, previous, next)` into a list of effects; the store's `dispatch` reduces, notifies and runs the listener. The state owns no layout and touches no DOM.
+The grid's interaction state — **MdCursor**, pending key sequence, message, help open, pointer down — with the actions that change it and the reducer that returns the next state from an action and the current **ScreenRows**. A listener beside the reducer turns `(action, previous, next)` into a list of **Grid effects**; the store's `dispatch` reduces, notifies and runs the listener. The state owns no layout and touches no DOM.
 _Avoid_: slice, session, app state
+
+**Grid effect**:
+One thing a **Grid state** action asks of the grid beyond the next state — scroll the **ScreenCursor** into view, persist the **MdCursor**, toggle the theme, follow a link — returned as data by the listener beside the reducer.
+
+**Layout effect**:
+One thing a layout change asks of the row window once the re-wrapped **ScreenRows** have rendered: re-measure the row heights when the cell size changed, or reveal the **ScreenCursor**'s **ScreenRow** when only the viewport height changed. The layout store holds them pending until Grid flushes them from a layout effect.
+_Avoid_: layout callback

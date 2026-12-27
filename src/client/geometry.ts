@@ -283,17 +283,16 @@ function dprQuery(dpr: number): string {
   return `(resolution: ${String(dpr)}dppx)`;
 }
 
-export interface ScreenLayoutSnapshot {
-  layout: ScreenLayout | null;
-  resizeCells: boolean;
-  cursorNeedsScroll: boolean;
+export interface LayoutEffects {
+  measure: () => void;
+  revealCursor: () => void;
 }
 
 export interface ScreenLayoutStore {
-  getSnapshot: () => ScreenLayoutSnapshot;
+  getSnapshot: () => ScreenLayout | null;
   subscribe: (listener: () => void) => () => void;
   refresh: () => void;
-  settle: () => void;
+  flush: (effects: LayoutEffects) => void;
 }
 
 export interface CreateScreenLayoutStoreOptions {
@@ -301,20 +300,16 @@ export interface CreateScreenLayoutStoreOptions {
   measure: () => { cellSize: CellSize; box: ContainerBox } | null;
 }
 
-const INITIAL_SCREEN_LAYOUT_SNAPSHOT: ScreenLayoutSnapshot = {
-  layout: null,
-  resizeCells: false,
-  cursorNeedsScroll: false,
-};
-
 export function createScreenLayoutStore(
   options: CreateScreenLayoutStoreOptions,
 ): ScreenLayoutStore {
-  let snapshot = INITIAL_SCREEN_LAYOUT_SNAPSHOT;
+  let layout: ScreenLayout | null = null;
+  let pendingMeasure = false;
+  let pendingReveal = false;
   const listeners = new Set<() => void>();
 
-  const publish = (next: ScreenLayoutSnapshot) => {
-    snapshot = next;
+  const publish = (next: ScreenLayout) => {
+    layout = next;
 
     for (const listener of Array.from(listeners)) listener();
   };
@@ -324,20 +319,18 @@ export function createScreenLayoutStore(
     if (measured === null) return;
 
     const result = recomputeScreenLayout(options.mdRows, {
-      previous: snapshot.layout,
+      previous: layout,
       cellSize: measured.cellSize,
       box: measured.box,
     });
 
-    publish({
-      layout: result.layout,
-      resizeCells: snapshot.resizeCells || result.cellSizeChanged,
-      cursorNeedsScroll: snapshot.cursorNeedsScroll || result.cursorNeedsScroll,
-    });
+    pendingMeasure = pendingMeasure || result.cellSizeChanged;
+    pendingReveal = pendingReveal || result.cursorNeedsScroll;
+    publish(result.layout);
   };
 
   return {
-    getSnapshot: () => snapshot,
+    getSnapshot: () => layout,
     subscribe: (listener) => {
       listeners.add(listener);
       return () => {
@@ -345,12 +338,16 @@ export function createScreenLayoutStore(
       };
     },
     refresh,
-    settle: () => {
-      publish({
-        layout: snapshot.layout,
-        resizeCells: false,
-        cursorNeedsScroll: false,
-      });
+    flush: (effects) => {
+      if (layout === null) return;
+
+      const steps: (() => void)[] = [];
+      if (pendingMeasure) steps.push(effects.measure);
+      if (pendingReveal) steps.push(effects.revealCursor);
+      pendingMeasure = false;
+      pendingReveal = false;
+
+      for (const run of steps) run();
     },
   };
 }

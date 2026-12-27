@@ -11,6 +11,7 @@ import {
   wrap,
   type CellSize,
   type ContainerBox,
+  type LayoutEffects,
   type ScreenLayout,
   type ScreenRow,
 } from "#src/client/geometry.ts";
@@ -573,14 +574,10 @@ function fakeQueries() {
 }
 
 describe("#createScreenLayoutStore", () => {
-  it("starts with no layout and no pending flags", () => {
+  it("starts with no layout", () => {
     const store = createStore();
 
-    assert.deepEqual(store.getSnapshot(), {
-      layout: null,
-      resizeCells: false,
-      cursorNeedsScroll: false,
-    });
+    assert.equal(store.getSnapshot(), null);
   });
 
   it("measures on refresh and publishes the wrapped layout (§10.1, §10.3)", () => {
@@ -589,22 +586,18 @@ describe("#createScreenLayoutStore", () => {
     store.refresh();
 
     assert.deepEqual(store.getSnapshot(), {
-      layout: {
-        mdRows: [lineOf("ab")],
-        geometry: { cellW: 10, cellH: 20, cols: 4, rows: 2 },
-        screenRows: [
-          {
-            fromMdRow: 0,
-            fromMdCol: 0,
-            cells: cellsOf("ab", 4),
-            usedCols: 2,
-          },
-        ],
-        windowHeight: 40,
-        contentHeight: 20,
-      },
-      resizeCells: false,
-      cursorNeedsScroll: false,
+      mdRows: [lineOf("ab")],
+      geometry: { cellW: 10, cellH: 20, cols: 4, rows: 2 },
+      screenRows: [
+        {
+          fromMdRow: 0,
+          fromMdCol: 0,
+          cells: cellsOf("ab", 4),
+          usedCols: 2,
+        },
+      ],
+      windowHeight: 40,
+      contentHeight: 20,
     });
   });
 
@@ -636,50 +629,13 @@ describe("#createScreenLayoutStore", () => {
     assert.equal(notifications.count, 1);
   });
 
-  it("raises resizeCells on a cell size change and clears it on settle (§10.3)", () => {
-    let cellSize: CellSize = { cellW: 10, cellH: 20 };
-    const store = createStore({
-      measure: () => ({
-        cellSize: { cellW: cellSize.cellW, cellH: cellSize.cellH },
-        box: { width: 40, height: 60 },
-      }),
-    });
+  it("flushes nothing while no layout has been measured", () => {
+    const recorder = createLayoutEffectsRecorder();
+    const store = createStore({ measure: () => null });
 
-    store.refresh();
-    cellSize = { cellW: 9, cellH: 20 };
-    store.refresh();
+    store.flush(recorder.effects);
 
-    const flagged = store.getSnapshot();
-    assert.equal(flagged.resizeCells, true);
-    assert.equal(flagged.cursorNeedsScroll, false);
-
-    store.settle();
-
-    assert.deepEqual(store.getSnapshot(), {
-      layout: flagged.layout,
-      resizeCells: false,
-      cursorNeedsScroll: false,
-    });
-  });
-
-  it("keeps a flag raised before settle when a later measure changes nothing (§10.3)", () => {
-    let box: ContainerBox = { width: 40, height: 60 };
-    const store = createStore({
-      measure: () => ({
-        cellSize: { cellW: 10, cellH: 20 },
-        box: { width: box.width, height: box.height },
-      }),
-    });
-
-    store.refresh();
-    box = { width: 40, height: 80 };
-    store.refresh();
-    store.refresh();
-
-    const snapshot = store.getSnapshot();
-
-    assert.equal(snapshot.cursorNeedsScroll, true);
-    assert.equal(snapshot.resizeCells, false);
+    assert.deepEqual(recorder.calls, []);
   });
 
   it("publishes nothing while the grid elements are not measurable", () => {
@@ -689,14 +645,110 @@ describe("#createScreenLayoutStore", () => {
 
     store.refresh();
 
-    assert.deepEqual(store.getSnapshot(), {
-      layout: null,
-      resizeCells: false,
-      cursorNeedsScroll: false,
-    });
+    assert.equal(store.getSnapshot(), null);
     assert.equal(notifications.count, 0);
   });
+
+  it("flushes a cell measure when the cell size changes (§10.3)", () => {
+    const harness = createStoreHarness();
+
+    harness.refresh();
+    harness.setCellSize({ cellW: 9, cellH: 20 });
+    harness.refresh();
+    harness.flush();
+
+    assert.deepEqual(harness.recorder.calls, ["measure"]);
+  });
+
+  it("flushes a cursor reveal when only the viewport rows change (§10.5)", () => {
+    const harness = createStoreHarness();
+
+    harness.refresh();
+    harness.setBox({ width: 40, height: 80 });
+    harness.refresh();
+    harness.flush();
+
+    assert.deepEqual(harness.recorder.calls, ["revealCursor"]);
+  });
+
+  it("flushes nothing when only the columns change (§10.3)", () => {
+    const harness = createStoreHarness();
+
+    harness.refresh();
+    harness.setBox({ width: 60, height: 60 });
+    harness.refresh();
+    harness.flush();
+
+    assert.deepEqual(harness.recorder.calls, []);
+  });
+
+  it("flushes pending work in order: measure the cells, then reveal the cursor", () => {
+    const harness = createStoreHarness();
+
+    harness.refresh();
+    harness.setCellSize({ cellW: 9, cellH: 20 });
+    harness.refresh();
+    harness.setBox({ width: 40, height: 80 });
+    harness.refresh();
+    harness.flush();
+
+    assert.deepEqual(harness.recorder.calls, ["measure", "revealCursor"]);
+  });
+
+  it("keeps pending work until a flush and clears it afterwards", () => {
+    const harness = createStoreHarness();
+
+    harness.refresh();
+    harness.setBox({ width: 40, height: 80 });
+    harness.refresh();
+    harness.refresh();
+    harness.flush();
+    harness.flush();
+
+    assert.deepEqual(harness.recorder.calls, ["revealCursor"]);
+  });
 });
+
+function createStoreHarness() {
+  const initial = measuredDefault();
+  let cellSize: CellSize = initial.cellSize;
+  let box: ContainerBox = initial.box;
+  const store = createStore({
+    measure: () => ({ cellSize, box }),
+  });
+  const recorder = createLayoutEffectsRecorder();
+
+  return {
+    recorder,
+    refresh: () => {
+      store.refresh();
+    },
+    flush: () => {
+      store.flush(recorder.effects);
+    },
+    setCellSize: (next: CellSize) => {
+      cellSize = next;
+    },
+    setBox: (next: ContainerBox) => {
+      box = next;
+    },
+  };
+}
+
+function createLayoutEffectsRecorder() {
+  const calls: (keyof LayoutEffects)[] = [];
+  return {
+    calls,
+    effects: {
+      measure: () => {
+        calls.push("measure");
+      },
+      revealCursor: () => {
+        calls.push("revealCursor");
+      },
+    },
+  };
+}
 
 function createStore(overrides?: {
   mdRows?: MdRow[];

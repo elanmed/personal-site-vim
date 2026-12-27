@@ -148,11 +148,10 @@ export function Grid({ page }: GridProps) {
       }),
     [page.lines],
   );
-  const layoutState = useSyncExternalStore(
+  const layout = useSyncExternalStore(
     layoutStore.subscribe,
     layoutStore.getSnapshot,
   );
-  const layout = layoutState.layout;
   const applyRef = useRef<(effects: GridEffect[]) => void>(() => undefined);
   const [store] = useState(() =>
     createGridStore({
@@ -312,19 +311,17 @@ export function Grid({ page }: GridProps) {
 
   useLayoutEffect(() => {
     if (helpOpen) return;
-    if (layoutState.layout === null) return;
-    if (!layoutState.resizeCells && !layoutState.cursorNeedsScroll) return;
 
-    if (layoutState.resizeCells) {
-      virtualizer.measure();
-    }
-
-    if (layoutState.cursorNeedsScroll && screenCursor !== null) {
-      virtualizer.scrollToIndex(screenCursor.screenRow, { align: "auto" });
-    }
-
-    layoutStore.settle();
-  }, [layoutStore, layoutState, screenCursor, virtualizer, helpOpen]);
+    layoutStore.flush({
+      measure: () => {
+        virtualizer.measure();
+      },
+      revealCursor: () => {
+        if (screenCursor === null) return;
+        virtualizer.scrollToIndex(screenCursor.screenRow, { align: "auto" });
+      },
+    });
+  }, [layoutStore, layout, screenCursor, virtualizer, helpOpen]);
 
   useLayoutEffect(() => {
     if (helpOpen) return;
