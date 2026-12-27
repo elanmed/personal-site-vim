@@ -448,7 +448,11 @@ interface MdCursor {
 
 ### 12.3 Cursor paint
 
-The Cursor's Cell renders with the `Cursor` highlight group's colours **in place of** the Char's own group, so a cursor on `markup.heading.1` reads as a solid block. Legal on any Cell, filler included. Repainted by swapping the class on the affected cell spans — no Row re-render. The Cell pulses on a CSS animation.
+The Cursor's Cell renders with the `Cursor` highlight group's colours **in place of** the Char's own group, so a cursor on `markup.heading.1` reads as a solid block. Legal on any Cell, filler included. Every cell span carries its own group in `data-group`; the cursor is a separate marker attribute on the span, styled only under `@media (pointer: fine)` (§12.4). Repainted by toggling the marker on the affected cell spans — no Row re-render. The Cell pulses on a CSS animation.
+
+### 12.4 Coarse pointers
+
+On a touch-primary device (`@media (pointer: coarse)`) the cursor is not painted: the `Cursor` styling sits inside `@media (pointer: fine)`, so the Cell keeps its own highlight group and the pulse doesn't run. Nothing else changes — taps and keys still move the **MdCursor**, the status row still shows `line:col` (§13.1), and `localStorage.cursor` still persists (§12.1).
 
 ---
 

@@ -72,6 +72,7 @@ A spec precise enough for an implementation session to build the site from with 
 - **Anchor links (`#section`)** — v1 gives them no target (`gf` → `no link under cursor`); figure out same-document fragment navigation later.
 - **Deployment / hosting** — where the built site is served from, if the spec needs to say.
 
+- **Mobile beyond the hidden cursor** — the cursor isn't painted on `pointer: coarse` (§12.4); still to decide: the Gutter's width on a narrow phone, font/`cellW` sizing there, and whether the help dialog auto-opens on a phone.
 - **Screen-reader access** — a visually hidden semantic HTML copy of the current document (real headings, paragraphs, links; grid marked aria-hidden) for assistive tech; maybe later.
 
 ## Out of scope
