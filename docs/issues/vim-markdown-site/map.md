@@ -20,7 +20,7 @@ A spec precise enough for an implementation session to build the site from with 
   - **Data model**: `Char` = `{ ch, group, link? }`; a `Line` is a logical line (a paragraph folds to one, code blocks keep authored newlines); the browser wraps lines to the viewport width, so reflow is client-only.
   - **Grid**: monospace, cell size measured; `cols = floor(width / cellW)`, rows less one bottom status/message row (`path  line:col  NORMAL` + transient messages).
   - **DOM**: one `<span>` per cell in a React component tree, virtualized to the visible rows with `@tanstack/react-virtual` over a native scroll container; no `<a>` anchors — links are followed by `gf` in JS.
-  - **Cursor and keys**: cursor is `(line, col)` plus a desired column; `j`/`k` move by screen row, no `gj`/`gk`; core set only — `h j k l w b e 0 ^ $ gg G`, `Ctrl-D`/`Ctrl-U`, `gf`, no counts. Operators, visual mode, registers, text objects, insert mode are out.
+  - **Cursor and keys**: cursor is `(line, col)` plus a desired column; `j`/`k` move by screen row, no `gj`/`gk`; core set only — `h j k l w b e 0 ^ $ gg G`, `Ctrl-D`/`Ctrl-U`, `gf`; counts were out at charting and are back in under decision 22. Operators, visual mode, registers, text objects, insert mode are out.
   - **Theme**: two CSS-variable blocks keyed by group name (dark + light), toggled from a `<leader>` keymap; the dark palette comes from the user's nvim `colorscheme.lua`.
   - **SEO**: same-URL negotiation — raw markdown to crawler user agents and `Accept: text/markdown`, the HTML shell to everyone else.
 - **Tooling**: TypeScript and lint configs are copied from lasso (`/root/.dotfiles/lasso/.local/lib/lasso`): `tsconfig.json` (strict + `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `erasableSyntaxOnly`, `allowImportingTsExtensions`) and `eslint.config.mjs` (`strictTypeChecked` + `stylisticTypeChecked`), Prettier with an empty `.prettierrc`.
@@ -58,6 +58,7 @@ A spec precise enough for an implementation session to build the site from with 
 - [Prototype: the verbatim grid at two widths](decisions/15-prototype-verbatim-grid-RESOLVED.md): `prototype/verbatim-grid.html` (every v1 construct, 80 and 40 cols, ticket 08 palette) looks beautiful — verbatim reading holds at both widths, the colour mapping reads well with no extra glyph groups, and 40-col wrapping holds cleanly.
 
 - [Gutter outside the grid](decisions/21-gutter-outside-the-grid-RESOLVED.md): line numbers sit beside the grid, not in it; `gutterCols = digits(mdRows.length) + 1` cells from `cellW`, `cols = max(1, floor((clientWidth - gutterW) / cellW))`; 1-based **MdRow** index on its first **ScreenRow**, blank on continuations; `lineNr` = `base03`, no cursor-row emphasis; the status row spans `cols + gutterCols` from column 0.
+- [Counts before motions](decisions/22-counts-RESOLVED.md): a **Count** is digits typed before a motion, at least 1 (`0` alone stays line-start); every countable motion repeats its single step count times, while `0`/`^`/`$` drop the count; `{count}gg` and `{count}G` address **MdRow** `count` (the Gutter number) on its first non-blank cell, clamping past the end; `g` stays a prefix, so the jump needs the second `g`; a stray count is dropped and the binding runs; the status row shows the pending sequence right-aligned; the help dialog gains one `[count]` row. Supersedes the no-counts line of decision 05.
 
 ## Not yet specified
 
@@ -78,4 +79,3 @@ A spec precise enough for an implementation session to build the site from with 
 ## Out of scope
 
 - **Tables and footnotes** — not in v1's markdown scope.
-- **Counts** (`5j`, `3w`, `5G`) — numeric prefixes ruled out of v1's key set.

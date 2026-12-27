@@ -44,3 +44,7 @@ _Avoid_: Pointer, caret
 **Desired column**:
 The screen column a vertical move aims for, kept unclamped while a short **ScreenRow** clamps the **MdCursor**.
 _Avoid_: curswant, virtual column
+
+**Count**:
+A number typed before a **Motion** in normal mode, either an address (**MdRow**'s 1-based Gutter number for `gg`/`G`) or a repetition of the motion.
+_Avoid_: Number, digit, prefix

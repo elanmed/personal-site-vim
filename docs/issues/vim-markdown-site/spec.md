@@ -444,7 +444,12 @@ interface MdCursor {
   - `b` → first char of the current word, else of the previous word.
 - **`gg` / `G`** — first and last **Line** of the Document, landing on the first non-blank Char (same rule as `^`), setting the desired column.
 - **`Ctrl-D` / `Ctrl-U`** — `half = max(1, floor(rows / 2))` Rows, using the same vertical rule as `j`/`k` (honouring the desired column), clamped at the Document ends; the scroll offset is then adjusted minimally to keep the Cursor's Row visible.
-- **Counts** — none. Digits are not a count prefix; `5j`, `3w`, `5G` are unmatched keys.
+- **Counts** — a **Count** is a number typed before a motion, at least 1; `0` only continues a count after a non-zero digit, so `0` alone stays the line-start motion (`0gg` reads as `0` then `gg`).
+  - Every countable motion repeats its single-step move count times (`3j`, `3w`, `2Ctrl-D`), inheriting the clamping and desired-column handling above. `0`/`^`/`$` are absolute targets and drop the count.
+  - `{count}gg` and `{count}G` read the count as an address: **MdRow** `count` (the Gutter's 1-based number), landing on its first non-blank cell with the desired column set to the landed screen column; a count past the last row clamps to it.
+  - `g` stays a prefix: a count then `g` waits for the second `g`, so `{count}g` never jumps on its own.
+  - A count in front of a binding that cannot use one is dropped and the binding runs (`3?`, `3gf`); `3x` is `unknown key: x` (§13.2).
+  - `resolveKey` returns the count with the motion (`{ kind: "motion", motion, count }`); a counted `gg`/`G` is the `line-address` motion (target **MdRow** `count - 1`), and `moveMdCursor` takes the count.
 
 ### 12.3 Cursor paint
 
@@ -461,12 +466,13 @@ On a touch-primary device (`@media (pointer: coarse)`) the cursor is not painted
 ### 13.1 Contents
 
 ```
-<route>  <line>:<col>  NORMAL
+<route>  <line>:<col>  NORMAL      [typed keys]
 ```
 
 - `<route>` is the document's route (`/`, `/about`).
 - `<line>:<col>` is the **Cursor**'s logical position, 1-based, vim-style.
 - `NORMAL` is the mode label.
+- The right end shows the pending key sequence as it is typed — `3`, then `3g` (§12.2) — cleared when the motion fires or the sequence is dropped; the other three fields never move.
 - The markdown source file path is not shown.
 - The row spans the full width — `cols + gutterCols` cells from column 0, not indented by the Gutter (§10.6).
 
@@ -476,7 +482,7 @@ Only failures produce one, in plain lowercase words (no `E…` codes):
 
 - `no link under cursor` — `gf` or click on a Cell with no target;
 - `unknown route: /x` — an internal navigation target that does not resolve at runtime;
-- `unknown key: 5` — an unmatched key.
+- `unknown key: x` — an unmatched key (a leading count is dropped, §12.2).
 
 Successful actions show nothing.
 
@@ -571,7 +577,7 @@ Opens automatically on the first visit. `localStorage` records that it has been 
 
 ### 16.2 Content
 
-Rendered from the keymap table the key handler dispatches on — one entry per binding `{ keys, action, description }` — so help cannot drift from behaviour. Grouped: move (`h j k l`), word (`w b e`), line (`0 ^ $ gg G`), scroll (`Ctrl-D`, `Ctrl-U`), links (`gf`), app (`t`, `?`, `q`/`Esc`). Each binding carries a one-line description.
+Rendered from the keymap table the key handler dispatches on — one entry per binding `{ keys, action, description }` — so help cannot drift from behaviour. Grouped: move (`h j k l`), word (`w b e`), line (`0 ^ $ gg G`), scroll (`Ctrl-D`, `Ctrl-U`), links (`gf`), app (`t`, `?`, `q`/`Esc`). Each binding carries a one-line description. One further row states the count rule once — keys `[count]`, description "repeat a motion; `[count]gg` and `[count]G` go to line `[count]`" — and the per-binding descriptions stay as they are.
 
 ### 16.3 Rendering
 
@@ -632,7 +638,7 @@ Tests are hard acceptance criteria. Each section above that defines behaviour na
 ### 19.2 Tiers (two, both mandatory)
 
 - **`node --test`, Node 24 native type stripping, zero deps** — pure logic (char→cell §5.1, wrap §10.2, cursor/motions §12, link resolution §14), the build (two-pass parse §4, group vocabulary and paint order §4.3–4.5, routes and validation §6, artifacts §5.2 and §7.2) and the server (negotiation, 404s, headers §8, head filling §9).
-- **Playwright in Chromium only, against the built site** — the keymap (`h j k l w b e 0 ^ $ gg G`, `Ctrl-D`/`Ctrl-U`, `gf` §12 and §14.3), the virtualizer window over the native scroll container and scroll-end settlement (§11.2–11.3), reflow on viewport resize, font ready and DPR change (§10), the status row (§13), the theme toggle and first-visit dialog (§15, §16), mouse (§17), routes and the raw-markdown responses (§8).
+- **Playwright in Chromium only, against the built site** — the keymap (`h j k l w b e 0 ^ $ gg G`, `Ctrl-D`/`Ctrl-U`, counts, `gf` §12 and §14.3), the virtualizer window over the native scroll container and scroll-end settlement (§11.2–11.3), reflow on viewport resize, font ready and DPR change (§10), the status row (§13), the theme toggle and first-visit dialog (§15, §16), mouse (§17), routes and the raw-markdown responses (§8).
 
 No jsdom tier: it has no layout (every size 0, no `ResizeObserver`, no `document.fonts`, no `scrollTo`), so geometry would be stubbed, and Redact's React Testing Library compatibility is unverified.
 
@@ -667,4 +673,4 @@ Not in this spec; revisit as a later effort:
 - **Deployment / hosting.**
 - **Screen-reader access** — a visually hidden semantic HTML copy of the current document.
 
-Ruled out of v1 entirely (won't return without a new destination): **tables and footnotes**, and **counts** (`5j`, `3w`, `5G`).
+Ruled out of v1 entirely (won't return without a new destination): **tables and footnotes**. (Counts were ruled out here too, and have since been taken up — [decision 22](decisions/22-counts-RESOLVED.md).)
