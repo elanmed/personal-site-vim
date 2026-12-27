@@ -2,6 +2,7 @@ import { assertAtRuntime } from "#src/shared/asserts.ts";
 import type { MdRow } from "#src/shared/types.ts";
 import { isExternalUrl } from "#src/shared/utils.ts";
 import {
+  anchorMdCursor,
   clampCursorToViewport,
   moveMdCursor,
   screenCursorAtPoint,
@@ -48,6 +49,7 @@ export interface GridContext {
 export type GridAction =
   | { type: "press"; press: KeyPress; repeat: boolean; context: GridContext }
   | { type: "scroll-settled"; context: GridContext }
+  | { type: "reflow"; context: GridContext }
   | { type: "pointer-down"; point: Point }
   | { type: "click"; point: Point; context: GridContext }
   | { type: "help-closed" };
@@ -85,6 +87,8 @@ export function reducer(state: GridState, action: GridAction): GridState {
       return unchanged(state, pressState(state, action));
     case "scroll-settled":
       return unchanged(state, scrollSettledState(state, action.context));
+    case "reflow":
+      return unchanged(state, reflowState(state, action.context));
     case "pointer-down":
       return {
         mdCursor: state.mdCursor,
@@ -368,10 +372,19 @@ function clickState(
 }
 
 function scrollSettledState(state: GridState, context: GridContext): GridState {
-  const settled = settleCursor(state.mdCursor, context);
+  return withMdCursor(state, settleCursor(state.mdCursor, context).mdCursor);
+}
 
+function reflowState(state: GridState, context: GridContext): GridState {
+  return withMdCursor(
+    state,
+    anchorMdCursor(context.screenRows, { mdCursor: state.mdCursor }),
+  );
+}
+
+function withMdCursor(state: GridState, mdCursor: MdCursor): GridState {
   return {
-    mdCursor: settled.mdCursor,
+    mdCursor,
     pointerDown: state.pointerDown,
     pending: state.pending,
     message: state.message,
@@ -401,6 +414,8 @@ function actionEffects(
       return pressEffects(previous, action, next);
     case "scroll-settled":
       return settleCursor(previous.mdCursor, action.context).effects;
+    case "reflow":
+      return reflowEffects(action.context, { mdCursor: next.mdCursor });
     case "pointer-down":
       return [];
     case "click":
@@ -439,21 +454,12 @@ function pressEffects(
   }
 
   if (resolution.kind === "motion") {
-    const viewport = {
-      topScreenRow: settled.topScreenRow,
-      rows: action.context.geometry.rows,
-    };
-    const cursorScreenRow = toScreenCursor(action.context.screenRows, {
+    const revealed = revealEffect(action.context, {
       mdCursor: next.mdCursor,
-    }).screenRow;
-    const revealed = revealViewport(viewport, { cursorScreenRow });
+      topScreenRow: settled.topScreenRow,
+    });
 
-    if (revealed.topScreenRow !== viewport.topScreenRow) {
-      effects.push({
-        type: "scroll-to-row",
-        topScreenRow: revealed.topScreenRow,
-      });
-    }
+    if (revealed !== null) effects.push(revealed);
   }
 
   return effects;
@@ -486,22 +492,36 @@ interface Settlement {
   effects: GridEffect[];
 }
 
-function settleCursor(mdCursor: MdCursor, context: GridContext): Settlement {
+interface SnappedScroll {
+  topScreenRow: number;
+  scrollTop: number;
+  effects: GridEffect[];
+}
+
+function snapScroll(context: GridContext): SnappedScroll {
   const snapped = snapScrollOffset(context.scrollTop, {
     cellH: context.geometry.cellH,
   });
-  const effects: GridEffect[] = [];
 
-  if (snapped.scrollTop !== context.scrollTop) {
-    effects.push({ type: "snap-scroll", scrollTop: snapped.scrollTop });
-  }
+  return {
+    topScreenRow: snapped.topScreenRow,
+    scrollTop: snapped.scrollTop,
+    effects:
+      snapped.scrollTop === context.scrollTop
+        ? []
+        : [{ type: "snap-scroll", scrollTop: snapped.scrollTop }],
+  };
+}
+
+function settleCursor(mdCursor: MdCursor, context: GridContext): Settlement {
+  const snapped = snapScroll(context);
 
   if (context.screenRows.length === 0) {
     return {
       mdCursor,
       topScreenRow: snapped.topScreenRow,
       scrollTop: snapped.scrollTop,
-      effects,
+      effects: snapped.effects,
     };
   }
 
@@ -515,8 +535,42 @@ function settleCursor(mdCursor: MdCursor, context: GridContext): Settlement {
     }),
     topScreenRow: snapped.topScreenRow,
     scrollTop: snapped.scrollTop,
-    effects,
+    effects: snapped.effects,
   };
+}
+
+function reflowEffects(
+  context: GridContext,
+  options: { mdCursor: MdCursor },
+): GridEffect[] {
+  const snapped = snapScroll(context);
+  const revealed = revealEffect(context, {
+    mdCursor: options.mdCursor,
+    topScreenRow: snapped.topScreenRow,
+  });
+
+  return revealed === null ? snapped.effects : [...snapped.effects, revealed];
+}
+
+function revealEffect(
+  context: GridContext,
+  options: { mdCursor: MdCursor; topScreenRow: number },
+): GridEffect | null {
+  if (context.screenRows.length === 0) return null;
+
+  const viewport = {
+    topScreenRow: options.topScreenRow,
+    rows: context.geometry.rows,
+  };
+  const revealed = revealViewport(viewport, {
+    cursorScreenRow: toScreenCursor(context.screenRows, {
+      mdCursor: options.mdCursor,
+    }).screenRow,
+  });
+
+  return revealed.topScreenRow === viewport.topScreenRow
+    ? null
+    : { type: "scroll-to-row", topScreenRow: revealed.topScreenRow };
 }
 
 function followEffect(target: string): GridEffect {

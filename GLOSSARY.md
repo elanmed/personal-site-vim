@@ -50,7 +50,7 @@ The position in a **Document** that keys act on: an **MdRow** (`mdRow`), an **Md
 _Avoid_: Pointer, caret
 
 **Desired column**:
-The screen column a vertical move aims for, kept unclamped while a short **ScreenRow** clamps the **MdCursor**.
+The screen column a vertical move aims for, kept unclamped while a short **ScreenRow** clamps the **MdCursor**. A horizontal move, a jump and a reflow each set it to the landed screen column.
 _Avoid_: curswant, virtual column
 
 **Word**:
@@ -69,8 +69,12 @@ _Avoid_: slice, session, app state
 One thing a **Grid state** action asks of the grid beyond the next state — scroll the **ScreenCursor** into view, persist the **MdCursor**, toggle the theme, follow a link — returned as data by the listener beside the reducer.
 
 **Layout effect**:
-One thing a layout change asks of the row window once the re-wrapped **ScreenRows** have rendered: re-measure the row heights when the cell size changed, or reveal the **ScreenCursor**'s **ScreenRow** when only the viewport height changed. The layout store holds them pending until Grid flushes them from a layout effect.
+One thing a layout change asks of the row window once the re-wrapped **ScreenRows** have rendered: re-measure the row heights when the cell size changed, and anchor the **MdCursor** — its **desired column** and the reveal of its **ScreenRow** — whenever the re-wrapped **ScreenRows** or the geometry changed after the first layout. The layout store holds them pending until Grid flushes them from a layout effect.
 _Avoid_: layout callback
+
+**Reflow**:
+A geometry recompute after the first layout that changes something — the wrap, the cell size or the viewport rows: the **MdCursor** keeps its logical position, its **desired column** becomes its new screen column, and its new **ScreenRow** is revealed. A recompute that changes nothing is not a reflow.
+_Avoid_: resize, re-layout
 
 **Route**:
 The URL path a source file serves at, derived from its path with no extension: `index` → `/`, `blog/index` → `/blog`, `blog/post` → `/blog/post`; no trailing slash.

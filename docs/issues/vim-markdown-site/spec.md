@@ -358,8 +358,9 @@ wrap(line, cols) -> Row[]        // Row = { lineIndex, startCol, cells: Cell[col
 - `cols` and `rows` always.
 - `gutterCols`/`gutterW` always, from the **Document**'s **MdRow** count and `cellW`; when `gutterW` changes, `cols` changes with it and the wrap follows.
 - The wrap of every **Line**, `totalRows` and all Row indices **only when `cols` changed**.
-- A `rows`-only change resizes the window and re-applies the visibility rule.
+- A `rows`-only change resizes the window and re-anchors the **Cursor** (§10.5).
 - A `cellW`/`cellH` change with `cols` unchanged updates the CSS cell size and the pixel heights (`rows * cellH`, `totalRows * cellH`) without re-wrapping.
+- A change that recomputes an identical geometry is a no-op: no wrap, no resize, no anchor.
 
 ### 10.4 Timing
 
@@ -367,7 +368,7 @@ Live reflow: every trigger re-measures and recomputes directly — the ResizeObs
 
 ### 10.5 Anchor
 
-The **Cursor** keeps its logical `(line, col)`; its **desired column** becomes its new screen column; then scroll the minimum to keep the Cursor's new **Row** visible (`scrollToIndex(cursorRow, { align: "auto" })`, after the virtualizer's `count` is updated). Nothing else about the scroll position is preserved.
+After the first layout, every geometry change anchors the **Cursor**: it keeps its logical `(line, col)`, its **desired column** becomes its new screen column, and the view then scrolls the minimum to keep the Cursor's new **Row** visible — §11.4's reveal, on the Row boundary and after the virtualizer's `count` is updated, so the scroll-end snap leaves the position alone (not `scrollToIndex`'s `align: "auto"`, whose cached scroll rect is stale until the scroll container's own resize is observed). A mid-Row offset snaps first (§11.3). Nothing else about the scroll position is preserved.
 
 ### 10.6 Gutter
 
@@ -431,7 +432,7 @@ interface MdCursor {
 
 - An empty **Line** puts the Cursor at `col: 0` on its blank Row.
 - Screen position (which **Row** of the Line, which cell in the Row) is derived from the current wrap and never stored.
-- the **desired column** is kept **unclamped** — a move that clamps it does not overwrite it — and re-applied on the next vertical move. Every horizontal move and every jump sets it to the landed screen column.
+- the **desired column** is kept **unclamped** — a move that clamps it does not overwrite it — and re-applied on the next vertical move. Every horizontal move, every jump and every reflow (§10.5) sets it to the landed screen column.
 - The Cursor is stored in `localStorage` under `cursor` and restored on refresh, clamped to the Document.
 
 ### 12.2 Motions

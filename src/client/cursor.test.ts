@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   MD_ORIGIN,
+  anchorMdCursor,
   clampCursorToViewport,
   clampMdCursor,
   moveMdCursor,
@@ -254,6 +255,47 @@ describe("#toMdCursor", () => {
         mdCol: 7,
         desiredColumn: 3,
       },
+    );
+  });
+});
+
+describe("#anchorMdCursor", () => {
+  it("keeps the logical position and takes the wider row's screen column as the desired column (§10.5)", () => {
+    // cols 6:
+    // "alpha "
+    // "be[t]a "
+    // "gamma"
+    //   re-wrapped at cols 16 → "alpha be[t]a gamma", desiredColumn 8
+    assert.deepEqual(
+      anchorMdCursor(layoutScreenRows(PAGE_LINES, 16), {
+        mdCursor: { mdRow: 0, mdCol: 8, desiredColumn: 2 },
+      }),
+      { mdRow: 0, mdCol: 8, desiredColumn: 8 },
+    );
+  });
+
+  it("takes the narrower row's screen column as the desired column (§10.5)", () => {
+    // cols 16:
+    // "alpha beta gam[m]a"
+    //   re-wrapped at cols 6:
+    //   "alpha "
+    //   "beta "
+    //   "gam[m]a" → desiredColumn 3
+    assert.deepEqual(
+      anchorMdCursor(PAGE_ROWS, {
+        mdCursor: { mdRow: 0, mdCol: 14, desiredColumn: 14 },
+      }),
+      { mdRow: 0, mdCol: 14, desiredColumn: 3 },
+    );
+  });
+
+  it("leaves the cursor alone when there are no ScreenRows (§10.5)", () => {
+    // (no ScreenRows)
+    assert.deepEqual(
+      anchorMdCursor([], {
+        mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      }),
+      { mdRow: 0, mdCol: 0, desiredColumn: 0 },
     );
   });
 });

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   createScreenLayoutStore,
+  didGeometryChange,
   fitScreenGeometry,
   layoutScreenRows,
   recomputeScreenLayout,
@@ -36,6 +37,36 @@ describe("#fitScreenGeometry", () => {
     assert.deepEqual(
       fitScreenGeometry({ cellW: 10, cellH: 20 }, { width: 5, height: 25 }),
       { cellW: 10, cellH: 20, cols: 0, rows: 0 },
+    );
+  });
+});
+
+describe("#didGeometryChange", () => {
+  it("is false before the first layout and for an identical geometry (§10.3)", () => {
+    const geometry = { cellW: 10, cellH: 20, cols: 4, rows: 4 };
+
+    assert.equal(didGeometryChange(null, geometry), false);
+    assert.equal(didGeometryChange(geometry, geometry), false);
+  });
+
+  it("is true when the cell size, columns or rows differ (§10.3)", () => {
+    const geometry = { cellW: 10, cellH: 20, cols: 4, rows: 4 };
+
+    assert.equal(
+      didGeometryChange(geometry, { cellW: 9, cellH: 20, cols: 4, rows: 4 }),
+      true,
+    );
+    assert.equal(
+      didGeometryChange(geometry, { cellW: 10, cellH: 21, cols: 4, rows: 4 }),
+      true,
+    );
+    assert.equal(
+      didGeometryChange(geometry, { cellW: 10, cellH: 20, cols: 5, rows: 4 }),
+      true,
+    );
+    assert.equal(
+      didGeometryChange(geometry, { cellW: 10, cellH: 20, cols: 4, rows: 5 }),
+      true,
     );
   });
 });
@@ -276,7 +307,7 @@ describe("#recomputeScreenLayout", () => {
     );
   });
 
-  it("re-wraps every MdRow, the screen rows and the pixel heights when cols changes (§10.3)", () => {
+  it("re-wraps every MdRow, the screen rows and the pixel heights and reveals the Cursor when cols changes (§10.3, §10.5)", () => {
     // cols 8:
     // "ab cd   "
     assert.deepEqual(
@@ -301,12 +332,12 @@ describe("#recomputeScreenLayout", () => {
           contentHeight: 20,
         },
         cellSizeChanged: false,
-        cursorNeedsScroll: false,
+        cursorNeedsScroll: true,
       },
     );
   });
 
-  it("re-wraps when the MdRows change at the same cols (§10.3)", () => {
+  it("re-wraps and reveals the Cursor when the MdRows change at the same cols (§10.3, §10.5)", () => {
     // cols 4:
     // "xy z"
     assert.deepEqual(
@@ -331,12 +362,12 @@ describe("#recomputeScreenLayout", () => {
           contentHeight: 20,
         },
         cellSizeChanged: false,
-        cursorNeedsScroll: false,
+        cursorNeedsScroll: true,
       },
     );
   });
 
-  it("re-wraps without re-applying the rows-only visibility rule when cols and rows change together (§10.3)", () => {
+  it("re-wraps and reveals the Cursor when cols and rows change together (§10.3, §10.5)", () => {
     // cols 8:
     // "ab cd   "
     assert.deepEqual(
@@ -361,7 +392,7 @@ describe("#recomputeScreenLayout", () => {
           contentHeight: 20,
         },
         cellSizeChanged: false,
-        cursorNeedsScroll: false,
+        cursorNeedsScroll: true,
       },
     );
   });
@@ -390,7 +421,7 @@ describe("#recomputeScreenLayout", () => {
     });
   });
 
-  it("updates the cell size and pixel heights without re-wrapping when only the cell size changes and cols is unchanged (§10.3)", () => {
+  it("updates the cell size and pixel heights without re-wrapping and reveals the Cursor when only the cell size changes and cols is unchanged (§10.3, §10.5)", () => {
     // cols 4:
     // "ab "
     // "cd"
@@ -410,11 +441,11 @@ describe("#recomputeScreenLayout", () => {
         contentHeight: 20,
       },
       cellSizeChanged: true,
-      cursorNeedsScroll: false,
+      cursorNeedsScroll: true,
     });
   });
 
-  it("updates the cell size without resizing the window or re-wrapping when cell size changes but cols and rows stay (§10.3)", () => {
+  it("updates the cell size without resizing the window or re-wrapping and reveals the Cursor when cell size changes but cols and rows stay (§10.3, §10.5)", () => {
     // cols 4:
     // "ab "
     // "cd"
@@ -434,7 +465,7 @@ describe("#recomputeScreenLayout", () => {
         contentHeight: 40,
       },
       cellSizeChanged: true,
-      cursorNeedsScroll: false,
+      cursorNeedsScroll: true,
     });
   });
 
@@ -649,7 +680,7 @@ describe("#createScreenLayoutStore", () => {
     assert.equal(notifications.count, 0);
   });
 
-  it("flushes a cell measure when the cell size changes (§10.3)", () => {
+  it("flushes a cell measure and a cursor reveal when the cell size changes (§10.3, §10.5)", () => {
     const harness = createStoreHarness();
 
     harness.refresh();
@@ -657,7 +688,7 @@ describe("#createScreenLayoutStore", () => {
     harness.refresh();
     harness.flush();
 
-    assert.deepEqual(harness.recorder.calls, ["measure"]);
+    assert.deepEqual(harness.recorder.calls, ["measure", "revealCursor"]);
   });
 
   it("flushes a cursor reveal when only the viewport rows change (§10.5)", () => {
@@ -671,7 +702,7 @@ describe("#createScreenLayoutStore", () => {
     assert.deepEqual(harness.recorder.calls, ["revealCursor"]);
   });
 
-  it("flushes nothing when only the columns change (§10.3)", () => {
+  it("flushes a cursor reveal when only the columns change (§10.5)", () => {
     const harness = createStoreHarness();
 
     harness.refresh();
@@ -679,7 +710,7 @@ describe("#createScreenLayoutStore", () => {
     harness.refresh();
     harness.flush();
 
-    assert.deepEqual(harness.recorder.calls, []);
+    assert.deepEqual(harness.recorder.calls, ["revealCursor"]);
   });
 
   it("flushes pending work in order: measure the cells, then reveal the cursor", () => {

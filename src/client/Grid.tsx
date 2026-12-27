@@ -336,11 +336,15 @@ export function Grid({ page }: GridProps) {
         virtualizer.measure();
       },
       revealCursor: () => {
-        if (screenCursor === null) return;
-        virtualizer.scrollToIndex(screenCursor.screenRow, { align: "auto" });
+        const scroll = scrollRef.current;
+        if (scroll === null) return;
+        const context = contextAt(scroll);
+        if (context === null) return;
+
+        store.dispatch({ type: "reflow", context });
       },
     });
-  }, [layoutStore, layout, screenCursor, virtualizer, helpOpen]);
+  }, [layoutStore, contextAt, virtualizer, helpOpen, store]);
 
   useLayoutEffect(() => {
     const scroll = scrollRef.current;

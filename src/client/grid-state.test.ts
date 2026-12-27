@@ -401,6 +401,85 @@ describe("#reducer", () => {
     });
   });
 
+  describe("when the layout reflows", () => {
+    it("keeps the cursor's logical position and re-anchors the desired column to its new screen column (§10.5)", () => {
+      const result = dispatchOf(makeState({ mdCursor: cursor(0, 5) }), {
+        type: "reflow",
+        // cols 4:
+        // "ab "
+        // "cd"
+        context: contextOf([rowOf("ab cd")], { cols: 4 }),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({
+          mdCursor: { mdRow: 0, mdCol: 5, desiredColumn: 2 },
+        }),
+        effects: [
+          {
+            type: "persist-cursor",
+            mdCursor: { mdRow: 0, mdCol: 5, desiredColumn: 2 },
+          },
+        ],
+      });
+    });
+
+    it("reveals the cursor's new screen row when the reflow leaves it below the viewport (§10.5)", () => {
+      const state = makeState({ mdCursor: cursor(4, 0) });
+
+      const result = dispatchOf(state, {
+        type: "reflow",
+        // cols 4, viewport rows 0–2: "g" lands on row 4
+        context: contextOf(rowsOf(6), { scrollTop: 0 }),
+      });
+
+      assert.equal(result.state, state);
+      assert.deepEqual(result.effects, [
+        { type: "scroll-to-row", topScreenRow: 2 },
+      ]);
+    });
+
+    it("anchors nothing when the document has no ScreenRows (§10.5)", () => {
+      const state = makeState({ mdCursor: cursor(0, 0) });
+
+      const result = dispatchOf(state, {
+        type: "reflow",
+        context: contextOf([]),
+      });
+
+      assert.equal(result.state, state);
+      assert.deepEqual(result.effects, []);
+    });
+
+    it("snaps a mid-Row offset before it reveals the cursor's new screen row (§10.5, §11.3)", () => {
+      const state = makeState({ mdCursor: cursor(5, 0) });
+
+      const result = dispatchOf(state, {
+        type: "reflow",
+        // cols 4, rows 0-2 at the snapped offset 20: "f" lands on row 5
+        context: contextOf(rowsOf(6), { scrollTop: 15 }),
+      });
+
+      assert.equal(result.state, state);
+      assert.deepEqual(result.effects, [
+        { type: "snap-scroll", scrollTop: 20 },
+        { type: "scroll-to-row", topScreenRow: 3 },
+      ]);
+    });
+
+    it("leaves the cursor alone when its new screen column is the desired column (§10.5)", () => {
+      const state = makeState({ mdCursor: cursor(1, 0) });
+
+      const result = dispatchOf(state, {
+        type: "reflow",
+        context: contextOf(rowsOf(6), { scrollTop: 0 }),
+      });
+
+      assert.equal(result.state, state);
+      assert.deepEqual(result.effects, []);
+    });
+  });
+
   describe("when a click lands on a cell", () => {
     it("moves the cursor there, clears pending and drops the pointer", () => {
       const state = makeState({

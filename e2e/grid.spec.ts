@@ -893,6 +893,81 @@ test("rapid resizes settle on the last viewport size (§10.4)", async ({
   expect(await paragraphText(page)).toBe(PARAGRAPH);
 });
 
+async function expectCursorAnchoredAcrossResize(page: Page) {
+  await page.keyboard.press("G");
+  await expectCursor(page, { screenRow: 149, screenCol: 0, ch: "T" });
+  await expectViewport(page, { cols: 56, topRow: 137, totalRows: 152 });
+  await expectStatus(page, "/long  105:1    NORMAL");
+
+  await page.setViewportSize(NARROW_WINDOW);
+
+  // 219 is the Cursor's new Row, so 215 is the least the view can scroll.
+  await expectViewport(page, {
+    cols: 26,
+    visibleRows: 5,
+    totalRows: 225,
+    topRow: 215,
+  });
+  await expectCursor(page, { screenRow: 219, screenCol: 0, ch: "T" });
+  await expectStatus(page, "/long  105:1    NORMAL");
+}
+
+test("a reflow keeps the Cursor's logical position and scrolls its new Row minimally back into view (§10.5)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long", viewport: WIDE_WINDOW });
+
+  await expectCursorAnchoredAcrossResize(page);
+});
+
+test("a reflow gives the Cursor its new screen column as the desired column (§10.5)", async ({
+  page,
+}) => {
+  await boot(page, { viewport: WIDE_WINDOW });
+
+  await page.keyboard.press("j");
+  await page.keyboard.press("j");
+  await page.keyboard.press("$");
+  await expectCursor(page, { screenRow: 2, screenCol: 49, ch: " " });
+
+  await page.setViewportSize(NARROW_WINDOW);
+
+  await expectCursor(page, { screenRow: 4, screenCol: 12, ch: " " });
+  await expectStatus(page, "/   3:50   NORMAL");
+  expect((await storedState(page)).cursor).toBe(
+    '{"mdRow":2,"mdCol":49,"desiredColumn":12}',
+  );
+
+  await page.keyboard.press("j");
+  await expectCursor(page, { screenRow: 5, screenCol: 12, ch: "a" });
+  await expectStatus(page, "/   3:75   NORMAL");
+});
+
+test("a reflow keeps the Cursor anchored in a deviceScaleFactor 2 context (§10.1, §10.5, §19.2)", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: WIDE_WINDOW,
+    deviceScaleFactor: 2,
+  });
+  const page = await context.newPage();
+  await boot(page, { path: "/long" });
+
+  expect(await page.evaluate(() => window.devicePixelRatio)).toBe(2);
+  await expectCursorAnchoredAcrossResize(page);
+
+  // The cell is measured in CSS pixels whatever the device scale factor.
+  const cell = await page.locator("[data-row] span").first().boundingBox();
+  expect(cell).not.toBeNull();
+  if (cell === null) return;
+  expect({ width: cell.width, height: cell.height }).toEqual({
+    width: 12,
+    height: 30,
+  });
+
+  await context.close();
+});
+
 async function cellBox(page: Page, options: { row: number; col: number }) {
   const box = await page
     .locator(`[data-row="${String(options.row)}"] span`)

@@ -72,6 +72,22 @@ export function fitScreenGeometry(
   };
 }
 
+export function didGeometryChange(
+  previous: ScreenGeometry | null,
+  geometry: ScreenGeometry,
+): boolean {
+  return previous !== null && !sameGeometry(previous, geometry);
+}
+
+function sameGeometry(a: ScreenGeometry, b: ScreenGeometry): boolean {
+  return (
+    a.cellW === b.cellW &&
+    a.cellH === b.cellH &&
+    a.cols === b.cols &&
+    a.rows === b.rows
+  );
+}
+
 export interface ScreenRow {
   fromMdRow: number;
   fromMdCol: number;
@@ -176,12 +192,11 @@ export function recomputeScreenLayout(
   const geometry = fitScreenGeometry(cellSize, box);
   const cellSizeChanged = didCellSizeChange(previous, geometry);
   const rewrap = needsRewrap(previous, { mdRows, cols: geometry.cols });
-  const rowsChanged = didRowsChange(previous, geometry);
-  const cursorNeedsScroll = shouldScrollCursorIntoView({
-    rewrap,
-    rowsChanged,
-    cellSizeChanged,
-  });
+  const geometryChanged = didGeometryChange(
+    previous?.geometry ?? null,
+    geometry,
+  );
+  const cursorNeedsScroll = previous !== null && (rewrap || geometryChanged);
   const screenRows = resolveScreenRows(previous, {
     mdRows,
     cols: geometry.cols,
@@ -219,24 +234,6 @@ function needsRewrap(
   // A new line array means new content even when cols is unchanged.
   if (previous.mdRows !== options.mdRows) return true;
   return previous.geometry.cols !== options.cols;
-}
-
-function didRowsChange(
-  previous: ScreenLayout | null,
-  geometry: ScreenGeometry,
-): boolean {
-  if (previous === null) return false;
-  return previous.geometry.rows !== geometry.rows;
-}
-
-function shouldScrollCursorIntoView(options: {
-  rewrap: boolean;
-  rowsChanged: boolean;
-  cellSizeChanged: boolean;
-}): boolean {
-  if (options.rewrap) return false;
-  if (options.cellSizeChanged) return false;
-  return options.rowsChanged;
 }
 
 function resolveScreenRows(

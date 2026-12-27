@@ -66,6 +66,23 @@ export function toScreenCursor(
   };
 }
 
+export function anchorMdCursor(
+  screenRows: ScreenRow[],
+  options: { mdCursor: MdCursor },
+): MdCursor {
+  if (screenRows.length === 0) return options.mdCursor;
+
+  const screenCursor = toScreenCursor(screenRows, {
+    mdCursor: options.mdCursor,
+  });
+
+  return {
+    mdRow: options.mdCursor.mdRow,
+    mdCol: options.mdCursor.mdCol,
+    desiredColumn: screenCursor.screenCol,
+  };
+}
+
 export function screenCellAt(
   screenRows: ScreenRow[],
   screenCursor: ScreenCursor,
