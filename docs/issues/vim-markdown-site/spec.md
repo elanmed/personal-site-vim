@@ -437,6 +437,7 @@ interface MdCursor {
 
 - **`j` / `k`** — one **Row** down/up in the flattened Row list (crossing Lines), landing at `min(rowStart + desiredColumn, rowLastChar)`. Clamped at the Document's first/last Row. No `gj`/`gk`.
 - **`h` / `l`** — walk the logical Char sequence: `l` at a Row's last cell continues to the next Row's first cell (`col + 1` in the Line), `h` crosses back. Clamped at the Line's ends — no virtual column past the last Char.
+- **Arrow keys** — `ArrowLeft` `ArrowRight` `ArrowUp` `ArrowDown` are the same bindings as `h` `l` `k` `j`, listed beside them (§16.2).
 - **`^`** — targets the logical **Line**: first non-blank Char (last Char on an all-blank Line, col 0 on an empty Line). **`0` / `$`** target the **ScreenRow**: `0` → its first Cell, `$` → its last Cell. Each sets the desired column to the landed screen column.
 - **`w` / `b` / `e`** — a **Word** is a maximal run of MdCells of one class: **keyword** (any Unicode letter or digit, or `_`), **punctuation** (any other non-blank character) or blank (vim's default `iskeyword` rule). The Document is one stream: Line boundaries and blank Lines are crossed as whitespace, except that `w` stops at each empty MdRow; motions clamp at the Document ends.
   - `w` → first char of the next word, or column 0 of the next empty MdRow;
@@ -576,7 +577,7 @@ Opens automatically on the first visit — except on a `pointer: coarse` device 
 
 ### 16.2 Content
 
-Rendered from the keymap table the key handler dispatches on — one entry per binding `{ keys, action, description }` — so help cannot drift from behaviour. Grouped in that order under capitalised, bold, underlined headings: App (`Esc`, `t`, `?`), Move (`h j k l`), Word (`w b e`), Line (`0 ^ $ gg G`), Scroll (`Ctrl-D`, `Ctrl-U`), Links (`gf`). Each binding carries a one-line description. One further row states the count rule once — keys `[count]`, description "repeat a motion; `[count]gg` and `[count]G` go to line `[count]`" — and the per-binding descriptions stay as they are.
+Rendered from the keymap table the key handler dispatches on — one entry per binding `{ keys, action, description }` — so help cannot drift from behaviour. Grouped in that order under capitalised, bold, underlined headings: App (`Esc`, `t`, `?`), Move (`h j k l`, with the arrow keys beside them), Word (`w b e`), Line (`0 ^ $ gg G`), Scroll (`Ctrl-D`, `Ctrl-U`), Links (`gf`). Each binding carries a one-line description. One further row states the count rule once — keys `[count]`, description "repeat a motion; `[count]gg` and `[count]G` go to line `[count]`" — and the per-binding descriptions stay as they are.
 
 ### 16.3 Rendering
 

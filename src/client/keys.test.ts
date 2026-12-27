@@ -186,7 +186,11 @@ describe("#groupKeymap", () => {
       ]),
       [
         ["app", "App", ["Esc", "t", "?"]],
-        ["move", "Move", ["h", "j", "k", "l"]],
+        [
+          "move",
+          "Move",
+          ["h/ArrowLeft", "j/ArrowDown", "k/ArrowUp", "l/ArrowRight"],
+        ],
         ["word", "Word", ["w", "b", "e"]],
         ["line", "Line", ["0", "^", "$", "gg", "G"]],
         ["scroll", "Scroll", ["Ctrl-D", "Ctrl-U"]],

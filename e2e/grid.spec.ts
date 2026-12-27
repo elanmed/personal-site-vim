@@ -302,6 +302,20 @@ test("the keymap moves the Cursor across Rows and along the Line (§12.2)", asyn
   expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
 });
 
+test("the arrow keys move the Cursor as h j k l (§12.2)", async ({ page }) => {
+  await page.keyboard.press("ArrowRight");
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 1, ch: " " });
+
+  await page.keyboard.press("ArrowDown");
+  expect(await cursorPosition(page)).toEqual({ row: 1, col: 0, ch: " " });
+
+  await page.keyboard.press("ArrowUp");
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 1, ch: " " });
+
+  await page.keyboard.press("ArrowLeft");
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+});
+
 test("e repeats from one word's last Cell to the next word's last Cell (§12.2)", async ({
   page,
 }) => {
