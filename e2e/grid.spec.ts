@@ -3,10 +3,13 @@ import {
   boot,
   cursorPosition,
   expectCursor,
+  expectScrolled,
   expectStatus,
   expectViewport,
   NARROW_WINDOW,
   reload,
+  pixelsForRows,
+  rowHeight,
   storedState,
   viewport,
   WIDE_WINDOW,
@@ -25,8 +28,8 @@ test("paints each MdRow as ScreenRows of ScreenCells, every ScreenRow exactly co
 
   const { cols } = await viewport(page);
 
-  expect(cols).toBeGreaterThan(0);
-  await expectRowWidths(page, cols);
+  expect(cols).toBe(26);
+  await expectRowWidths(page, 26);
 
   const heading = page.locator('[data-row][data-line="0"]');
   await expect(heading).toHaveCount(1);
@@ -143,9 +146,7 @@ test("the status row sits below the scroll container and never scrolls (§11.2)"
   await scroll.evaluate((el) => {
     el.scrollTo(0, 200);
   });
-  await expect
-    .poll(async () => (await viewport(page)).topRow)
-    .toBeGreaterThan(0);
+  await expectScrolled(page);
 
   const afterBox = await status.boundingBox();
   expect(afterBox?.y).toBeCloseTo(statusBox.y, 0);
@@ -491,13 +492,17 @@ test("windows Rows: the visible ones plus an overscan of 4 (§11.2)", async ({
 }) => {
   await boot(page);
 
-  const { visibleRows, totalRows } = await viewport(page);
+  expect(await viewport(page)).toEqual({
+    topRow: 0,
+    visibleRows: 5,
+    totalRows: 35,
+    cols: 26,
+  });
   const indices = await renderedRowIndices(page);
 
   expect(indices).toEqual(
-    Array.from({ length: visibleRows + OVERSCAN }, (_, index) => index),
+    Array.from({ length: 5 + OVERSCAN }, (_, index) => index),
   );
-  expect(totalRows).toBeGreaterThan(visibleRows);
 });
 
 test("the wheel reaches the last Row of a long document, still windowed (§11.2)", async ({
@@ -505,21 +510,23 @@ test("the wheel reaches the last Row of a long document, still windowed (§11.2)
 }) => {
   await boot(page, { path: "/long" });
 
-  const { visibleRows, totalRows } = await viewport(page);
-
+  expect(await viewport(page)).toEqual({
+    topRow: 0,
+    visibleRows: 5,
+    totalRows: 225,
+    cols: 26,
+  });
   await page.mouse.move(180, 100);
   await page.mouse.wheel(0, 100000);
 
-  await expectViewport(page, { topRow: totalRows - visibleRows });
+  await expectViewport(page, { topRow: 220 });
   await expect
     .poll(async () => (await renderedRowIndices(page)).at(-1))
-    .toBe(totalRows - 1);
-  await expect(
-    page.locator(`[data-row="${String(totalRows - 1)}"]`),
-  ).toBeVisible();
+    .toBe(224);
+  await expect(page.locator('[data-row="224"]')).toBeVisible();
 
   const indices = await renderedRowIndices(page);
-  expect(indices.length).toBeLessThanOrEqual(visibleRows + OVERSCAN * 2 + 1);
+  expect(indices.length).toBeLessThanOrEqual(5 + OVERSCAN * 2 + 1);
 });
 
 async function expectCursorRowVisible(page: Page) {
@@ -581,9 +588,7 @@ test("G scrolls the Cursor's Row into view with the minimum scroll, and gg scrol
 
   const landed = await cursorPosition(page);
   expect(landed.screenRow).toBeGreaterThan(visibleRows);
-  await expect
-    .poll(async () => (await viewport(page)).topRow)
-    .toBeGreaterThan(0);
+  await expectScrolled(page);
   await expectCursorRowVisible(page);
   await expectCursorRowAtViewBottom(page);
 
@@ -600,9 +605,7 @@ test("k on the top Row scrolls by one Row back (§11.4)", async ({ page }) => {
 
   const { visibleRows } = await viewport(page);
   await page.keyboard.press("G");
-  await expect
-    .poll(async () => (await viewport(page)).topRow)
-    .toBeGreaterThan(0);
+  await expectScrolled(page);
   await expectCursorRowAtViewBottom(page);
   const revealed = (await viewport(page)).topRow;
 
@@ -621,9 +624,7 @@ test("sideways motions never scroll (§11.4)", async ({ page }) => {
   await boot(page, { path: "/long" });
 
   await page.keyboard.press("G");
-  await expect
-    .poll(async () => (await viewport(page)).topRow)
-    .toBeGreaterThan(0);
+  await expectScrolled(page);
   await expectCursorRowAtViewBottom(page);
   const revealed = (await viewport(page)).topRow;
 
@@ -646,9 +647,7 @@ test("Ctrl-D and Ctrl-U scroll the Cursor's Row into view (§11.4, §12.2)", asy
   await page.keyboard.press("Control+d");
   await page.keyboard.press("Control+d");
 
-  await expect
-    .poll(async () => (await viewport(page)).topRow)
-    .toBeGreaterThan(0);
+  await expectScrolled(page);
   await expectCursorRowVisible(page);
   const scrolled = (await viewport(page)).topRow;
 
@@ -740,16 +739,16 @@ test("a settled scroll clamps the Cursor into the viewport at its desired column
 });
 
 async function scrollRows(page: Page, rows: number) {
-  await page.locator("[data-grid-scroll]").evaluate(async (scroll, rows) => {
-    const rendered = scroll.querySelector("[data-row]");
-    if (rendered === null) return;
-    scroll.scrollTop = rendered.getBoundingClientRect().height * rows;
+  const offset = await pixelsForRows(page, rows);
+
+  await page.locator("[data-grid-scroll]").evaluate(async (scroll, offset) => {
+    scroll.scrollTop = offset;
     await new Promise((resolve) => {
       requestAnimationFrame(() => {
         resolve(null);
       });
     });
-  }, rows);
+  }, offset);
 }
 
 test("the idle debounce settles a scroll whose scrollend never reaches the container (§11.3)", async ({
@@ -771,25 +770,37 @@ test("the idle debounce settles a scroll whose scrollend never reaches the conta
   await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
 });
 
+async function keyMidScroll(
+  page: Page,
+  options: { rows: number; key: string },
+) {
+  const offset = await pixelsForRows(page, options.rows);
+
+  await page.locator("[data-grid-scroll]").evaluate(
+    async (scroll, options) => {
+      const ended = new Promise<void>((resolve) => {
+        scroll.addEventListener("scrollend", () => resolve(), { once: true });
+      });
+
+      scroll.scrollTop = options.offset;
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: options.key,
+          cancelable: true,
+        }),
+      );
+      await ended;
+    },
+    { offset, key: options.key },
+  );
+}
+
 test("a key pressed mid-scroll settles first, then the motion applies (§11.3)", async ({
   page,
 }) => {
   await boot(page, { path: "/long" });
 
-  await page.locator("[data-grid-scroll]").evaluate(async (scroll, rows) => {
-    const rendered = scroll.querySelector("[data-row]");
-    if (rendered === null) return;
-    const rowHeight = rendered.getBoundingClientRect().height;
-    const ended = new Promise<void>((resolve) => {
-      scroll.addEventListener("scrollend", () => resolve(), { once: true });
-    });
-
-    scroll.scrollTop = rowHeight * rows;
-    window.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "j", cancelable: true }),
-    );
-    await ended;
-  }, 1.4);
+  await keyMidScroll(page, { rows: 1.4, key: "j" });
 
   await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
   await expectViewport(page, { topRow: 1 });
@@ -818,34 +829,30 @@ test("a viewport width change re-wraps every ScreenRow, and widening wraps back 
 }) => {
   await boot(page);
 
-  const narrowCols = (await viewport(page)).cols;
   const narrowRows = await paragraphRows(page);
 
   await page.setViewportSize(WIDE_WINDOW);
   await expect
     .poll(async () => (await viewport(page)).cols)
-    .toBeGreaterThan(narrowCols);
+    .toBeGreaterThan(26);
 
-  const wideCols = (await viewport(page)).cols;
+  const { cols: wideCols } = await viewport(page);
   const wideRows = await paragraphRows(page);
 
-  expect(wideCols).toBeGreaterThan(narrowCols);
+  expect(wideCols).toBe(56);
   expect(wideRows.length).toBeLessThan(narrowRows.length);
   expect(await paragraphText(page)).toBe(PARAGRAPH);
-  await expectRowWidths(page, wideCols);
+  await expectRowWidths(page, 56);
 
   const heading = page.locator('[data-row][data-line="0"]');
   expect(await heading.count()).toBe(1);
-  expect(await heading.textContent()).toBe(
-    "# Personal site".padEnd(wideCols, " "),
-  );
+  expect(await heading.textContent()).toBe("# Personal site".padEnd(56, " "));
 
   await page.setViewportSize(NARROW_WINDOW);
-  await expectViewport(page, { cols: narrowCols });
+  await expectViewport(page, { cols: 26 });
 
-  expect((await viewport(page)).cols).toBe(narrowCols);
   expect(await paragraphRows(page)).toEqual(narrowRows);
-  await expectRowWidths(page, narrowCols);
+  await expectRowWidths(page, 26);
 });
 
 test("a shorter viewport resizes the window without re-wrapping (§10.3)", async ({
@@ -855,6 +862,7 @@ test("a shorter viewport resizes the window without re-wrapping (§10.3)", async
 
   const before = await viewport(page);
   const beforeRows = await paragraphRows(page);
+  const beforeHeight = await rowHeight(page);
 
   await page.setViewportSize({ width: 360, height: 200 });
 
@@ -866,6 +874,7 @@ test("a shorter viewport resizes the window without re-wrapping (§10.3)", async
 
   expect(after.totalRows).toBe(before.totalRows);
   expect(after.cols).toBe(before.cols);
+  expect(await rowHeight(page)).toBe(beforeHeight);
   expect(await paragraphRows(page)).toEqual(beforeRows);
 });
 
@@ -905,25 +914,27 @@ async function clickMidScroll(
 ) {
   const cell = await cellBox(page, { row: 0, col: options.col });
   if (cell === null) return;
+  const height = await rowHeight(page);
 
   await page.locator("[data-grid-scroll]").evaluate(
     (scroll, options) => {
       const rect = scroll.getBoundingClientRect();
-      const rendered = scroll.querySelector("[data-row]");
-      if (rendered === null) return;
-      const rowHeight = rendered.getBoundingClientRect().height;
-      scroll.scrollTop = rowHeight * options.rows;
+      scroll.scrollTop = options.offset;
       const init = {
         bubbles: true,
         cancelable: true,
         button: 0,
         clientX: rect.left + options.cellW / 2,
-        clientY: rect.top + rowHeight * 0.7,
+        clientY: rect.top + options.cellY,
       };
       scroll.dispatchEvent(new MouseEvent("mousedown", init));
       scroll.dispatchEvent(new MouseEvent("click", init));
     },
-    { rows: options.rows, cellW: cell.width },
+    {
+      offset: height * options.rows,
+      cellW: cell.width,
+      cellY: height * 0.7,
+    },
   );
 }
 

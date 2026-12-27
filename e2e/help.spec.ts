@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   boot,
+  expectScrolled,
   expectStatus,
   NARROW_WINDOW,
   reload,
@@ -215,9 +216,7 @@ test("a viewport change while the help dialog is open defers the cursor scroll u
   await boot(page, { path: "/long" });
 
   await page.keyboard.press("G");
-  await expect
-    .poll(async () => (await viewport(page)).topRow)
-    .toBeGreaterThan(0);
+  await expectScrolled(page);
   const before = await viewport(page);
 
   const dialog = await openHelp(page);

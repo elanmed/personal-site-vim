@@ -398,7 +398,7 @@ The **Gutter** is the column of line numbers beside the text grid. It is outside
 - During a scroll `scrollTop` is an arbitrary pixel offset; `topRow` is the integer Row index the app derives from it.
 - The **status Row** is a fixed sibling **below** the scroll container: not virtualized, never scrolls, the scrollbar stops at it. The scroll box is exactly `rows * cellH`.
 - The mouse wheel and trackpad work natively (the container scrolls) and settle through the same scroll-end rule.
-- The grid states the **Viewport** on the `data-grid-scroll` element as `data-top-row`, `data-visible-rows`, `data-total-rows` and `data-cols`, so the Playwright specs assert on Rows instead of pixels (§19.3).
+- The grid states its scroll and layout state on the `data-grid-scroll` element — the **Viewport**'s `data-top-row` and `data-visible-rows`, the total Row count as `data-total-rows`, and the column count as `data-cols` — so the Playwright specs assert on Rows instead of pixels (§19.3).
 
 ### 11.3 Scroll-end settlement
 

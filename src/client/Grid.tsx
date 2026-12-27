@@ -343,13 +343,14 @@ export function Grid({ page }: GridProps) {
   }, [layoutStore, layout, screenCursor, virtualizer, helpOpen]);
 
   useLayoutEffect(() => {
-    if (helpOpen) return;
     const scroll = scrollRef.current;
     if (scroll === null) return;
     const context = contextAt(scroll);
     if (context === null) return;
 
     publishTopRow(context);
+    if (helpOpen) return;
+
     store.dispatch({ type: "scroll-settled", context });
   }, [helpOpen, contextAt, publishTopRow, store]);
 
@@ -396,9 +397,9 @@ export function Grid({ page }: GridProps) {
         ref={scrollRef}
         data-grid-scroll=""
         data-top-row={topRow}
-        data-visible-rows={layout?.geometry.rows}
-        data-total-rows={layout?.screenRows.length}
-        data-cols={layout?.geometry.cols}
+        data-visible-rows={geometry?.rows ?? 0}
+        data-total-rows={screenRows.length}
+        data-cols={geometry?.cols ?? 0}
         onMouseDown={(event) => {
           if (event.button !== 0) return;
           const scroll = scrollRef.current;
