@@ -298,7 +298,7 @@ Vite's `index.html` is the shell; the server fills it per route from the Page ar
   `<meta http-equiv="refresh" content="0; url=/markdown/<path>.md">`
   (the route's `/markdown/` URL, mirroring `content/`), plus a body `<noscript>` link to the same URL as a no-refresh fallback. No "JavaScript is required" message.
 
-The grid font is Comic Mono (`public/fonts/ComicMono.ttf`, `ComicMono-Bold.ttf`), declared `@font-face` in the shell, `font-display: swap`, family stack `"Comic Mono", monospace`.
+The grid font is Comic Mono (`public/fonts/ComicMono.ttf`, `ComicMono-Bold.ttf`), declared `@font-face` in the shell with `font-display: block`, preloaded from the `<head>` (`<link rel="preload" as="font" type="font/ttf" crossorigin>` for both faces), family stack `"Comic Mono", monospace`. The client blocks its first layout on the font: `main.tsx` awaits `document.fonts.load` for the 400 and 700 faces before `createRoot(...).render(...)`, and on a failed load renders with the fallback stack instead.
 
 ---
 
@@ -306,7 +306,7 @@ The grid font is Comic Mono (`public/fonts/ComicMono.ttf`, `ComicMono-Bold.ttf`)
 
 ### 10.1 Measurement
 
-A hidden probe span in the grid's monospace font is measured once with `getBoundingClientRect()` for `cellW` and `cellH`. It is re-measured — and geometry recomputed — on three triggers:
+A hidden probe span in the grid's monospace font is measured once with `getBoundingClientRect()` for `cellW` and `cellH` — only after the grid font's faces have loaded (§9), so the first measurement is never taken against the fallback monospace. It is re-measured — and geometry recomputed — on three triggers:
 
 - a `ResizeObserver` on the grid container,
 - `document.fonts.ready`,
