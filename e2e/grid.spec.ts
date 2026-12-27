@@ -126,7 +126,7 @@ test("the status row sits below the scroll container and never scrolls (§11.2)"
   await scroll.evaluate((el) => {
     el.scrollTo(0, 200);
   });
-  expect(await scroll.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect(await gridScrollOffset(page)).toBeGreaterThan(0);
 
   const afterBox = await status.boundingBox();
   expect(afterBox?.y).toBeCloseTo(statusBox.y, 0);
@@ -538,6 +538,168 @@ test("the wheel reaches the last Row of a long document, still windowed (§11.2)
 
   const { indices } = await gridWindow(page);
   expect(indices.length).toBeLessThanOrEqual(visibleRows + OVERSCAN * 2 + 1);
+});
+
+async function gridScrollOffset(page: Page) {
+  return page.locator("[data-grid-scroll]").evaluate((el) => el.scrollTop);
+}
+
+interface CursorRowEdges {
+  rowTop: number;
+  rowBottom: number;
+  viewTop: number;
+  viewBottom: number;
+}
+
+async function cursorRowEdges(page: Page): Promise<CursorRowEdges | null> {
+  const position = await cursorPosition(page);
+  const row = await page
+    .locator(`[data-row="${String(position.row)}"]`)
+    .boundingBox();
+  const view = await page.locator("[data-grid-scroll]").boundingBox();
+
+  expect(row).not.toBeNull();
+  expect(view).not.toBeNull();
+  if (row === null || view === null) return null;
+
+  return {
+    rowTop: row.y,
+    rowBottom: row.y + row.height,
+    viewTop: view.y,
+    viewBottom: view.y + view.height,
+  };
+}
+
+async function expectCursorRowVisible(page: Page) {
+  await expect
+    .poll(async () => {
+      const edges = await cursorRowEdges(page);
+      if (edges === null) return false;
+
+      return (
+        edges.rowTop >= edges.viewTop && edges.rowBottom <= edges.viewBottom
+      );
+    })
+    .toBe(true);
+}
+
+async function expectCursorRowAtViewBottom(page: Page) {
+  await expect
+    .poll(async () => {
+      const edges = await cursorRowEdges(page);
+      if (edges === null) return false;
+
+      return Math.round(edges.rowBottom - edges.viewBottom) === 0;
+    })
+    .toBe(true);
+}
+
+test("j on the bottom Row scrolls by exactly one Row to reveal the Cursor (§11.4)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long" });
+
+  const { cellH, totalRows, visibleRows } = await gridWindow(page);
+  expect(totalRows).toBeGreaterThan(visibleRows + 1);
+
+  for (let index = 0; index < visibleRows - 1; index++) {
+    await page.keyboard.press("j");
+  }
+
+  expect(await cursorPosition(page)).toMatchObject({ row: visibleRows - 1 });
+  expect(await gridScrollOffset(page)).toBe(0);
+
+  await page.keyboard.press("j");
+
+  expect(await cursorPosition(page)).toMatchObject({ row: visibleRows });
+  await expect
+    .poll(async () => Math.round(await gridScrollOffset(page)))
+    .toBe(Math.round(cellH));
+  await expectCursorRowVisible(page);
+  await expectCursorRowAtViewBottom(page);
+});
+
+test("G scrolls the Cursor's Row into view with the minimum scroll, and gg scrolls back (§11.4)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long" });
+
+  const { totalRows, visibleRows } = await gridWindow(page);
+  expect(totalRows).toBeGreaterThan(visibleRows + 1);
+
+  await page.keyboard.press("G");
+
+  const landed = await cursorPosition(page);
+  expect(landed.row).toBeGreaterThan(visibleRows);
+  await expect.poll(async () => gridScrollOffset(page)).toBeGreaterThan(0);
+  await expectCursorRowVisible(page);
+  await expectCursorRowAtViewBottom(page);
+
+  await page.keyboard.press("g");
+  await page.keyboard.press("g");
+
+  expect(await cursorPosition(page)).toMatchObject({ row: 0 });
+  await expect.poll(async () => gridScrollOffset(page)).toBe(0);
+  await expectCursorRowVisible(page);
+});
+
+test("k on the top Row scrolls by one Row back (§11.4)", async ({ page }) => {
+  await boot(page, { path: "/long" });
+
+  const { cellH, visibleRows } = await gridWindow(page);
+  await page.keyboard.press("G");
+  await expect.poll(async () => gridScrollOffset(page)).toBeGreaterThan(0);
+  const revealed = await gridScrollOffset(page);
+
+  for (let index = 0; index < visibleRows - 1; index++) {
+    await page.keyboard.press("k");
+  }
+  expect(await gridScrollOffset(page)).toBe(revealed);
+
+  await page.keyboard.press("k");
+
+  await expect
+    .poll(async () => Math.round(await gridScrollOffset(page)))
+    .toBe(Math.round(revealed - cellH));
+  await expectCursorRowVisible(page);
+});
+
+test("sideways motions never scroll (§11.4)", async ({ page }) => {
+  await boot(page, { path: "/long" });
+
+  await page.keyboard.press("G");
+  await expect.poll(async () => gridScrollOffset(page)).toBeGreaterThan(0);
+  const revealed = await gridScrollOffset(page);
+
+  for (const key of ["l", "l", "h", "$", "^"]) {
+    await page.keyboard.press(key);
+  }
+
+  expect(await gridScrollOffset(page)).toBe(revealed);
+  await expectCursorRowVisible(page);
+});
+
+test("Ctrl-D and Ctrl-U scroll the Cursor's Row into view (§11.4, §12.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long" });
+
+  await page.keyboard.press("Control+d");
+  await expectCursorRowVisible(page);
+
+  await page.keyboard.press("Control+d");
+  await page.keyboard.press("Control+d");
+
+  await expect.poll(async () => gridScrollOffset(page)).toBeGreaterThan(0);
+  await expectCursorRowVisible(page);
+  const scrolled = await gridScrollOffset(page);
+
+  await page.keyboard.press("Control+u");
+  await page.keyboard.press("Control+u");
+  await page.keyboard.press("Control+u");
+
+  await expect.poll(async () => gridScrollOffset(page)).toBeLessThan(scrolled);
+  await expectCursorRowVisible(page);
 });
 
 async function screenCols(page: Page) {

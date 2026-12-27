@@ -124,11 +124,16 @@ export function Grid({ page }: GridProps) {
     layoutStore.getSnapshot,
   );
   const layout = layoutState.layout;
-  const [mdCursor, setMdCursor] = useState<MdCursor>(() =>
+  const [mdCursor, setMdCursorState] = useState<MdCursor>(() =>
     clampMdCursor(page.lines, {
       mdCursor: loadMdCursor({ storage: window.localStorage }),
     }),
   );
+  const mdCursorRef = useRef(mdCursor);
+  const setMdCursor = (next: MdCursor) => {
+    mdCursorRef.current = next;
+    setMdCursorState(next);
+  };
   const [pending, setPending] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(() =>
@@ -150,6 +155,14 @@ export function Grid({ page }: GridProps) {
       screenRows.length === 0 ? null : toScreenCursor(screenRows, { mdCursor }),
     [screenRows, mdCursor],
   );
+
+  const cellH = geometry?.cellH ?? 0;
+  const virtualizer = useVirtualizer({
+    count: layout?.screenRows.length ?? 0,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => cellH,
+    overscan: OVERSCAN,
+  });
 
   useEffect(() => {
     const scroll = scrollRef.current;
@@ -205,17 +218,20 @@ export function Grid({ page }: GridProps) {
         return;
       }
 
-      setMdCursor((mdCursor) =>
-        moveMdCursor({
-          mdRows: page.lines,
-          screenRows,
-          mdCursor,
-          motion: resolution.motion,
-          viewport: {
-            topScreenRow: Math.round(scroll.scrollTop / geometry.cellH),
-            rows: geometry.rows,
-          },
-        }),
+      const nextCursor = moveMdCursor({
+        mdRows: page.lines,
+        screenRows,
+        mdCursor: mdCursorRef.current,
+        motion: resolution.motion,
+        viewport: {
+          topScreenRow: Math.round(scroll.scrollTop / geometry.cellH),
+          rows: geometry.rows,
+        },
+      });
+      setMdCursor(nextCursor);
+      virtualizer.scrollToIndex(
+        toScreenCursor(screenRows, { mdCursor: nextCursor }).screenRow,
+        { align: "auto" },
       );
     };
 
@@ -223,7 +239,15 @@ export function Grid({ page }: GridProps) {
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [page.lines, screenRows, geometry, pending, helpOpen, closeHelp]);
+  }, [
+    page.lines,
+    screenRows,
+    geometry,
+    pending,
+    helpOpen,
+    closeHelp,
+    virtualizer,
+  ]);
 
   useEffect(() => {
     storeMdCursor({ storage: window.localStorage, mdCursor });
@@ -234,15 +258,8 @@ export function Grid({ page }: GridProps) {
     containerRef.current?.focus();
   }, [helpOpen]);
 
-  const cellH = geometry?.cellH ?? 0;
   const route = decodeRoute(window.location.pathname);
   const widths = useMemo(() => statusWidths(page.lines), [page.lines]);
-  const virtualizer = useVirtualizer({
-    count: layout?.screenRows.length ?? 0,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => cellH,
-    overscan: OVERSCAN,
-  });
 
   useLayoutEffect(() => {
     const container = containerRef.current;
