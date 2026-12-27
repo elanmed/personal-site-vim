@@ -5,12 +5,17 @@ import {
   clampCursorToViewport,
   clampMdCursor,
   moveMdCursor,
+  screenCursorAtPoint,
   toMdCursor,
   toScreenCursor,
   type MdCursor,
   type Motion,
 } from "#src/client/cursor.ts";
-import { layoutScreenRows, type Viewport } from "#src/client/geometry.ts";
+import {
+  layoutScreenRows,
+  type ScreenGeometry,
+  type Viewport,
+} from "#src/client/geometry.ts";
 import type { MdRow } from "#src/shared/types.ts";
 
 // Test comments draw each ScreenRow on its own line and bracket the
@@ -29,6 +34,12 @@ function lineOf(text: string): MdRow {
 // "two"
 const PAGE_LINES: MdRow[] = [lineOf("alpha beta gamma"), [], lineOf("one two")];
 const PAGE_ROWS = layoutScreenRows(PAGE_LINES, 6);
+const GEOMETRY: ScreenGeometry = {
+  cellW: 10,
+  cellH: 20,
+  cols: 6,
+  rows: 6,
+};
 // cols 10:
 // "  deep"
 // "   "
@@ -186,7 +197,7 @@ describe("#toMdCursor", () => {
     );
   });
 
-  it("clamps a cell past the ScreenRow's last MdCell onto it, re-setting desiredColumn", () => {
+  it("clamps a cell past the ScreenRow's last MdCell onto it, keeping the clicked screen column as desiredColumn", () => {
     // "one "
     // "tw[o]   "
     //   screen (5,4) is filler, clamps to "o" at col 2
@@ -197,14 +208,14 @@ describe("#toMdCursor", () => {
       {
         mdRow: 2,
         mdCol: 6,
-        desiredColumn: 2,
+        desiredColumn: 4,
       },
     );
   });
 
-  it("puts any cell of a blank ScreenRow at col 0", () => {
+  it("puts any cell of a blank ScreenRow at col 0, keeping the clicked screen column as desiredColumn", () => {
     // "[ ]" (blank ScreenRow of mdRow 1)
-    //   screen (3,3) → md (1,0), desiredColumn 0
+    //   screen (3,3) → md (1,0), desiredColumn 3
     assert.deepEqual(
       toMdCursor(PAGE_ROWS, {
         screenCursor: { screenRow: 3, screenCol: 3 },
@@ -212,7 +223,7 @@ describe("#toMdCursor", () => {
       {
         mdRow: 1,
         mdCol: 0,
-        desiredColumn: 0,
+        desiredColumn: 3,
       },
     );
   });
@@ -231,6 +242,116 @@ describe("#toMdCursor", () => {
         mdCol: 7,
         desiredColumn: 3,
       },
+    );
+  });
+});
+
+describe("#screenCursorAtPoint", () => {
+  it("maps a point to its ScreenRow and ScreenCol", () => {
+    // "alpha "
+    // "beta  "
+    // "ga[m]ma "
+    // "[ ]"
+    // "one   "
+    // "two   "
+    //   point (25,45) is screen (2,2)
+    assert.deepEqual(
+      screenCursorAtPoint(PAGE_ROWS, {
+        point: { x: 25, y: 45 },
+        scrollTop: 0,
+        geometry: GEOMETRY,
+      }),
+      { screenRow: 2, screenCol: 2 },
+    );
+  });
+
+  it("reads the ScreenRow through the scroll offset", () => {
+    // "alpha "
+    // "beta  "
+    // "ga[m]ma "
+    // "[ ]"
+    // "one   "
+    // "two   "
+    //   point (25,15) scrolled 40px is screen (2,2)
+    assert.deepEqual(
+      screenCursorAtPoint(PAGE_ROWS, {
+        point: { x: 25, y: 15 },
+        scrollTop: 40,
+        geometry: GEOMETRY,
+      }),
+      { screenRow: 2, screenCol: 2 },
+    );
+  });
+
+  it("returns the filler screen column unclamped", () => {
+    // "alpha "
+    // "beta  "
+    // "gamma "
+    // "[ ]"
+    // "one   "
+    // "two   "
+    //   point (45,85) is screen (4,4), a filler Cell
+    assert.deepEqual(
+      screenCursorAtPoint(PAGE_ROWS, {
+        point: { x: 45, y: 85 },
+        scrollTop: 0,
+        geometry: GEOMETRY,
+      }),
+      { screenRow: 4, screenCol: 4 },
+    );
+  });
+
+  it("returns null outside the cols", () => {
+    // "alpha "
+    // "beta  "
+    // "gamma "
+    // "[ ]"
+    // "one   "
+    // "two   "
+    //   point (65,25) is past the 6 cols
+    assert.equal(
+      screenCursorAtPoint(PAGE_ROWS, {
+        point: { x: 65, y: 25 },
+        scrollTop: 0,
+        geometry: GEOMETRY,
+      }),
+      null,
+    );
+  });
+
+  it("returns null outside the viewport", () => {
+    // "alpha "
+    // "beta  "
+    // "gamma "
+    // "[ ]"
+    // "one   "
+    // "two   "
+    //   point (5,125) is past the 6 rows
+    assert.equal(
+      screenCursorAtPoint(PAGE_ROWS, {
+        point: { x: 5, y: 125 },
+        scrollTop: 0,
+        geometry: GEOMETRY,
+      }),
+      null,
+    );
+  });
+
+  it("returns null past the Document's last ScreenRow", () => {
+    // "alpha "
+    // "beta  "
+    // "gamma "
+    // "[ ]"
+    // "one   "
+    // "two   "
+    //   point (5,15) scrolled to row 6, past the 6 ScreenRows
+    assert.equal(
+      screenCursorAtPoint(PAGE_ROWS, {
+        point: { x: 5, y: 15 },
+        scrollTop: 120,
+        geometry: GEOMETRY,
+      }),
+      null,
     );
   });
 });

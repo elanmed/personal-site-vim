@@ -989,3 +989,184 @@ test("rapid resizes settle on the last viewport size (§10.4)", async ({
   await expectRowWidths(page, settledCols);
   expect(await paragraphText(page)).toBe(PARAGRAPH);
 });
+
+async function cellBox(page: Page, options: { row: number; col: number }) {
+  const box = await page
+    .locator(`[data-row="${String(options.row)}"] span`)
+    .nth(options.col)
+    .boundingBox();
+  expect(box).not.toBeNull();
+  return box;
+}
+
+async function clickCellAt(page: Page, options: { row: number; col: number }) {
+  const box = await cellBox(page, options);
+  if (box === null) return;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+test("a click on a Cell moves the Cursor there and sets the desired column (§17)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 720, height: 480 });
+  await boot(page);
+  await expect(
+    page.locator("[data-grid-scroll] [data-row]").first(),
+  ).toBeVisible();
+
+  await clickCellAt(page, { row: 0, col: 2 });
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 2, ch: "P" });
+  await expectStatus(page, "/   1:3    NORMAL");
+
+  await page.keyboard.press("j");
+  await page.keyboard.press("j");
+  expect(await cursorPosition(page)).toEqual({ row: 2, col: 2, ch: "m" });
+
+  await clickCellAt(page, { row: 2, col: 5 });
+  expect(await cursorPosition(page)).toEqual({ row: 2, col: 5, ch: "k" });
+  await expectStatus(page, "/   3:6    NORMAL");
+});
+
+test("a click on a filler Cell clamps to the Row's last Char and sets the desired column to the clicked screen column (§17)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 720, height: 480 });
+  await boot(page);
+  await expect(
+    page.locator("[data-grid-scroll] [data-row]").first(),
+  ).toBeVisible();
+
+  await clickCellAt(page, { row: 0, col: 20 });
+
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 14, ch: "e" });
+  await expectStatus(page, "/   1:15   NORMAL");
+
+  await page.keyboard.press("j");
+  await page.keyboard.press("j");
+  expect(await cursorPosition(page)).toMatchObject({ row: 2, col: 20 });
+});
+
+test("a click on a link Cell leaves the Cursor put until ticket 22 follows it (§17)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/links" });
+
+  await clickCellAt(page, { row: 2, col: 1 });
+
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+  await expectStatus(page, "/links  1:1   NORMAL");
+});
+
+test("a click on a filler Cell of a link Row clamps to its last Char instead of following the link (§17)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 720, height: 480 });
+  await boot(page, { path: "/links" });
+
+  await clickCellAt(page, { row: 2, col: 20 });
+
+  expect(await cursorPosition(page)).toEqual({ row: 2, col: 15, ch: ")" });
+});
+
+test("a click on the status row or outside the grid does nothing (§17)", async ({
+  page,
+}) => {
+  await page.keyboard.press("l");
+  await expectStatus(page, "/   1:2    NORMAL");
+
+  await page.locator("[data-status]").click();
+  await page.mouse.click(5, 5);
+
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 1, ch: " " });
+  await expectStatus(page, "/   1:2    NORMAL");
+});
+
+test("a click that arrives mid-scroll settles the scroll first, then applies to the Cell under the pointer (§17)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long" });
+
+  const { cellH } = await gridWindow(page);
+  const cell = await cellBox(page, { row: 0, col: 0 });
+  if (cell === null) return;
+
+  await page.locator("[data-grid-scroll]").evaluate(
+    (scroll, options) => {
+      const rect = scroll.getBoundingClientRect();
+      scroll.scrollTop = options.cellH * 2.4;
+      const init = {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        clientX: rect.left + options.cellW / 2,
+        clientY: rect.top + options.cellH * 0.7,
+      };
+      scroll.dispatchEvent(new MouseEvent("mousedown", init));
+      scroll.dispatchEvent(new MouseEvent("click", init));
+    },
+    { cellH, cellW: cell.width },
+  );
+
+  await expect
+    .poll(async () => Math.round(await gridScrollOffset(page)))
+    .toBe(Math.round(cellH * 2));
+  await expect
+    .poll(async () => cursorPosition(page))
+    .toEqual({ row: 2, col: 0, ch: "T" });
+});
+
+test("a click clears a pending key sequence (§17)", async ({ page }) => {
+  await page.keyboard.press("l");
+  await page.keyboard.press("g");
+
+  await clickCellAt(page, { row: 0, col: 2 });
+  await page.keyboard.press("g");
+
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 2, ch: "P" });
+
+  await page.keyboard.press("g");
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+});
+
+test("text selection is disabled and drag, right click and middle click do not move the Cursor (§17)", async ({
+  page,
+}) => {
+  expect(
+    await page
+      .locator("[data-grid]")
+      .evaluate((el) => getComputedStyle(el).userSelect),
+  ).toBe("none");
+
+  const from = await cellBox(page, { row: 2, col: 5 });
+  const to = await cellBox(page, { row: 2, col: 12 });
+  if (from === null || to === null) return;
+
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2);
+  await page.mouse.up();
+
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe("");
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+
+  const target = await cellBox(page, { row: 2, col: 5 });
+  if (target === null) return;
+
+  await page.mouse.click(
+    target.x + target.width / 2,
+    target.y + target.height / 2,
+    {
+      button: "right",
+    },
+  );
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+
+  await page.mouse.click(
+    target.x + target.width / 2,
+    target.y + target.height / 2,
+    {
+      button: "middle",
+    },
+  );
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+});

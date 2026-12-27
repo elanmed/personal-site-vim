@@ -1,5 +1,10 @@
 import { assertAtRuntime } from "#src/shared/asserts.ts";
-import type { ScreenRow, Viewport } from "#src/client/geometry.ts";
+import type {
+  Point,
+  ScreenGeometry,
+  ScreenRow,
+  Viewport,
+} from "#src/client/geometry.ts";
 import type { MdRow } from "#src/shared/types.ts";
 
 export interface MdCursor {
@@ -71,7 +76,34 @@ export function toMdCursor(
   return {
     mdRow: cell.mdRow,
     mdCol: cell.mdCol,
-    desiredColumn: cell.screenCol,
+    desiredColumn: screenCursor.screenCol,
+  };
+}
+
+export function screenCursorAtPoint(
+  screenRows: ScreenRow[],
+  options: {
+    point: Point;
+    scrollTop: number;
+    geometry: ScreenGeometry;
+  },
+): ScreenCursor | null {
+  const { point, scrollTop, geometry } = options;
+  if (
+    point.x < 0 ||
+    point.y < 0 ||
+    point.x >= geometry.cols * geometry.cellW ||
+    point.y >= geometry.rows * geometry.cellH
+  ) {
+    return null;
+  }
+
+  const screenRow = Math.floor((point.y + scrollTop) / geometry.cellH);
+  if (screenRow < 0 || screenRow >= screenRows.length) return null;
+
+  return {
+    screenRow,
+    screenCol: Math.floor(point.x / geometry.cellW),
   };
 }
 
@@ -203,7 +235,7 @@ interface MdPosition {
 function clampToScreenRow(
   screenRows: ScreenRow[],
   options: { screenRow: number; screenCol: number },
-): MdPosition & { screenCol: number } {
+): MdPosition {
   const screenRow = screenRows[options.screenRow];
   assertAtRuntime(screenRow !== undefined);
   const usedCols_0i = Math.max(screenRow.usedCols - 1, 0);
@@ -212,7 +244,6 @@ function clampToScreenRow(
   return {
     mdRow: screenRow.fromMdRow,
     mdCol: screenRow.fromMdCol + screenCol,
-    screenCol,
   };
 }
 

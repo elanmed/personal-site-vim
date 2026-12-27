@@ -16,6 +16,7 @@ import {
   watchDevicePixelRatio,
   type CellSize,
   type ContainerBox,
+  type Point,
   type ScreenGeometry,
   type ScreenRow,
 } from "#src/client/geometry.ts";
@@ -23,6 +24,8 @@ import {
   clampCursorToViewport,
   clampMdCursor,
   moveMdCursor,
+  screenCursorAtPoint,
+  toMdCursor,
   toScreenCursor,
   type MdCursor,
   type ScreenCursor,
@@ -38,6 +41,7 @@ import {
 } from "#src/client/keys.ts";
 import { followLink, linkAt, type LinkBrowser } from "#src/client/links.ts";
 import { toggleTheme } from "#src/client/theme.ts";
+import { assertAtRuntime } from "#src/shared/asserts.ts";
 import type { MdRow, Page, ScreenCell } from "#src/shared/types.ts";
 import { tryCatch } from "#src/shared/utils.ts";
 
@@ -47,6 +51,7 @@ const OVERSCAN = 4;
 const CELL_WIDTH_PADDING = 1;
 const CELL_HEIGHT_PADDING = 8;
 const SCROLL_IDLE_MS = 120;
+const DRAG_THRESHOLD = 4;
 const NO_SCREEN_ROWS: ScreenRow[] = [];
 const HELP_SECTIONS = groupKeymap();
 const LINK_BROWSER: LinkBrowser = {
@@ -142,6 +147,7 @@ export function Grid({ page }: GridProps) {
       mdCursor: loadMdCursor({ storage: window.localStorage }),
     }),
   );
+  const [pointerDown, setPointerDown] = useState<Point | null>(null);
   const [pending, setPending] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(() =>
@@ -417,6 +423,7 @@ export function Grid({ page }: GridProps) {
         fontFamily: '"Comic Mono", monospace',
         whiteSpace: "pre",
         outline: "none",
+        userSelect: "none",
       }}
     >
       <span
@@ -433,6 +440,57 @@ export function Grid({ page }: GridProps) {
       <div
         ref={scrollRef}
         data-grid-scroll=""
+        onMouseDown={(event) => {
+          if (event.button !== 0) return;
+          setPointerDown({ x: event.clientX, y: event.clientY });
+        }}
+        onClick={(event) => {
+          const down = pointerDown;
+          setPointerDown(null);
+          if (helpOpen) return;
+          if (
+            down !== null &&
+            (Math.abs(event.clientX - down.x) > DRAG_THRESHOLD ||
+              Math.abs(event.clientY - down.y) > DRAG_THRESHOLD)
+          ) {
+            return;
+          }
+
+          const scroll = scrollRef.current;
+          if (scroll === null || geometry === null) return;
+
+          const rect = scroll.getBoundingClientRect();
+          const point = {
+            x: event.clientX - rect.left,
+            y: event.clientY - rect.top,
+          };
+
+          settleScroll({ scroll, geometry, screenRows, mdCursor });
+
+          const clickedScreenCursor = screenCursorAtPoint(screenRows, {
+            point,
+            scrollTop: scroll.scrollTop,
+            geometry,
+          });
+          if (clickedScreenCursor === null) return;
+
+          const screenRow = screenRows[clickedScreenCursor.screenRow];
+          assertAtRuntime(screenRow !== undefined);
+          const clickedFiller =
+            clickedScreenCursor.screenCol >= screenRow.usedCols;
+          const next = toMdCursor(screenRows, {
+            screenCursor: clickedScreenCursor,
+          });
+
+          setPending("");
+          if (
+            !clickedFiller &&
+            linkAt(page.lines, { mdCursor: next }) !== undefined
+          ) {
+            return;
+          }
+          setMdCursor(next);
+        }}
         style={{
           overflowY: "auto",
           scrollbarGutter: "stable",

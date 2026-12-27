@@ -12,6 +12,11 @@ export interface CellSize {
   cellH: number;
 }
 
+export interface Point {
+  x: number;
+  y: number;
+}
+
 export interface ContainerBox {
   width: number;
   height: number;

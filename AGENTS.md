@@ -66,6 +66,10 @@ Node-tier tests use `describe`/`it` from `node:test`: a top-level `describe("#<f
 - For sequential mocks prefer array-based helpers over manual call-count tracking; avoid call-count assertions unless the count itself is the behaviour under test
 - Mock built-ins with `mock.method` from `node:test`; restore with `mock.restoreAll()` in `afterEach`
 
+### State and refs
+
+Prefer state over refs — state is more predictable. Use a ref only for a DOM handle or when a value must persist without triggering a re-render.
+
 ### Assertions
 
 `src/shared/asserts.ts` has two asserts, both narrowing types:
