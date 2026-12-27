@@ -64,6 +64,7 @@ Node-tier tests use `describe`/`it` from `node:test`: a top-level `describe("#<f
 - Inline expected values as literals instead of interpolating or recomputing them from the code under test
 - Never assert `assert.ok(value.includes(...))` — assert on the whole string with `assert.equal`
 - Never paper over a possibly-undefined value with `?? ""` (or similar) — assert it exists with `assert.ok(x !== undefined)`, then use it directly
+- Never throw an error in a test to narrow a nullable value — assert it exists with `expect(...).not.toBeNull()` (or `assert.ok(x !== undefined)`), then return early if the type checker still needs the narrowing
 - Only use `===` and `!==`; never `==`, `!=`, or truthy/falsy coercions. Use `!` only on boolean expressions
 - Geometry and cursor tests open each `it` with a comment drawing the ScreenRows: one quoted row per line, `[x]` bracketing the cursor's MdCell, `[ ]` for col 0 of an empty or all-blank row, `→` marking the move, prose on indented lines
 - For sequential mocks prefer array-based helpers over manual call-count tracking; avoid call-count assertions unless the count itself is the behaviour under test

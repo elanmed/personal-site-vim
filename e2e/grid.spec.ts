@@ -422,12 +422,15 @@ async function fittedCols(page: Page) {
   const box = await page.evaluate(() => {
     const scroll = document.querySelector("[data-grid-scroll]");
     const cell = document.querySelector("[data-row] span");
-    if (scroll === null || cell === null) throw new Error("no grid");
+    if (scroll === null || cell === null) return null;
     return {
       clientWidth: scroll.clientWidth,
       cellWidth: cell.getBoundingClientRect().width,
     };
   });
+
+  expect(box).not.toBeNull();
+  if (box === null) return 0;
 
   return Math.floor(box.clientWidth / box.cellWidth);
 }
