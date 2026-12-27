@@ -626,7 +626,7 @@ The shared pure modules must load in Node without a build step: relative imports
 
 `"type": "module"`, `engines.node >= 24`, runtime deps `@tanstack/redact` + `@tanstack/react-virtual` + `@tanstack/hotkeys` + `@tanstack/react-hotkeys` + `yaml` + `zod` + `tree-sitter` + `@tree-sitter-grammars/tree-sitter-markdown`; dev deps Vite, TypeScript `^6`, eslint `^10`, typescript-eslint `^8`, prettier `^3`, `@types/react` (JSX typechecking only), `@playwright/test`, `eslint-plugin-react-hooks`. No `react` or `react-dom`. Package manager: npm (`packageManager: npm@11.21.3`, the repo's existing choice).
 
-Scripts: `build` (`vite build && node scripts/build.ts`), `build:content`, `start` (`node src/server/server.ts`), `lint`, `types` (`tsc`), `test` (`node --test`), `test:e2e` (`playwright test`), `prettier-check`, `prettier-format`, `ci` and `pre-push` (test → lint → types → prettier-check).
+Scripts: `build` (`vite build && node scripts/build.ts`), `build:content`, `start` (`node src/server/server.ts`), `lint`, `types` (`tsc`), `test` (`node --test`), `test:e2e` (`playwright test`), `prettier-check`, `prettier-format`, `ci` (test → lint → types → prettier-check → cloc) and `pre-push` (test → lint → types → prettier-check).
 
 ---
 
