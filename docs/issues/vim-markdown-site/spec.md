@@ -481,7 +481,6 @@ On a touch-primary device (`@media (pointer: coarse)`) the cursor is not painted
 Only failures produce one, in plain lowercase words (no `E…` codes):
 
 - `no link under cursor` — `gf` or click on a Cell with no target;
-- `unknown route: /x` — an internal navigation target that does not resolve at runtime;
 - `unknown key: x` — an unmatched key (a leading count is dropped, §12.2).
 
 Successful actions show nothing.
@@ -516,7 +515,7 @@ Every char of a link's source span — `[`, the label, `]`, `(`, the destination
 ### 14.4 Validation and failures
 
 - Build: every internal link target is resolved against the route table; a missing one fails the build (non-zero exit, error naming the source file and the target).
-- Runtime: `gf` on a Cell with no target → `no link under cursor`; an internal route that does not resolve at runtime → `unknown route: /x` (§13.2).
+- Runtime: `gf` on a Cell with no target → `no link under cursor` (§13.2).
 
 ---
 

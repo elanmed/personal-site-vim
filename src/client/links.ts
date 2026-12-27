@@ -17,11 +17,17 @@ export interface LinkBrowser {
   openExternal: (url: string) => void;
 }
 
-export function followLink(target: string, browser: LinkBrowser): void {
+export function followLink(
+  target: string | undefined,
+  browser: LinkBrowser,
+): string | null {
+  if (target === undefined) return "no link under cursor";
+
   if (isExternalUrl(target)) {
     browser.openExternal(target);
-    return;
+    return null;
   }
 
   browser.assign(target);
+  return null;
 }

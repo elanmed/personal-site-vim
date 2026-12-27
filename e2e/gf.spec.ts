@@ -46,3 +46,16 @@ test("gf opens an external link in a new tab without an opener and leaves the gr
   ).toBe(0);
   await expectStatus(page, "/links  5:30  NORMAL");
 });
+
+test("gf on a Cell with no target shows no link under cursor (§14.4, §13.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/links" });
+  await expectStatus(page, "/links  1:1   NORMAL");
+
+  await page.keyboard.press("g");
+  await page.keyboard.press("f");
+
+  await expectStatus(page, "no link under cursor");
+  expect(new URL(page.url()).pathname).toBe("/links");
+});

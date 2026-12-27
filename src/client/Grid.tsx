@@ -261,9 +261,8 @@ export function Grid({ page }: GridProps) {
         }
         if (resolution.action === "follow-link") {
           const target = linkAt(page.lines, { mdCursor: settled.mdCursor });
-          if (target !== undefined) {
-            followLink(target, LINK_BROWSER);
-          }
+          const failure = followLink(target, LINK_BROWSER);
+          if (failure !== null) setMessage(failure);
         }
         return;
       }

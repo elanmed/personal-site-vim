@@ -54,8 +54,9 @@ describe("#followLink", () => {
   it("assigns an internal target in the same tab (§14.3)", () => {
     const calls: unknown[][] = [];
 
-    followLink("/about", recorder(calls));
+    const message = followLink("/about", recorder(calls));
 
+    assert.equal(message, null);
     assert.deepEqual(calls, [["assign", "/about"]]);
   });
 
@@ -63,12 +64,22 @@ describe("#followLink", () => {
     const calls: unknown[][] = [];
     const browser = recorder(calls);
 
-    followLink("https://example.com/page", browser);
-    followLink("http://example.com/page", browser);
+    const https = followLink("https://example.com/page", browser);
+    const http = followLink("http://example.com/page", browser);
 
+    assert.deepEqual([https, http], [null, null]);
     assert.deepEqual(calls, [
       ["openExternal", "https://example.com/page"],
       ["openExternal", "http://example.com/page"],
     ]);
+  });
+
+  it("reports no link under cursor when there is no target (§14.4, §13.2)", () => {
+    const calls: unknown[][] = [];
+
+    const message = followLink(undefined, recorder(calls));
+
+    assert.equal(message, "no link under cursor");
+    assert.deepEqual(calls, []);
   });
 });
