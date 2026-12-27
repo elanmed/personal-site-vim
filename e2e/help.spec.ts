@@ -44,10 +44,10 @@ test("the help dialog is a modal dialog rendering every binding from the keymap 
     group: "move",
     keys: ["h", "j", "k", "l"],
     descriptions: [
-      "move left one cell",
-      "move down one ScreenRow",
-      "move up one ScreenRow",
-      "move right one cell",
+      "move left one character",
+      "move down one screen line",
+      "move up one screen line",
+      "move right one character",
     ],
   });
   await expectGroup(dialog, {
@@ -63,11 +63,11 @@ test("the help dialog is a modal dialog rendering every binding from the keymap 
     group: "line",
     keys: ["0", "^", "$", "gg", "G"],
     descriptions: [
-      "to the first cell of the ScreenRow",
-      "to the first non-blank cell of the MdRow",
-      "to the last cell of the ScreenRow",
-      "to the first MdRow",
-      "to the last MdRow",
+      "to the start of the screen line",
+      "to the first non-blank character of the line",
+      "to the end of the screen line",
+      "to the first line",
+      "to the last line",
     ],
   });
   await expectGroup(dialog, {
@@ -82,10 +82,10 @@ test("the help dialog is a modal dialog rendering every binding from the keymap 
   });
   await expectGroup(dialog, {
     group: "app",
-    keys: ["t", "?", "q/Esc"],
+    keys: ["t", "?", "Esc"],
     descriptions: [
       "toggle the light and dark theme",
-      "open the help dialog",
+      "toggle the help dialog",
       "close the help dialog",
     ],
   });
@@ -100,6 +100,18 @@ test("the help dialog lays its rows out in two text columns styled from the root
 
   const dialog = page.locator("dialog[data-help]");
   await expect(dialog).toBeVisible();
+  expect(await dialog.locator("[data-help-heading]").textContent()).toBe(
+    "Keymaps",
+  );
+  expect(await dialog.locator("[data-help-intro]").textContent()).toBe(
+    "This site is navigated with vim normal-mode keybindings - or a mouse if you prefer!",
+  );
+  expect(
+    await dialog.evaluate((el) => ({
+      fontSize: getComputedStyle(el).fontSize,
+      padding: getComputedStyle(el).padding,
+    })),
+  ).toEqual({ fontSize: "24px", padding: "32px 40px" });
   await page.evaluate(() => document.fonts.ready);
 
   expect(await dialogColors(dialog)).toEqual({
@@ -127,7 +139,9 @@ test("the help dialog lays its rows out in two text columns styled from the root
   });
 });
 
-test("? opens the help dialog at any time (§16.1)", async ({ page }) => {
+test("? toggles the help dialog and Esc closes it (§16.1)", async ({
+  page,
+}) => {
   await boot(page);
 
   await page.keyboard.press("j");
@@ -140,8 +154,62 @@ test("? opens the help dialog at any time (§16.1)", async ({ page }) => {
   await expect(dialog).toBeVisible();
   expect(await dialog.evaluate((el) => el.matches(":modal"))).toBe(true);
 
-  await page.keyboard.press("Escape");
+  await page.keyboard.press("?");
   await expect(dialog).toBeHidden();
+
   await page.keyboard.press("?");
   await expect(dialog).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});
+
+test("q does not close the help dialog", async ({ page }) => {
+  await boot(page);
+  await page.keyboard.press("?");
+
+  const dialog = page.locator("dialog[data-help]");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("q");
+  await expect(dialog).toBeVisible();
+});
+
+test("a stale close event does not close a reopened help dialog (§16.1)", async ({
+  page,
+}) => {
+  await boot(page);
+  await page.keyboard.press("?");
+
+  const dialog = page.locator("dialog[data-help]");
+  await expect(dialog).toBeVisible();
+  await dialog.evaluate((el) => {
+    el.dispatchEvent(new Event("close"));
+  });
+  await expect(dialog).toBeVisible();
+});
+
+test("the help dialog shrinks to fit a small viewport without overflowing (§16.3)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 240 });
+  await boot(page);
+  await page.keyboard.press("?");
+
+  const dialog = page.locator("dialog[data-help]");
+  await expect(dialog).toBeVisible();
+  expect(
+    await dialog.evaluate((el) => ({
+      fontSize: getComputedStyle(el).fontSize,
+      padding: getComputedStyle(el).padding,
+      overflowsX: el.scrollWidth > el.clientWidth,
+    })),
+  ).toEqual({ fontSize: "16px", padding: "20px 16px", overflowsX: false });
+
+  const box = await dialog.boundingBox();
+  expect(box).not.toBeNull();
+  if (box === null) return;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(360);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(240);
 });

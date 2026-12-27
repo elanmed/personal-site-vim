@@ -82,7 +82,7 @@ describe("#resolveKey", () => {
   it("resolves an app action", () => {
     assert.deepEqual(resolveKey({ pending: "", label: "?" }), {
       kind: "action",
-      action: "open-help",
+      action: "toggle-help",
     });
   });
 
@@ -94,10 +94,6 @@ describe("#resolveKey", () => {
   });
 
   it("resolves a close key from the app group", () => {
-    assert.deepEqual(resolveKey({ pending: "", label: "q" }), {
-      kind: "action",
-      action: "close-help",
-    });
     assert.deepEqual(resolveKey({ pending: "", label: "Esc" }), {
       kind: "action",
       action: "close-help",
@@ -114,7 +110,7 @@ describe("#resolveKey", () => {
   it("reads a key after a pending g as a fresh key when it forms no binding", () => {
     assert.deepEqual(resolveKey({ pending: "g", label: "?" }), {
       kind: "action",
-      action: "open-help",
+      action: "toggle-help",
     });
   });
 });
@@ -132,7 +128,7 @@ describe("#groupKeymap", () => {
         ["line", ["0", "^", "$", "gg", "G"]],
         ["scroll", ["Ctrl-D", "Ctrl-U"]],
         ["links", ["gf"]],
-        ["app", ["t", "?", "q/Esc"]],
+        ["app", ["t", "?", "Esc"]],
       ],
     );
   });

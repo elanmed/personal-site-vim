@@ -137,10 +137,32 @@
         background: var(--StatusLine-bg);
       }
       dialog[data-help] {
+        box-sizing: border-box;
+        width: min(720px, calc(100vw - 32px));
+        max-width: calc(100vw - 32px);
+        max-height: 90dvh;
+        overflow: auto;
         background: var(--text-bg);
         color: var(--text);
         border: 1px solid var(--text);
-        padding: 16px 24px;
+        padding: 32px 40px;
+        font-size: 24px;
+        white-space: normal;
+        overflow-wrap: break-word;
+      }
+      @media (max-width: 600px) {
+        dialog[data-help] {
+          padding: 20px 16px;
+          font-size: 16px;
+        }
+      }
+      dialog[data-help] h1 {
+        margin: 0 0 8px;
+        font-size: 1.25em;
+        font-weight: 700;
+      }
+      dialog[data-help] p {
+        margin: 0 0 16px;
       }
       dialog[data-help] h2 {
         margin: 0 0 4px;
@@ -155,7 +177,7 @@
       }
       [data-help-row] {
         display: grid;
-        grid-template-columns: 8ch 1fr;
+        grid-template-columns: 8ch minmax(0, 1fr);
         column-gap: 16px;
       }
     </style>

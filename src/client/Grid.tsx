@@ -145,8 +145,9 @@ export function Grid({ page }: GridProps) {
               storage: window.localStorage,
             });
             return;
-          case "open-help":
-            setHelpOpen(true);
+          case "toggle-help":
+            if (event.repeat) return;
+            setHelpOpen((open) => !open);
             return;
           case "close-help":
             setHelpOpen(false);
@@ -423,8 +424,18 @@ function HelpDialog({ open, onClose }: HelpDialogProps) {
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
+  const syncClosed = () => {
+    if (dialogRef.current?.open === true) return;
+    onClose();
+  };
+
   return (
-    <dialog ref={dialogRef} data-help="" onClose={onClose}>
+    <dialog ref={dialogRef} data-help="" onClose={syncClosed}>
+      <h1 data-help-heading="">Keymaps</h1>
+      <p data-help-intro="">
+        This site is navigated with vim normal-mode keybindings - or a mouse if
+        you prefer!
+      </p>
       {HELP_SECTIONS.map((section) => (
         <div key={section.group} data-help-group={section.group}>
           <h2>{section.group}</h2>

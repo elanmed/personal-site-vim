@@ -19,7 +19,7 @@ export const KEYMAP_GROUPS = [
 export type KeymapGroup = (typeof KEYMAP_GROUPS)[number];
 
 export type AppAction =
-  "follow-link" | "toggle-theme" | "open-help" | "close-help";
+  "follow-link" | "toggle-theme" | "toggle-help" | "close-help";
 
 export type KeyAction = Motion | AppAction;
 
@@ -34,25 +34,25 @@ export const KEYMAP: KeymapEntry[] = [
   {
     keys: ["h"],
     action: "left",
-    description: "move left one cell",
+    description: "move left one character",
     group: "move",
   },
   {
     keys: ["j"],
     action: "down",
-    description: "move down one ScreenRow",
+    description: "move down one screen line",
     group: "move",
   },
   {
     keys: ["k"],
     action: "up",
-    description: "move up one ScreenRow",
+    description: "move up one screen line",
     group: "move",
   },
   {
     keys: ["l"],
     action: "right",
-    description: "move right one cell",
+    description: "move right one character",
     group: "move",
   },
   {
@@ -76,31 +76,31 @@ export const KEYMAP: KeymapEntry[] = [
   {
     keys: ["0"],
     action: "line-start",
-    description: "to the first cell of the ScreenRow",
+    description: "to the start of the screen line",
     group: "line",
   },
   {
     keys: ["^"],
     action: "line-first-non-blank",
-    description: "to the first non-blank cell of the MdRow",
+    description: "to the first non-blank character of the line",
     group: "line",
   },
   {
     keys: ["$"],
     action: "line-end",
-    description: "to the last cell of the ScreenRow",
+    description: "to the end of the screen line",
     group: "line",
   },
   {
     keys: ["gg"],
     action: "document-start",
-    description: "to the first MdRow",
+    description: "to the first line",
     group: "line",
   },
   {
     keys: ["G"],
     action: "document-end",
-    description: "to the last MdRow",
+    description: "to the last line",
     group: "line",
   },
   {
@@ -129,12 +129,12 @@ export const KEYMAP: KeymapEntry[] = [
   },
   {
     keys: ["?"],
-    action: "open-help",
-    description: "open the help dialog",
+    action: "toggle-help",
+    description: "toggle the help dialog",
     group: "app",
   },
   {
-    keys: ["q", "Esc"],
+    keys: ["Esc"],
     action: "close-help",
     description: "close the help dialog",
     group: "app",
