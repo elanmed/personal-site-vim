@@ -150,8 +150,12 @@ test("the status row reads the route, 1-based logical position and mode in the S
   expect(scrollBox).not.toBeNull();
   if (statusBox === null || scrollBox === null) return;
   expect(statusBox.x).toBeCloseTo(scrollBox.x, 0);
+  await expectDarkStatusPalette(page);
+});
+
+async function expectDarkStatusPalette(page: Page) {
   expect(
-    await status.evaluate((el) => ({
+    await page.locator("[data-status]").evaluate((el) => ({
       color: getComputedStyle(el).color,
       backgroundColor: getComputedStyle(el).backgroundColor,
     })),
@@ -159,7 +163,7 @@ test("the status row reads the route, 1-based logical position and mode in the S
     color: "rgb(197, 200, 198)",
     backgroundColor: "rgb(40, 42, 46)",
   });
-});
+}
 
 test("the status row tracks the Cursor's logical position as it moves (§13.1)", async ({
   page,
@@ -429,6 +433,48 @@ test("an unmatched key leaves the Cursor put and drops the pending key (§12.2, 
 
   await page.keyboard.press("l");
   expect(await cursorPosition(page)).toEqual({ row: 0, col: 2, ch: "P" });
+});
+
+test("an unmatched key shows unknown key: <key> in place of the status row (§13.2, §13.3, §13.4)", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await boot(page);
+
+  await page.keyboard.press("Shift");
+  await page.keyboard.press("Control");
+  await expectStatus(page, "/   1:1    NORMAL");
+
+  await page.keyboard.press("x");
+
+  await expectStatus(page, "unknown key: x");
+  expect(await page.locator("[data-status]").getAttribute("data-group")).toBe(
+    "StatusLine",
+  );
+  await expectDarkStatusPalette(page);
+});
+
+test("the next keypress clears the message and is still processed (§13.3)", async ({
+  page,
+}) => {
+  await page.keyboard.press("q");
+  await expectStatus(page, "unknown key: q");
+
+  await page.keyboard.press("Shift");
+  expect(await page.locator("[data-status]").textContent()).toBe(
+    "unknown key: q",
+  );
+
+  await page.keyboard.press("l");
+  await expectStatus(page, "/   1:2    NORMAL");
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 1, ch: " " });
+
+  await page.keyboard.press("g");
+  await page.keyboard.press("x");
+  await expectStatus(page, "unknown key: x");
+
+  await page.keyboard.press("y");
+  await expectStatus(page, "unknown key: y");
 });
 
 const OVERSCAN = 4;

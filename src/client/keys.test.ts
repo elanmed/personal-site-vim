@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   groupKeymap,
+  isIgnoredPress,
   keyLabel,
   resolveHelpKey,
   resolveKey,
@@ -38,6 +39,42 @@ describe("#keyLabel", () => {
         altKey: false,
       }),
       "Esc",
+    );
+  });
+});
+
+describe("#isIgnoredPress", () => {
+  it("ignores a bare modifier key", () => {
+    assert.deepEqual(
+      ["Shift", "Alt", "CapsLock", "Fn"].map((key) =>
+        isIgnoredPress({
+          key,
+          ctrlKey: false,
+          metaKey: false,
+          altKey: false,
+        }),
+      ),
+      [true, true, true, true],
+    );
+  });
+
+  it("ignores a browser chord held with Meta or Alt", () => {
+    assert.deepEqual(
+      [
+        { key: "c", ctrlKey: false, metaKey: true, altKey: false },
+        { key: "x", ctrlKey: false, metaKey: false, altKey: true },
+      ].map(isIgnoredPress),
+      [true, true],
+    );
+  });
+
+  it("keeps a Ctrl chord and a plain key", () => {
+    assert.deepEqual(
+      [
+        { key: "d", ctrlKey: true, metaKey: false, altKey: false },
+        { key: "j", ctrlKey: false, metaKey: false, altKey: false },
+      ].map(isIgnoredPress),
+      [false, false],
     );
   });
 });

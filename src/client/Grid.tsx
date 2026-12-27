@@ -28,6 +28,7 @@ import { loadMdCursor, storeMdCursor } from "#src/client/cursor-storage.ts";
 import { shouldAutoOpenHelp, storeHelpSeen } from "#src/client/help.ts";
 import {
   groupKeymap,
+  isIgnoredPress,
   keyLabel,
   resolveHelpKey,
   resolveKey,
@@ -49,12 +50,30 @@ function decodeRoute(pathname: string): string {
   return decoded.ok ? decoded.value : pathname;
 }
 
-function statusWidths(lines: MdRow[]): { rowWidth: number; colWidth: number } {
+interface StatusWidths {
+  rowWidth: number;
+  colWidth: number;
+}
+
+function statusWidths(lines: MdRow[]): StatusWidths {
   const maxCols = lines.reduce((max, line) => Math.max(max, line.length), 1);
   return {
     rowWidth: String(lines.length).length,
     colWidth: String(maxCols).length,
   };
+}
+
+interface StatusRowOptions {
+  route: string;
+  mdCursor: MdCursor;
+  widths: StatusWidths;
+}
+
+function statusRowText({ route, mdCursor, widths }: StatusRowOptions): string {
+  const row = String(mdCursor.mdRow + 1).padStart(widths.rowWidth, " ");
+  const col = String(mdCursor.mdCol + 1).padEnd(widths.colWidth, " ");
+
+  return `${route}  ${row}:${col}  NORMAL`;
 }
 
 function measureGrid(elements: {
@@ -111,6 +130,7 @@ export function Grid({ page }: GridProps) {
     }),
   );
   const [pending, setPending] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(() =>
     shouldAutoOpenHelp({
       storage: window.localStorage,
@@ -136,7 +156,9 @@ export function Grid({ page }: GridProps) {
     if (screenRows.length === 0 || geometry === null || scroll === null) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.altKey) return;
+      if (isIgnoredPress(event)) return;
+
+      setMessage(null);
 
       const label = keyLabel(event);
 
@@ -161,7 +183,10 @@ export function Grid({ page }: GridProps) {
       }
 
       setPending("");
-      if (resolution.kind === "unmatched") return;
+      if (resolution.kind === "unmatched") {
+        setMessage(resolution.message);
+        return;
+      }
 
       event.preventDefault();
 
@@ -211,10 +236,7 @@ export function Grid({ page }: GridProps) {
 
   const cellH = geometry?.cellH ?? 0;
   const route = decodeRoute(window.location.pathname);
-  const { rowWidth, colWidth } = useMemo(
-    () => statusWidths(page.lines),
-    [page.lines],
-  );
+  const widths = useMemo(() => statusWidths(page.lines), [page.lines]);
   const virtualizer = useVirtualizer({
     count: layout?.screenRows.length ?? 0,
     getScrollElement: () => scrollRef.current,
@@ -329,12 +351,7 @@ export function Grid({ page }: GridProps) {
           lineHeight: `${String(cellH)}px`,
         }}
       >
-        {route}
-        {"  "}
-        {String(mdCursor.mdRow + 1).padStart(rowWidth, " ")}:
-        {String(mdCursor.mdCol + 1).padEnd(colWidth, " ")}
-        {"  "}
-        NORMAL
+        {message ?? statusRowText({ route, mdCursor, widths })}
       </div>
       <HelpDialog open={helpOpen} onClose={closeHelp} />
     </div>

@@ -175,6 +175,22 @@ export interface ResolveOptions {
   label: string;
 }
 
+const MODIFIER_KEYS = new Set([
+  "Shift",
+  "Control",
+  "Alt",
+  "Meta",
+  "AltGraph",
+  "CapsLock",
+  "NumLock",
+  "ScrollLock",
+  "Fn",
+]);
+
+export function isIgnoredPress(press: KeyPress): boolean {
+  return MODIFIER_KEYS.has(press.key) || press.metaKey || press.altKey;
+}
+
 export function keyLabel(press: KeyPress): string {
   if (press.ctrlKey) {
     return `Ctrl-${press.key.toUpperCase()}`;
