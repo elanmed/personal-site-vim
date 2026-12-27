@@ -102,3 +102,53 @@ export async function expectCursor(
 ): Promise<void> {
   await expect.poll(() => cursorPosition(page)).toEqual(expected);
 }
+
+export interface ViewportState {
+  topRow: number;
+  visibleRows: number;
+  totalRows: number;
+  cols: number;
+}
+
+export async function viewport(page: Page): Promise<ViewportState> {
+  return page.locator("[data-grid-scroll]").evaluate((el) => {
+    const topRow = el.getAttribute("data-top-row");
+    const visibleRows = el.getAttribute("data-visible-rows");
+    const totalRows = el.getAttribute("data-total-rows");
+    const cols = el.getAttribute("data-cols");
+    if (
+      topRow === null ||
+      visibleRows === null ||
+      totalRows === null ||
+      cols === null
+    ) {
+      throw new Error("the grid does not state its Viewport");
+    }
+
+    return {
+      topRow: Number(topRow),
+      visibleRows: Number(visibleRows),
+      totalRows: Number(totalRows),
+      cols: Number(cols),
+    };
+  });
+}
+
+export async function expectViewport(
+  page: Page,
+  expected: Partial<ViewportState>,
+): Promise<void> {
+  await expect.poll(() => viewport(page)).toMatchObject(expected);
+}
+
+export async function wheelRows(page: Page, rows: number): Promise<void> {
+  const scroll = page.locator("[data-grid-scroll]");
+  const box = await scroll.boundingBox();
+  const rowBox = await page.locator("[data-row]").first().boundingBox();
+  expect(box).not.toBeNull();
+  expect(rowBox).not.toBeNull();
+  if (box === null || rowBox === null) return;
+
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, rowBox.height * rows);
+}

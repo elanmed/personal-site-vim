@@ -11,6 +11,7 @@ import {
 } from "@tanstack/redact";
 import {
   createScreenLayoutStore,
+  snapScrollOffset,
   watchDevicePixelRatio,
   type CellSize,
   type ContainerBox,
@@ -173,6 +174,7 @@ export function Grid({ page }: GridProps) {
   const state = useSyncExternalStore(store.subscribe, store.getState);
   const mdCursor = state.mdCursor;
   const helpOpen = state.helpOpen;
+  const [topRow, setTopRow] = useState(0);
 
   const geometry = layout?.geometry ?? null;
   const screenRows = layout?.screenRows ?? NO_SCREEN_ROWS;
@@ -228,6 +230,14 @@ export function Grid({ page }: GridProps) {
     store.dispatch({ type: "help-closed" });
   }, [store]);
 
+  const publishTopRow = useCallback((context: GridContext) => {
+    setTopRow(
+      snapScrollOffset(context.scrollTop, {
+        cellH: context.geometry.cellH,
+      }).topScreenRow,
+    );
+  }, []);
+
   useEffect(() => {
     const scroll = scrollRef.current;
     if (screenRows.length === 0 || scroll === null) return;
@@ -267,10 +277,13 @@ export function Grid({ page }: GridProps) {
       const context = contextAt(scroll);
       if (context === null) return;
 
+      publishTopRow(context);
       store.dispatch({ type: "scroll-settled", context });
     };
     const onScroll = () => {
       clearIdleTimer();
+      const context = contextAt(scroll);
+      if (context !== null) publishTopRow(context);
       idleTimer = window.setTimeout(settleNow, SCROLL_IDLE_MS);
     };
 
@@ -282,7 +295,7 @@ export function Grid({ page }: GridProps) {
       scroll.removeEventListener("scroll", onScroll);
       clearIdleTimer();
     };
-  }, [contextAt, helpOpen, store]);
+  }, [contextAt, helpOpen, publishTopRow, store]);
 
   useEffect(() => {
     if (helpOpen) return;
@@ -336,8 +349,9 @@ export function Grid({ page }: GridProps) {
     const context = contextAt(scroll);
     if (context === null) return;
 
+    publishTopRow(context);
     store.dispatch({ type: "scroll-settled", context });
-  }, [helpOpen, contextAt, store]);
+  }, [helpOpen, contextAt, publishTopRow, store]);
 
   useLayoutEffect(() => {
     if (layout === null) return;
@@ -381,6 +395,10 @@ export function Grid({ page }: GridProps) {
       <div
         ref={scrollRef}
         data-grid-scroll=""
+        data-top-row={topRow}
+        data-visible-rows={layout?.geometry.rows}
+        data-total-rows={layout?.screenRows.length}
+        data-cols={layout?.geometry.cols}
         onMouseDown={(event) => {
           if (event.button !== 0) return;
           const scroll = scrollRef.current;

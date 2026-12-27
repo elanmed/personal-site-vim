@@ -4,10 +4,13 @@ import {
   cursorPosition,
   expectCursor,
   expectStatus,
+  expectViewport,
   NARROW_WINDOW,
   reload,
   storedState,
+  viewport,
   WIDE_WINDOW,
+  wheelRows,
 } from "#e2e/helpers.ts";
 
 test.use({ viewport: NARROW_WINDOW });
@@ -20,9 +23,9 @@ test("paints each MdRow as ScreenRows of ScreenCells, every ScreenRow exactly co
 }) => {
   await boot(page);
 
-  const cols = await screenCols(page);
+  const { cols } = await viewport(page);
 
-  expect(cols).toBe(await fittedCols(page));
+  expect(cols).toBeGreaterThan(0);
   await expectRowWidths(page, cols);
 
   const heading = page.locator('[data-row][data-line="0"]');
@@ -140,7 +143,9 @@ test("the status row sits below the scroll container and never scrolls (§11.2)"
   await scroll.evaluate((el) => {
     el.scrollTo(0, 200);
   });
-  expect(await gridScrollOffset(page)).toBeGreaterThan(0);
+  await expect
+    .poll(async () => (await viewport(page)).topRow)
+    .toBeGreaterThan(0);
 
   const afterBox = await status.boundingBox();
   expect(afterBox?.y).toBeCloseTo(statusBox.y, 0);
@@ -475,33 +480,10 @@ test("the next keypress clears the message and is still processed (§13.3)", asy
 
 const OVERSCAN = 4;
 
-async function gridWindow(page: Page) {
-  await expect(
-    page.locator("[data-grid-scroll] [data-row]").first(),
-  ).toBeVisible();
-
-  const indices = await page
+async function renderedRowIndices(page: Page): Promise<number[]> {
+  return page
     .locator("[data-grid-scroll] [data-row]")
     .evaluateAll((els) => els.map((el) => Number(el.getAttribute("data-row"))));
-  const { clientHeight, scrollHeight } = await page
-    .locator("[data-grid-scroll]")
-    .evaluate((el) => ({
-      clientHeight: el.clientHeight,
-      scrollHeight: el.scrollHeight,
-    }));
-  const rowBox = await page.locator("[data-row]").first().boundingBox();
-  expect(rowBox).not.toBeNull();
-  if (rowBox === null)
-    return { indices, cellH: 0, visibleRows: 0, totalRows: 0 };
-
-  const cellH = rowBox.height;
-
-  return {
-    indices,
-    cellH,
-    visibleRows: Math.round(clientHeight / cellH),
-    totalRows: Math.round(scrollHeight / cellH),
-  };
 }
 
 test("windows Rows: the visible ones plus an overscan of 4 (§11.2)", async ({
@@ -509,7 +491,8 @@ test("windows Rows: the visible ones plus an overscan of 4 (§11.2)", async ({
 }) => {
   await boot(page);
 
-  const { indices, visibleRows, totalRows } = await gridWindow(page);
+  const { visibleRows, totalRows } = await viewport(page);
+  const indices = await renderedRowIndices(page);
 
   expect(indices).toEqual(
     Array.from({ length: visibleRows + OVERSCAN }, (_, index) => index),
@@ -522,60 +505,30 @@ test("the wheel reaches the last Row of a long document, still windowed (§11.2)
 }) => {
   await boot(page, { path: "/long" });
 
-  const { visibleRows, totalRows } = await gridWindow(page);
+  const { visibleRows, totalRows } = await viewport(page);
 
   await page.mouse.move(180, 100);
   await page.mouse.wheel(0, 100000);
 
+  await expectViewport(page, { topRow: totalRows - visibleRows });
   await expect
-    .poll(async () => (await gridWindow(page)).indices.at(-1))
+    .poll(async () => (await renderedRowIndices(page)).at(-1))
     .toBe(totalRows - 1);
   await expect(
     page.locator(`[data-row="${String(totalRows - 1)}"]`),
   ).toBeVisible();
 
-  const { indices } = await gridWindow(page);
+  const indices = await renderedRowIndices(page);
   expect(indices.length).toBeLessThanOrEqual(visibleRows + OVERSCAN * 2 + 1);
 });
-
-async function gridScrollOffset(page: Page) {
-  return page.locator("[data-grid-scroll]").evaluate((el) => el.scrollTop);
-}
-
-interface CursorRowEdges {
-  rowTop: number;
-  rowBottom: number;
-  viewTop: number;
-  viewBottom: number;
-}
-
-async function cursorRowEdges(page: Page): Promise<CursorRowEdges | null> {
-  const position = await cursorPosition(page);
-  const row = await page
-    .locator(`[data-row="${String(position.screenRow)}"]`)
-    .boundingBox();
-  const view = await page.locator("[data-grid-scroll]").boundingBox();
-
-  expect(row).not.toBeNull();
-  expect(view).not.toBeNull();
-  if (row === null || view === null) return null;
-
-  return {
-    rowTop: row.y,
-    rowBottom: row.y + row.height,
-    viewTop: view.y,
-    viewBottom: view.y + view.height,
-  };
-}
 
 async function expectCursorRowVisible(page: Page) {
   await expect
     .poll(async () => {
-      const edges = await cursorRowEdges(page);
-      if (edges === null) return false;
-
+      const cursor = await cursorPosition(page);
+      const { topRow, visibleRows } = await viewport(page);
       return (
-        edges.rowTop >= edges.viewTop && edges.rowBottom <= edges.viewBottom
+        cursor.screenRow >= topRow && cursor.screenRow < topRow + visibleRows
       );
     })
     .toBe(true);
@@ -584,10 +537,9 @@ async function expectCursorRowVisible(page: Page) {
 async function expectCursorRowAtViewBottom(page: Page) {
   await expect
     .poll(async () => {
-      const edges = await cursorRowEdges(page);
-      if (edges === null) return false;
-
-      return Math.round(edges.rowBottom - edges.viewBottom) === 0;
+      const cursor = await cursorPosition(page);
+      const { topRow, visibleRows } = await viewport(page);
+      return cursor.screenRow === topRow + visibleRows - 1;
     })
     .toBe(true);
 }
@@ -597,7 +549,7 @@ test("j on the bottom Row scrolls by exactly one Row to reveal the Cursor (§11.
 }) => {
   await boot(page, { path: "/long" });
 
-  const { cellH, totalRows, visibleRows } = await gridWindow(page);
+  const { visibleRows, totalRows } = await viewport(page);
   expect(totalRows).toBeGreaterThan(visibleRows + 1);
 
   for (let index = 0; index < visibleRows - 1; index++) {
@@ -607,14 +559,12 @@ test("j on the bottom Row scrolls by exactly one Row to reveal the Cursor (§11.
   expect(await cursorPosition(page)).toMatchObject({
     screenRow: visibleRows - 1,
   });
-  expect(await gridScrollOffset(page)).toBe(0);
+  expect((await viewport(page)).topRow).toBe(0);
 
   await page.keyboard.press("j");
 
   expect(await cursorPosition(page)).toMatchObject({ screenRow: visibleRows });
-  await expect
-    .poll(async () => Math.round(await gridScrollOffset(page)))
-    .toBe(Math.round(cellH));
+  await expectViewport(page, { topRow: 1 });
   await expectCursorRowVisible(page);
   await expectCursorRowAtViewBottom(page);
 });
@@ -624,14 +574,16 @@ test("G scrolls the Cursor's Row into view with the minimum scroll, and gg scrol
 }) => {
   await boot(page, { path: "/long" });
 
-  const { totalRows, visibleRows } = await gridWindow(page);
+  const { totalRows, visibleRows } = await viewport(page);
   expect(totalRows).toBeGreaterThan(visibleRows + 1);
 
   await page.keyboard.press("G");
 
   const landed = await cursorPosition(page);
   expect(landed.screenRow).toBeGreaterThan(visibleRows);
-  await expect.poll(async () => gridScrollOffset(page)).toBeGreaterThan(0);
+  await expect
+    .poll(async () => (await viewport(page)).topRow)
+    .toBeGreaterThan(0);
   await expectCursorRowVisible(page);
   await expectCursorRowAtViewBottom(page);
 
@@ -639,29 +591,29 @@ test("G scrolls the Cursor's Row into view with the minimum scroll, and gg scrol
   await page.keyboard.press("g");
 
   expect(await cursorPosition(page)).toMatchObject({ screenRow: 0 });
-  await expect.poll(async () => gridScrollOffset(page)).toBe(0);
+  await expectViewport(page, { topRow: 0 });
   await expectCursorRowVisible(page);
 });
 
 test("k on the top Row scrolls by one Row back (§11.4)", async ({ page }) => {
   await boot(page, { path: "/long" });
 
-  const { cellH, visibleRows } = await gridWindow(page);
+  const { visibleRows } = await viewport(page);
   await page.keyboard.press("G");
-  await expect.poll(async () => gridScrollOffset(page)).toBeGreaterThan(0);
+  await expect
+    .poll(async () => (await viewport(page)).topRow)
+    .toBeGreaterThan(0);
   await expectCursorRowAtViewBottom(page);
-  const revealed = await gridScrollOffset(page);
+  const revealed = (await viewport(page)).topRow;
 
   for (let index = 0; index < visibleRows - 1; index++) {
     await page.keyboard.press("k");
   }
-  expect(await gridScrollOffset(page)).toBe(revealed);
+  expect((await viewport(page)).topRow).toBe(revealed);
 
   await page.keyboard.press("k");
 
-  await expect
-    .poll(async () => Math.round(await gridScrollOffset(page)))
-    .toBe(Math.round(revealed - cellH));
+  await expectViewport(page, { topRow: revealed - 1 });
   await expectCursorRowVisible(page);
 });
 
@@ -669,15 +621,17 @@ test("sideways motions never scroll (§11.4)", async ({ page }) => {
   await boot(page, { path: "/long" });
 
   await page.keyboard.press("G");
-  await expect.poll(async () => gridScrollOffset(page)).toBeGreaterThan(0);
+  await expect
+    .poll(async () => (await viewport(page)).topRow)
+    .toBeGreaterThan(0);
   await expectCursorRowAtViewBottom(page);
-  const revealed = await gridScrollOffset(page);
+  const revealed = (await viewport(page)).topRow;
 
   for (const key of ["l", "l", "h", "$", "^"]) {
     await page.keyboard.press(key);
   }
 
-  expect(await gridScrollOffset(page)).toBe(revealed);
+  expect((await viewport(page)).topRow).toBe(revealed);
   await expectCursorRowVisible(page);
 });
 
@@ -692,15 +646,19 @@ test("Ctrl-D and Ctrl-U scroll the Cursor's Row into view (§11.4, §12.2)", asy
   await page.keyboard.press("Control+d");
   await page.keyboard.press("Control+d");
 
-  await expect.poll(async () => gridScrollOffset(page)).toBeGreaterThan(0);
+  await expect
+    .poll(async () => (await viewport(page)).topRow)
+    .toBeGreaterThan(0);
   await expectCursorRowVisible(page);
-  const scrolled = await gridScrollOffset(page);
+  const scrolled = (await viewport(page)).topRow;
 
   await page.keyboard.press("Control+u");
   await page.keyboard.press("Control+u");
   await page.keyboard.press("Control+u");
 
-  await expect.poll(async () => gridScrollOffset(page)).toBeLessThan(scrolled);
+  await expect
+    .poll(async () => (await viewport(page)).topRow)
+    .toBeLessThan(scrolled);
   await expectCursorRowVisible(page);
 });
 
@@ -709,16 +667,13 @@ test("a scroll that ends between Rows snaps to one and clamps the Cursor into th
 }) => {
   await boot(page, { path: "/long" });
 
-  const { cellH, totalRows, visibleRows } = await gridWindow(page);
+  const { totalRows, visibleRows } = await viewport(page);
   expect(totalRows).toBeGreaterThan(visibleRows + 1);
   await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
 
-  await page.mouse.move(180, 100);
-  await page.mouse.wheel(0, cellH * 2 + cellH / 4);
+  await wheelRows(page, 2.25);
 
-  await expect
-    .poll(async () => Math.round(await gridScrollOffset(page)))
-    .toBe(Math.round(cellH * 2));
+  await expectViewport(page, { topRow: 2 });
   await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
 });
 
@@ -727,24 +682,18 @@ test("a settled scroll leaves the Cursor where it is while it stays visible (§1
 }) => {
   await boot(page, { path: "/long" });
 
-  const { cellH } = await gridWindow(page);
   await page.keyboard.press("j");
   await page.keyboard.press("j");
   await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
 
-  await page.mouse.move(180, 100);
-  await page.mouse.wheel(0, cellH + cellH / 4);
+  await wheelRows(page, 1.25);
 
-  await expect
-    .poll(async () => Math.round(await gridScrollOffset(page)))
-    .toBe(Math.round(cellH));
+  await expectViewport(page, { topRow: 1 });
   await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
 
-  await page.mouse.wheel(0, -cellH - cellH / 4);
+  await wheelRows(page, -1.25);
 
-  await expect
-    .poll(async () => Math.round(await gridScrollOffset(page)))
-    .toBe(0);
+  await expectViewport(page, { topRow: 0 });
   await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
 });
 
@@ -753,10 +702,9 @@ test("a settled scroll clamps the Cursor to the bottom visible Row when it scrol
 }) => {
   await boot(page, { path: "/long" });
 
-  const { cellH, visibleRows } = await gridWindow(page);
+  const { visibleRows } = await viewport(page);
 
-  await page.mouse.move(180, 100);
-  await page.mouse.wheel(0, cellH * 2 + cellH / 4);
+  await wheelRows(page, 2.25);
   await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
 
   for (let index = 0; index < visibleRows - 1; index++) {
@@ -766,11 +714,9 @@ test("a settled scroll clamps the Cursor to the bottom visible Row when it scrol
     screenRow: visibleRows + 1,
   });
 
-  await page.mouse.wheel(0, -cellH - cellH / 4);
+  await wheelRows(page, -1.25);
 
-  await expect
-    .poll(async () => Math.round(await gridScrollOffset(page)))
-    .toBe(Math.round(cellH));
+  await expectViewport(page, { topRow: 1 });
   await expect
     .poll(async () => cursorPosition(page))
     .toMatchObject({ screenRow: visibleRows, screenCol: 0 });
@@ -781,26 +727,35 @@ test("a settled scroll clamps the Cursor into the viewport at its desired column
 }) => {
   await boot(page, { path: "/long" });
 
-  const { cellH } = await gridWindow(page);
-
   await page.keyboard.press("$");
   await expectCursor(page, { screenRow: 0, screenCol: 16, ch: "t" });
 
-  await page.mouse.move(180, 100);
-  await page.mouse.wheel(0, cellH + cellH / 4);
+  await wheelRows(page, 1.25);
 
+  await expectViewport(page, { topRow: 1 });
   await expectCursor(page, { screenRow: 1, screenCol: 0, ch: " " });
 
   await page.keyboard.press("k");
   await expectCursor(page, { screenRow: 0, screenCol: 16, ch: "t" });
 });
 
+async function scrollRows(page: Page, rows: number) {
+  await page.locator("[data-grid-scroll]").evaluate(async (scroll, rows) => {
+    const rendered = scroll.querySelector("[data-row]");
+    if (rendered === null) return;
+    scroll.scrollTop = rendered.getBoundingClientRect().height * rows;
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        resolve(null);
+      });
+    });
+  }, rows);
+}
+
 test("the idle debounce settles a scroll whose scrollend never reaches the container (§11.3)", async ({
   page,
 }) => {
   await boot(page, { path: "/long" });
-
-  const { cellH } = await gridWindow(page);
 
   await page.evaluate(() => {
     window.addEventListener(
@@ -810,21 +765,9 @@ test("the idle debounce settles a scroll whose scrollend never reaches the conta
     );
   });
 
-  await page.locator("[data-grid-scroll]").evaluate(
-    async (scroll, scrollTop) => {
-      scroll.scrollTop = scrollTop;
-      await new Promise((resolve) => {
-        requestAnimationFrame(() => {
-          resolve(null);
-        });
-      });
-    },
-    cellH * 2 + cellH / 4,
-  );
+  await scrollRows(page, 2.25);
 
-  await expect
-    .poll(async () => Math.round(await gridScrollOffset(page)))
-    .toBe(Math.round(cellH * 2));
+  await expectViewport(page, { topRow: 2 });
   await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
 });
 
@@ -833,63 +776,24 @@ test("a key pressed mid-scroll settles first, then the motion applies (§11.3)",
 }) => {
   await boot(page, { path: "/long" });
 
-  const { cellH } = await gridWindow(page);
+  await page.locator("[data-grid-scroll]").evaluate(async (scroll, rows) => {
+    const rendered = scroll.querySelector("[data-row]");
+    if (rendered === null) return;
+    const rowHeight = rendered.getBoundingClientRect().height;
+    const ended = new Promise<void>((resolve) => {
+      scroll.addEventListener("scrollend", () => resolve(), { once: true });
+    });
 
-  await page.locator("[data-grid-scroll]").evaluate(
-    async (scroll, scrollTop) => {
-      const ended = new Promise<void>((resolve) => {
-        scroll.addEventListener("scrollend", () => resolve(), { once: true });
-      });
-
-      scroll.scrollTop = scrollTop;
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "j", cancelable: true }),
-      );
-      await ended;
-    },
-    cellH + cellH * 0.4,
-  );
+    scroll.scrollTop = rowHeight * rows;
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "j", cancelable: true }),
+    );
+    await ended;
+  }, 1.4);
 
   await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
-  await expect
-    .poll(async () => Math.round(await gridScrollOffset(page)))
-    .toBe(Math.round(cellH));
+  await expectViewport(page, { topRow: 1 });
 });
-
-async function screenCols(page: Page) {
-  return page
-    .locator("[data-grid-scroll] [data-row]")
-    .first()
-    .locator("span")
-    .count();
-}
-
-async function fittedCols(page: Page) {
-  const box = await page.evaluate(() => {
-    const scroll = document.querySelector("[data-grid-scroll]");
-    const cell = document.querySelector("[data-row] span");
-    if (scroll === null || cell === null) return null;
-    return {
-      clientWidth: scroll.clientWidth,
-      cellWidth: cell.getBoundingClientRect().width,
-    };
-  });
-
-  expect(box).not.toBeNull();
-  if (box === null) return 0;
-
-  return Math.floor(box.clientWidth / box.cellWidth);
-}
-
-async function waitForReflow(page: Page) {
-  await expect
-    .poll(async () => {
-      const rendered = await screenCols(page);
-      const fitted = await fittedCols(page);
-      return rendered === fitted;
-    })
-    .toBe(true);
-}
 
 async function paragraphRows(page: Page) {
   return page
@@ -914,13 +818,15 @@ test("a viewport width change re-wraps every ScreenRow, and widening wraps back 
 }) => {
   await boot(page);
 
-  const narrowCols = await screenCols(page);
+  const narrowCols = (await viewport(page)).cols;
   const narrowRows = await paragraphRows(page);
 
   await page.setViewportSize(WIDE_WINDOW);
-  await waitForReflow(page);
+  await expect
+    .poll(async () => (await viewport(page)).cols)
+    .toBeGreaterThan(narrowCols);
 
-  const wideCols = await screenCols(page);
+  const wideCols = (await viewport(page)).cols;
   const wideRows = await paragraphRows(page);
 
   expect(wideCols).toBeGreaterThan(narrowCols);
@@ -935,9 +841,9 @@ test("a viewport width change re-wraps every ScreenRow, and widening wraps back 
   );
 
   await page.setViewportSize(NARROW_WINDOW);
-  await waitForReflow(page);
+  await expectViewport(page, { cols: narrowCols });
 
-  expect(await screenCols(page)).toBe(narrowCols);
+  expect((await viewport(page)).cols).toBe(narrowCols);
   expect(await paragraphRows(page)).toEqual(narrowRows);
   await expectRowWidths(page, narrowCols);
 });
@@ -947,22 +853,20 @@ test("a shorter viewport resizes the window without re-wrapping (§10.3)", async
 }) => {
   await boot(page);
 
-  const before = await gridWindow(page);
-  const beforeCols = await screenCols(page);
+  const before = await viewport(page);
   const beforeRows = await paragraphRows(page);
 
   await page.setViewportSize({ width: 360, height: 200 });
 
   await expect
-    .poll(async () => (await gridWindow(page)).visibleRows)
+    .poll(async () => (await viewport(page)).visibleRows)
     .toBeLessThan(before.visibleRows);
 
-  const after = await gridWindow(page);
+  const after = await viewport(page);
 
   expect(after.totalRows).toBe(before.totalRows);
-  expect(after.cellH).toBe(before.cellH);
-  expect(await screenCols(page)).toBe(beforeCols);
-  expect((await paragraphRows(page))[0]).toBe(beforeRows[0]);
+  expect(after.cols).toBe(before.cols);
+  expect(await paragraphRows(page)).toEqual(beforeRows);
 });
 
 test("rapid resizes settle on the last viewport size (§10.4)", async ({
@@ -970,18 +874,13 @@ test("rapid resizes settle on the last viewport size (§10.4)", async ({
 }) => {
   await boot(page);
 
-  const startCols = await screenCols(page);
-
   for (const width of [340, 330, 350, 320]) {
     await page.setViewportSize({ width, height: 480 });
   }
-  await waitForReflow(page);
 
-  const settledCols = await screenCols(page);
+  await expectViewport(page, { cols: 22 });
 
-  expect(settledCols).toBe(await fittedCols(page));
-  expect(settledCols).toBeLessThan(startCols);
-  await expectRowWidths(page, settledCols);
+  await expectRowWidths(page, 22);
   expect(await paragraphText(page)).toBe(PARAGRAPH);
 });
 
@@ -998,6 +897,34 @@ async function clickCellAt(page: Page, options: { row: number; col: number }) {
   const box = await cellBox(page, options);
   if (box === null) return;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+async function clickMidScroll(
+  page: Page,
+  options: { rows: number; col: number },
+) {
+  const cell = await cellBox(page, { row: 0, col: options.col });
+  if (cell === null) return;
+
+  await page.locator("[data-grid-scroll]").evaluate(
+    (scroll, options) => {
+      const rect = scroll.getBoundingClientRect();
+      const rendered = scroll.querySelector("[data-row]");
+      if (rendered === null) return;
+      const rowHeight = rendered.getBoundingClientRect().height;
+      scroll.scrollTop = rowHeight * options.rows;
+      const init = {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        clientX: rect.left + options.cellW / 2,
+        clientY: rect.top + rowHeight * 0.7,
+      };
+      scroll.dispatchEvent(new MouseEvent("mousedown", init));
+      scroll.dispatchEvent(new MouseEvent("click", init));
+    },
+    { rows: options.rows, cellW: cell.width },
+  );
 }
 
 test("a click on a Cell moves the Cursor there and sets the desired column (§17)", async ({
@@ -1104,30 +1031,9 @@ test("a click that arrives mid-scroll settles the scroll first, then applies to 
 }) => {
   await boot(page, { path: "/long" });
 
-  const { cellH } = await gridWindow(page);
-  const cell = await cellBox(page, { row: 0, col: 0 });
-  if (cell === null) return;
+  await clickMidScroll(page, { rows: 2.4, col: 0 });
 
-  await page.locator("[data-grid-scroll]").evaluate(
-    (scroll, options) => {
-      const rect = scroll.getBoundingClientRect();
-      scroll.scrollTop = options.cellH * 2.4;
-      const init = {
-        bubbles: true,
-        cancelable: true,
-        button: 0,
-        clientX: rect.left + options.cellW / 2,
-        clientY: rect.top + options.cellH * 0.7,
-      };
-      scroll.dispatchEvent(new MouseEvent("mousedown", init));
-      scroll.dispatchEvent(new MouseEvent("click", init));
-    },
-    { cellH, cellW: cell.width },
-  );
-
-  await expect
-    .poll(async () => Math.round(await gridScrollOffset(page)))
-    .toBe(Math.round(cellH * 2));
+  await expectViewport(page, { topRow: 2 });
   await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
 });
 

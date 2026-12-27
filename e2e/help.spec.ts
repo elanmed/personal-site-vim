@@ -5,6 +5,7 @@ import {
   NARROW_WINDOW,
   reload,
   storedState,
+  viewport,
 } from "#e2e/helpers.ts";
 
 async function openHelp(page: Page): Promise<Locator> {
@@ -205,9 +206,7 @@ test("while the help dialog is open the grid is inert: no motions, theme toggle 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expectStatus(page, "/long    1:2    NORMAL");
-  expect(
-    await page.locator("[data-grid-scroll]").evaluate((el) => el.scrollTop),
-  ).toBe(0);
+  expect((await viewport(page)).topRow).toBe(0);
 });
 
 test("a viewport change while the help dialog is open defers the cursor scroll until close (§16.4)", async ({
@@ -215,25 +214,25 @@ test("a viewport change while the help dialog is open defers the cursor scroll u
 }) => {
   await boot(page, { path: "/long" });
 
-  const scroll = page.locator("[data-grid-scroll]");
   await page.keyboard.press("G");
   await expect
-    .poll(async () => scroll.evaluate((el) => el.scrollTop))
+    .poll(async () => (await viewport(page)).topRow)
     .toBeGreaterThan(0);
-  const before = await scroll.evaluate((el) => el.scrollTop);
+  const before = await viewport(page);
 
   const dialog = await openHelp(page);
   await page.setViewportSize({ width: 1280, height: 240 });
   await expect
-    .poll(async () => scroll.evaluate((el) => el.scrollTop))
-    .toBe(before);
+    .poll(async () => (await viewport(page)).visibleRows)
+    .toBeLessThan(before.visibleRows);
+  expect((await viewport(page)).topRow).toBe(before.topRow);
   await expect(dialog).toBeVisible();
 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect
-    .poll(async () => scroll.evaluate((el) => el.scrollTop))
-    .toBeGreaterThan(before);
+    .poll(async () => (await viewport(page)).topRow)
+    .toBeGreaterThan(before.topRow);
 });
 
 test("every key other than the close keys is ignored while the help dialog is open (§16.5)", async ({
