@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { mock } from "node:test";
@@ -245,3 +246,14 @@ description: A site
 
 # Personal site
 `;
+
+export function writtenFile(path: string): string {
+  const content = testFs._files.get(path);
+  assert.ok(content !== undefined);
+
+  return content;
+}
+
+export function writtenPage(path: string): Page {
+  return JSON.parse(writtenFile(path)) as Page;
+}

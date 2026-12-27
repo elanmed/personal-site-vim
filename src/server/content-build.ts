@@ -1,11 +1,13 @@
-import { dirname, extname, join, relative } from "node:path";
+import { extname, join, relative } from "node:path";
 import { fsDeps } from "#src/server/deps.ts";
 import { splitFrontmatter } from "#src/server/frontmatter.ts";
 import { assertNoTabs, parseDocument } from "#src/server/markdown.ts";
-import { CONTENT_DIR, MARKDOWN_DIR, PAGES_DIR } from "#src/server/paths.ts";
-import { routeFor } from "#src/server/page-routes.ts";
+import {
+  routeTableFor,
+  writePageArtifact,
+} from "#src/server/page-artifacts.ts";
+import { CONTENT_DIR } from "#src/server/paths.ts";
 import type { Page } from "#src/shared/types.ts";
-import { toJsonPath } from "#src/shared/utils.ts";
 
 interface ContentFile {
   absPath: string;
@@ -14,25 +16,15 @@ interface ContentFile {
 
 export function buildContent(): void {
   const files = listContentFiles();
-  const routeSources = new Map<string, string>();
+  const routeTable = routeTableFor(files.map(({ relPath }) => relPath));
 
   for (const file of files) {
-    const route = routeFor(file.relPath);
-    const existing = routeSources.get(route);
-
-    if (existing !== undefined) {
-      throw new Error(
-        `duplicate route ${route}: ${existing} and ${file.relPath}`,
-      );
-    }
-
-    routeSources.set(route, file.relPath);
-  }
-
-  const routeTable = new Set(routeSources.keys());
-
-  for (const file of files) {
-    writeArtifacts(file, routeTable);
+    const raw = fsDeps.readFileSync(file.absPath);
+    const page = parsePage(file.relPath, {
+      raw: raw.toString(),
+      routeTable,
+    });
+    writePageArtifact({ relPath: file.relPath, page, markdown: raw });
   }
 }
 
@@ -60,22 +52,6 @@ function listContentFiles(): ContentFile[] {
   }
 
   return files.sort((a, b) => a.relPath.localeCompare(b.relPath));
-}
-
-function writeArtifacts(
-  { absPath, relPath }: ContentFile,
-  routeTable: ReadonlySet<string>,
-): void {
-  const raw = fsDeps.readFileSync(absPath);
-  const page = parsePage(relPath, { raw: raw.toString(), routeTable });
-
-  const markdownPath = join(MARKDOWN_DIR, relPath);
-  fsDeps.mkdirSync(dirname(markdownPath), { recursive: true });
-  fsDeps.writeFileSync(markdownPath, raw);
-
-  const pagePath = join(PAGES_DIR, toJsonPath(relPath));
-  fsDeps.mkdirSync(dirname(pagePath), { recursive: true });
-  fsDeps.writeFileSync(pagePath, `${JSON.stringify(page, null, 2)}\n`);
 }
 
 interface ParsePageOptions {

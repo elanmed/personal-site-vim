@@ -1,5 +1,5 @@
 import { dirname, join } from "node:path";
-import { routeFor } from "#src/server/page-routes.ts";
+import { routeFor } from "#src/server/page-artifacts.ts";
 import { isExternalUrl } from "#src/shared/utils.ts";
 
 export interface LinkContext {

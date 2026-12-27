@@ -3,8 +3,12 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { buildContent } from "#src/server/content-build.ts";
 import { CONTENT_DIR, MARKDOWN_DIR, PAGES_DIR } from "#src/server/paths.ts";
-import { setupTestContext, testFs } from "#src/server/test-helpers.ts";
-import type { Page } from "#src/shared/types.ts";
+import {
+  setupTestContext,
+  testFs,
+  writtenFile,
+  writtenPage,
+} from "#src/server/test-helpers.ts";
 
 const INDEX = [
   "---",
@@ -16,17 +20,6 @@ const INDEX = [
   "body",
   "",
 ].join("\n");
-
-function written(path: string): string {
-  const content = testFs._files.get(path);
-  assert.ok(content !== undefined);
-
-  return content;
-}
-
-function writtenPage(path: string): Page {
-  return JSON.parse(written(path)) as Page;
-}
 
 describe("#buildContent", () => {
   beforeEach(() => {
@@ -61,7 +54,7 @@ describe("#buildContent", () => {
         ],
       ],
     });
-    assert.equal(written(join(MARKDOWN_DIR, "index.md")), INDEX);
+    assert.equal(writtenFile(join(MARKDOWN_DIR, "index.md")), INDEX);
   });
 
   it("stamps a resolved link target on every char of the link span (§14.1)", () => {
@@ -139,7 +132,7 @@ describe("#buildContent", () => {
       writtenPage(join(PAGES_DIR, "blog/index.json")).title,
       "Personal site",
     );
-    assert.equal(written(join(MARKDOWN_DIR, "blog/index.md")), INDEX);
+    assert.equal(writtenFile(join(MARKDOWN_DIR, "blog/index.md")), INDEX);
   });
 
   it("fails naming the file when the source contains a tab", () => {

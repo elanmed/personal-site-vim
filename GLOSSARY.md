@@ -71,3 +71,10 @@ One thing a **Grid state** action asks of the grid beyond the next state — scr
 **Layout effect**:
 One thing a layout change asks of the row window once the re-wrapped **ScreenRows** have rendered: re-measure the row heights when the cell size changed, or reveal the **ScreenCursor**'s **ScreenRow** when only the viewport height changed. The layout store holds them pending until Grid flushes them from a layout effect.
 _Avoid_: layout callback
+
+**Route**:
+The URL path a source file serves at, derived from its path with no extension: `index` → `/`, `blog/index` → `/blog`, `blog/post` → `/blog/post`; no trailing slash.
+
+**Page artifact**:
+One **Document** as the build emits it: the page JSON (`title`, `description`, `lines`) under `dist/pages/` and the raw markdown copy under `dist/markdown/`, both mirroring the source path. One module owns the **Route** ↔ artifact mapping, the duplicate-route rule, and reading and writing both files.
+_Avoid_: page data, manifest
