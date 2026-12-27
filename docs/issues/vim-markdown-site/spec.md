@@ -453,7 +453,7 @@ interface MdCursor {
 
 ### 12.3 Cursor paint
 
-The Cursor's Cell renders with the `Cursor` highlight group's colours **in place of** the Char's own group, so a cursor on `markup.heading.1` reads as a solid block. Legal on any Cell, filler included. Every cell span carries its own group in `data-group`; the cursor is a separate marker attribute on the span, styled only under `@media (pointer: fine)` (§12.4). Repainted by toggling the marker on the affected cell spans — no Row re-render. The Cell pulses on a CSS animation.
+The Cursor's Cell renders with the `Cursor` highlight group's colours **in place of** the Char's own group, so a cursor on `markup.heading.1` reads as a solid block. Legal on any Cell, filler included. Every cell span carries its own group in `data-group`; the cursor is a separate marker attribute on the span, styled only under `@media (pointer: fine)` (§12.4). Repainted by toggling the marker on the affected cell spans — no Row re-render. The Cell pulses on a CSS animation. Sitting in a **Link run**, the Cursor underlines that whole run, wherever it wrapped (§17).
 
 ### 12.4 Coarse pointers
 
@@ -603,7 +603,8 @@ One gesture: a **single left click**.
 - A click on the status Row or outside the grid does nothing.
 - A click on the Gutter does nothing (§10.6).
 - A click that arrives mid-scroll settles the scroll first (§11.3), then applies to the Cell under the pointer.
-- Everything else is inert: text selection is disabled on the grid (`user-select: none`), so drag and double click paint no browser selection; double click is simply two single clicks; drag, right click (the browser's own context menu stays) and middle click have no app behaviour; no hover styling or pointer change over link Cells. The wheel remains the native scroll.
+- A **Link run** — every Cell where `gf` resolves — underlines and shows `cursor: pointer` when the pointer is over the run or the **Cursor** sits in it; the whole run, across every **ScreenRow** it wrapped onto, and either signal alone is enough. Both sit behind `@media (hover: hover) and (pointer: fine)`, so a coarse pointer never underlines. Each **ScreenRow**'s run segment carries a marker attribute holding the run's target; the client holds the active targets — the hovered run union the Cursor's run — `mouseover`/`mouseout` on the scroll container reads the run off the event target, and the underline and pointer are pure CSS off the marker, so no Row re-renders while the pointer moves within one run. The underline is a decoration, not a **Highlight group** — no palette variable.
+- Everything else is inert: text selection is disabled on the grid (`user-select: none`), so drag and double click paint no browser selection; double click is simply two single clicks; drag, right click (the browser's own context menu stays) and middle click have no app behaviour; hover styling and the pointer change appear on a **Link run** only. The wheel remains the native scroll.
 
 ---
 

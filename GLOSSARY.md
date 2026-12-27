@@ -15,6 +15,10 @@ _Avoid_: Line, screen line
 The unit of an **MdRow**: one character with exactly one **highlight group** and, when it is part of one, a link target.
 _Avoid_: Char, glyph
 
+**Link run**:
+Every **MdCell** of one link's source span — `[`, label, `]`, `(`, URL, `)` — sharing one resolved target: the cells where `gf` resolves and a click follows. It can straddle **ScreenRows** when the **MdRow** wraps.
+_Avoid_: link span, anchor
+
 **Highlight group**:
 The named semantic role painted onto a **ScreenCell** (`text`, `markup.heading.1`, `markup.link.url`, …), keyed by the theme.
 _Avoid_: Style, class, token
