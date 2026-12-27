@@ -410,7 +410,7 @@ Mid-scroll the Cursor stays where it logically is (off-screen if it is). A key p
 
 ### 11.4 Key motions and re-render
 
-- Zero scroll margin: after any motion, `scrollToIndex(cursorRow, { align: "auto" })` scrolls the minimum needed to keep the Cursor's Row visible, so `j` at the bottom Row scrolls by one Row.
+- Zero scroll margin: after any motion, the viewport scrolls the minimum needed to keep the Cursor's Row visible (`revealViewport`, written through the virtualizer's `scrollToOffset` — not `scrollToIndex`'s `align: "auto"`, which trusts the virtualizer's cached scroll offset and so mis-scrolls mid-scroll), so `j` at the bottom Row scrolls by one Row.
 - One grid component owns all state (Document, Cursor, desired column, geometry) and maps `virtualItems` to memoised `Row` components taking `cursorCol`; a cursor move re-renders only the two affected Rows.
 - Cells are plain spans written from the `Char`s — no direct DOM writes, no mutable store.
 

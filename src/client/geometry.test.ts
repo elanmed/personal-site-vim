@@ -5,6 +5,8 @@ import {
   fitScreenGeometry,
   layoutScreenRows,
   recomputeScreenLayout,
+  revealViewport,
+  snapScrollOffset,
   watchDevicePixelRatio,
   wrap,
   type CellSize,
@@ -34,6 +36,66 @@ describe("#fitScreenGeometry", () => {
       fitScreenGeometry({ cellW: 10, cellH: 20 }, { width: 5, height: 25 }),
       { cellW: 10, cellH: 20, cols: 0, rows: 0 },
     );
+  });
+});
+
+describe("#revealViewport", () => {
+  it("leaves the Viewport alone when the ScreenRow is already visible", () => {
+    assert.deepEqual(
+      revealViewport({ topScreenRow: 4, rows: 5 }, { cursorScreenRow: 6 }),
+      { topScreenRow: 4, rows: 5 },
+    );
+  });
+
+  it("scrolls up just enough when the ScreenRow is above the Viewport", () => {
+    assert.deepEqual(
+      revealViewport({ topScreenRow: 4, rows: 5 }, { cursorScreenRow: 2 }),
+      { topScreenRow: 2, rows: 5 },
+    );
+  });
+
+  it("scrolls down just enough when the ScreenRow is below the Viewport", () => {
+    assert.deepEqual(
+      revealViewport({ topScreenRow: 4, rows: 5 }, { cursorScreenRow: 9 }),
+      { topScreenRow: 5, rows: 5 },
+    );
+  });
+
+  it("treats a zero-height Viewport as one Row", () => {
+    assert.deepEqual(
+      revealViewport({ topScreenRow: 0, rows: 0 }, { cursorScreenRow: 3 }),
+      { topScreenRow: 3, rows: 0 },
+    );
+  });
+});
+
+describe("#snapScrollOffset", () => {
+  it("rounds the offset to the nearest ScreenRow and reports that Row's offset", () => {
+    assert.deepEqual(snapScrollOffset(52, { cellH: 20 }), {
+      topScreenRow: 3,
+      scrollTop: 60,
+    });
+  });
+
+  it("keeps an offset already on a ScreenRow boundary", () => {
+    assert.deepEqual(snapScrollOffset(40, { cellH: 20 }), {
+      topScreenRow: 2,
+      scrollTop: 40,
+    });
+  });
+
+  it("rounds an offset below half a Row back to the Row above", () => {
+    assert.deepEqual(snapScrollOffset(29, { cellH: 20 }), {
+      topScreenRow: 1,
+      scrollTop: 20,
+    });
+  });
+
+  it("snaps a fractional Row height to its exact pixel offset", () => {
+    assert.deepEqual(snapScrollOffset(50, { cellH: 31.5 }), {
+      topScreenRow: 2,
+      scrollTop: 63,
+    });
   });
 });
 

@@ -11,6 +11,8 @@ import {
 } from "@tanstack/redact";
 import {
   createScreenLayoutStore,
+  revealViewport,
+  snapScrollOffset,
   watchDevicePixelRatio,
   type CellSize,
   type ContainerBox,
@@ -20,6 +22,7 @@ import {
 import {
   clampMdCursor,
   moveMdCursor,
+  settleMdCursor,
   toScreenCursor,
   type MdCursor,
   type ScreenCursor,
@@ -42,6 +45,7 @@ const GRID_PADDING = 16;
 const OVERSCAN = 4;
 const CELL_WIDTH_PADDING = 1;
 const CELL_HEIGHT_PADDING = 8;
+const SCROLL_IDLE_MS = 120;
 const NO_SCREEN_ROWS: ScreenRow[] = [];
 const HELP_SECTIONS = groupKeymap();
 
@@ -98,6 +102,10 @@ function measureGrid(elements: {
   };
 }
 
+function topScreenRowAt(scroll: HTMLDivElement, cellH: number): number {
+  return snapScrollOffset(scroll.scrollTop, { cellH }).topScreenRow;
+}
+
 interface GridProps {
   page: Page;
 }
@@ -105,6 +113,7 @@ interface GridProps {
 export function Grid({ page }: GridProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const topScreenRowRef = useRef(0);
   const probeRef = useRef<HTMLSpanElement | null>(null);
   const layoutStore = useMemo(
     () =>
@@ -142,6 +151,49 @@ export function Grid({ page }: GridProps) {
     setHelpOpen(false);
     storeHelpSeen({ storage: window.localStorage });
   }, []);
+  const settleScroll = useCallback(
+    (options: {
+      scroll: HTMLDivElement;
+      geometry: ScreenGeometry;
+      screenRows: ScreenRow[];
+      mdCursor: MdCursor;
+    }): { mdCursor: MdCursor; topScreenRow: number } => {
+      const { scroll, geometry, screenRows, mdCursor } = options;
+      const snapped = snapScrollOffset(scroll.scrollTop, {
+        cellH: geometry.cellH,
+      });
+
+      if (scroll.scrollTop !== snapped.scrollTop) {
+        scroll.scrollTop = snapped.scrollTop;
+      }
+
+      const previousTopScreenRow = topScreenRowRef.current;
+      topScreenRowRef.current = snapped.topScreenRow;
+
+      if (
+        screenRows.length === 0 ||
+        previousTopScreenRow === snapped.topScreenRow
+      ) {
+        return { mdCursor, topScreenRow: snapped.topScreenRow };
+      }
+
+      const settled = settleMdCursor(screenRows, {
+        mdCursor,
+        previousViewport: {
+          topScreenRow: previousTopScreenRow,
+          rows: geometry.rows,
+        },
+        nextViewport: {
+          topScreenRow: snapped.topScreenRow,
+          rows: geometry.rows,
+        },
+      });
+      setMdCursor(settled);
+
+      return { mdCursor: settled, topScreenRow: snapped.topScreenRow };
+    },
+    [],
+  );
 
   const geometry = layout?.geometry ?? null;
   const screenRows = layout?.screenRows ?? NO_SCREEN_ROWS;
@@ -180,6 +232,13 @@ export function Grid({ page }: GridProps) {
         return;
       }
 
+      const settled = settleScroll({
+        scroll,
+        geometry,
+        screenRows,
+        mdCursor,
+      });
+
       const resolution = resolveKey({
         pending,
         label,
@@ -213,21 +272,29 @@ export function Grid({ page }: GridProps) {
         return;
       }
 
+      const viewport = {
+        topScreenRow: settled.topScreenRow,
+        rows: geometry.rows,
+      };
       const nextCursor = moveMdCursor({
         mdRows: page.lines,
         screenRows,
-        mdCursor,
+        mdCursor: settled.mdCursor,
         motion: resolution.motion,
-        viewport: {
-          topScreenRow: Math.round(scroll.scrollTop / geometry.cellH),
-          rows: geometry.rows,
-        },
+        viewport,
       });
       setMdCursor(nextCursor);
-      virtualizer.scrollToIndex(
-        toScreenCursor(screenRows, { mdCursor: nextCursor }).screenRow,
-        { align: "auto" },
-      );
+
+      const cursorScreenRow = toScreenCursor(screenRows, {
+        mdCursor: nextCursor,
+      }).screenRow;
+      const revealed = revealViewport(viewport, { cursorScreenRow });
+      if (revealed.topScreenRow !== viewport.topScreenRow) {
+        virtualizer.scrollToOffset(revealed.topScreenRow * geometry.cellH, {
+          align: "start",
+        });
+        topScreenRowRef.current = revealed.topScreenRow;
+      }
     };
 
     window.addEventListener("keydown", onKeyDown);
@@ -242,8 +309,38 @@ export function Grid({ page }: GridProps) {
     helpOpen,
     closeHelp,
     mdCursor,
+    settleScroll,
     virtualizer,
   ]);
+
+  useEffect(() => {
+    const scroll = scrollRef.current;
+    if (helpOpen || scroll === null || geometry === null) return;
+
+    let idleTimer: number | null = null;
+    const clearIdleTimer = () => {
+      if (idleTimer === null) return;
+      window.clearTimeout(idleTimer);
+      idleTimer = null;
+    };
+    const settleNow = () => {
+      clearIdleTimer();
+      settleScroll({ scroll, geometry, screenRows, mdCursor });
+    };
+    const onScroll = () => {
+      clearIdleTimer();
+      idleTimer = window.setTimeout(settleNow, SCROLL_IDLE_MS);
+    };
+
+    scroll.addEventListener("scrollend", settleNow);
+    scroll.addEventListener("scroll", onScroll);
+
+    return () => {
+      scroll.removeEventListener("scrollend", settleNow);
+      scroll.removeEventListener("scroll", onScroll);
+      clearIdleTimer();
+    };
+  }, [settleScroll, helpOpen, geometry, screenRows, mdCursor]);
 
   useEffect(() => {
     storeMdCursor({ storage: window.localStorage, mdCursor });
@@ -291,10 +388,33 @@ export function Grid({ page }: GridProps) {
 
     if (layoutState.cursorNeedsScroll && screenCursor !== null) {
       virtualizer.scrollToIndex(screenCursor.screenRow, { align: "auto" });
+      const scroll = scrollRef.current;
+      if (scroll !== null) {
+        topScreenRowRef.current = topScreenRowAt(
+          scroll,
+          layoutState.layout.geometry.cellH,
+        );
+      }
     }
 
     layoutStore.settle();
   }, [layoutStore, layoutState, screenCursor, virtualizer, helpOpen]);
+
+  useLayoutEffect(() => {
+    if (geometry === null) return;
+    const scroll = scrollRef.current;
+    if (scroll === null) return;
+
+    topScreenRowRef.current = topScreenRowAt(scroll, geometry.cellH);
+  }, [geometry]);
+
+  useLayoutEffect(() => {
+    if (helpOpen) return;
+    const scroll = scrollRef.current;
+    if (scroll === null || geometry === null) return;
+
+    settleScroll({ scroll, geometry, screenRows, mdCursor });
+  }, [helpOpen, settleScroll, geometry, screenRows, mdCursor]);
 
   useLayoutEffect(() => {
     if (layout === null) return;

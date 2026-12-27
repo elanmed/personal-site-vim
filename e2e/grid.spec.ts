@@ -701,6 +701,114 @@ test("Ctrl-D and Ctrl-U scroll the Cursor's Row into view (§11.4, §12.2)", asy
   await expectCursorRowVisible(page);
 });
 
+test("a scroll that ends between Rows snaps to one and moves the Cursor to the Cell under its screen position (§11.3)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long" });
+
+  const { cellH, totalRows, visibleRows } = await gridWindow(page);
+  expect(totalRows).toBeGreaterThan(visibleRows + 1);
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+
+  await page.mouse.move(180, 100);
+  await page.mouse.wheel(0, cellH * 2 + cellH / 4);
+
+  await expect
+    .poll(async () => Math.round(await gridScrollOffset(page)))
+    .toBe(Math.round(cellH * 2));
+  await expect
+    .poll(async () => cursorPosition(page))
+    .toEqual({ row: 2, col: 0, ch: "T" });
+});
+
+test("a settled scroll clamps the desired column to the landed Row and takes it as the new desired column (§11.3)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long" });
+
+  const { cellH } = await gridWindow(page);
+
+  await page.keyboard.press("$");
+  expect(await cursorPosition(page)).toEqual({ row: 0, col: 16, ch: "t" });
+
+  await page.mouse.move(180, 100);
+  await page.mouse.wheel(0, cellH + cellH / 4);
+
+  await expect
+    .poll(async () => cursorPosition(page))
+    .toEqual({ row: 1, col: 0, ch: " " });
+
+  await page.keyboard.press("k");
+  await expect
+    .poll(async () => cursorPosition(page))
+    .toEqual({ row: 0, col: 0, ch: "#" });
+});
+
+test("the idle debounce settles a scroll whose scrollend never reaches the container (§11.3)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long" });
+
+  const { cellH } = await gridWindow(page);
+
+  await page.evaluate(() => {
+    window.addEventListener(
+      "scrollend",
+      (event) => event.stopPropagation(),
+      true,
+    );
+  });
+
+  await page.locator("[data-grid-scroll]").evaluate(
+    async (scroll, scrollTop) => {
+      scroll.scrollTop = scrollTop;
+      await new Promise((resolve) => {
+        requestAnimationFrame(() => {
+          resolve(null);
+        });
+      });
+    },
+    cellH * 2 + cellH / 4,
+  );
+
+  await expect
+    .poll(async () => Math.round(await gridScrollOffset(page)))
+    .toBe(Math.round(cellH * 2));
+  await expect
+    .poll(async () => cursorPosition(page))
+    .toEqual({ row: 2, col: 0, ch: "T" });
+});
+
+test("a key pressed mid-scroll settles first, then the motion applies (§11.3)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long" });
+
+  const { cellH } = await gridWindow(page);
+
+  await page.locator("[data-grid-scroll]").evaluate(
+    async (scroll, scrollTop) => {
+      const ended = new Promise<void>((resolve) => {
+        scroll.addEventListener("scrollend", () => resolve(), { once: true });
+      });
+
+      scroll.scrollTop = scrollTop;
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "j", cancelable: true }),
+      );
+      await ended;
+    },
+    cellH + cellH * 0.4,
+  );
+
+  await expect
+    .poll(async () => cursorPosition(page))
+    .toEqual({ row: 2, col: 0, ch: "T" });
+  await expect
+    .poll(async () => Math.round(await gridScrollOffset(page)))
+    .toBe(Math.round(cellH));
+});
+
 async function screenCols(page: Page) {
   return page
     .locator("[data-grid-scroll] [data-row]")

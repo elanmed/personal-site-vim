@@ -22,6 +22,39 @@ export interface Viewport {
   rows: number;
 }
 
+export function revealViewport(
+  viewport: Viewport,
+  options: { cursorScreenRow: number },
+): Viewport {
+  const rows = Math.max(viewport.rows, 1);
+
+  if (options.cursorScreenRow < viewport.topScreenRow) {
+    return { topScreenRow: options.cursorScreenRow, rows: viewport.rows };
+  }
+  if (options.cursorScreenRow >= viewport.topScreenRow + rows) {
+    return {
+      topScreenRow: options.cursorScreenRow - rows + 1,
+      rows: viewport.rows,
+    };
+  }
+
+  return viewport;
+}
+
+export interface SnappedScroll {
+  topScreenRow: number;
+  scrollTop: number;
+}
+
+export function snapScrollOffset(
+  scrollTop: number,
+  options: { cellH: number },
+): SnappedScroll {
+  const topScreenRow = Math.round(scrollTop / options.cellH);
+
+  return { topScreenRow, scrollTop: topScreenRow * options.cellH };
+}
+
 export function fitScreenGeometry(
   cellSize: CellSize,
   box: ContainerBox,

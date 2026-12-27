@@ -212,8 +212,7 @@ test("a viewport change while the help dialog is open defers the cursor scroll u
   await boot(page, { path: "/long" });
 
   const scroll = page.locator("[data-grid-scroll]");
-  await page.mouse.move(180, 100);
-  await page.mouse.wheel(0, 400);
+  await page.keyboard.press("G");
   await expect
     .poll(async () => scroll.evaluate((el) => el.scrollTop))
     .toBeGreaterThan(0);
@@ -230,7 +229,7 @@ test("a viewport change while the help dialog is open defers the cursor scroll u
   await expect(dialog).toBeHidden();
   await expect
     .poll(async () => scroll.evaluate((el) => el.scrollTop))
-    .toBeLessThan(before);
+    .toBeGreaterThan(before);
 });
 
 test("every key other than the close keys is ignored while the help dialog is open (§16.5)", async ({
