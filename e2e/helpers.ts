@@ -1,8 +1,29 @@
 import { expect, type Page } from "@playwright/test";
 
-interface BootOptions {
-  path: string;
+interface WindowSize {
+  width: number;
+  height: number;
+}
+
+export const NARROW_WINDOW: WindowSize = { width: 360, height: 240 };
+export const WIDE_WINDOW: WindowSize = { width: 720, height: 480 };
+
+interface StoredSeed {
+  theme?: string;
   helpSeen?: boolean;
+}
+
+interface StoredSnapshot {
+  theme: string | null;
+  helpSeen: string | null;
+  cursor: string | null;
+}
+
+interface BootOptions {
+  path?: string;
+  viewport?: WindowSize;
+  colorScheme?: "light" | "dark";
+  stored?: StoredSeed;
 }
 
 export interface CursorPosition {
@@ -11,20 +32,49 @@ export interface CursorPosition {
   ch: string;
 }
 
-export async function boot(page: Page, options: BootOptions = { path: "/" }) {
-  if (options.helpSeen !== false) {
-    await page.addInitScript(() => {
-      localStorage.setItem("helpSeen", "true");
-    });
-  }
+async function seedStoredState(page: Page, stored: StoredSeed) {
+  const entries: [string, string][] = [];
+  if (stored.helpSeen !== false) entries.push(["helpSeen", "true"]);
+  if (stored.theme !== undefined) entries.push(["theme", stored.theme]);
 
-  await page.goto(options.path);
+  await page.addInitScript((pairs) => {
+    for (const [key, value] of pairs) {
+      localStorage.setItem(key, value);
+    }
+  }, entries);
+}
+
+async function expectGridReady(page: Page) {
   await expect(page.locator("[data-app-ready]")).toBeVisible();
+  await expect(
+    page.locator("[data-grid-scroll] [data-row]").first(),
+  ).toBeVisible();
+}
+
+export async function boot(page: Page, options: BootOptions = {}) {
+  if (options.colorScheme !== undefined) {
+    await page.emulateMedia({ colorScheme: options.colorScheme });
+  }
+  if (options.viewport !== undefined) {
+    await page.setViewportSize(options.viewport);
+  }
+  await seedStoredState(page, options.stored ?? {});
+
+  await page.goto(options.path ?? "/");
+  await expectGridReady(page);
 }
 
 export async function reload(page: Page) {
   await page.reload();
-  await expect(page.locator("[data-app-ready]")).toBeVisible();
+  await expectGridReady(page);
+}
+
+export async function storedState(page: Page): Promise<StoredSnapshot> {
+  return page.evaluate(() => ({
+    theme: localStorage.getItem("theme"),
+    helpSeen: localStorage.getItem("helpSeen"),
+    cursor: localStorage.getItem("cursor"),
+  }));
 }
 
 export async function expectStatus(page: Page, expected: string) {

@@ -1,5 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { boot, expectStatus, reload } from "#e2e/helpers.ts";
+import {
+  boot,
+  expectStatus,
+  NARROW_WINDOW,
+  reload,
+  storedState,
+} from "#e2e/helpers.ts";
 
 async function openHelp(page: Page): Promise<Locator> {
   await page.keyboard.press("?");
@@ -122,8 +128,7 @@ test("the help dialog is a modal dialog rendering every binding from the keymap 
 test("the help dialog lays its rows out in two text columns styled from the root palette variables (§16.3)", async ({
   page,
 }) => {
-  await page.emulateMedia({ colorScheme: "dark" });
-  await boot(page);
+  await boot(page, { colorScheme: "dark" });
   await page.keyboard.press("?");
 
   const dialog = page.locator("dialog[data-help]");
@@ -181,8 +186,7 @@ test("the help dialog closes on Esc and ? (§16.5)", async ({ page }) => {
 test("while the help dialog is open the grid is inert: no motions, theme toggle or scroll (§16.4)", async ({
   page,
 }) => {
-  await page.emulateMedia({ colorScheme: "dark" });
-  await boot(page, { path: "/long" });
+  await boot(page, { path: "/long", colorScheme: "dark" });
   await page.keyboard.press("l");
   const dialog = await openHelp(page);
 
@@ -196,7 +200,7 @@ test("while the help dialog is open the grid is inert: no motions, theme toggle 
 
   await expect(dialog).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  expect(await page.evaluate(() => localStorage.getItem("theme"))).toBeNull();
+  expect((await storedState(page)).theme).toBeNull();
 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
@@ -235,8 +239,7 @@ test("a viewport change while the help dialog is open defers the cursor scroll u
 test("every key other than the close keys is ignored while the help dialog is open (§16.5)", async ({
   page,
 }) => {
-  await page.emulateMedia({ colorScheme: "dark" });
-  await boot(page);
+  await boot(page, { colorScheme: "dark" });
   const dialog = await openHelp(page);
 
   for (const key of [
@@ -256,7 +259,7 @@ test("every key other than the close keys is ignored while the help dialog is op
 
   await expect(dialog).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  expect(await page.evaluate(() => localStorage.getItem("theme"))).toBeNull();
+  expect((await storedState(page)).theme).toBeNull();
 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
@@ -344,8 +347,7 @@ test("a stale close event does not close a reopened help dialog (§16.1)", async
 test("the help dialog shrinks to fit a small viewport without overflowing (§16.3)", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 360, height: 240 });
-  await boot(page);
+  await boot(page, { viewport: NARROW_WINDOW });
   await page.keyboard.press("?");
 
   const dialog = page.locator("dialog[data-help]");
@@ -370,18 +372,18 @@ test("the help dialog shrinks to fit a small viewport without overflowing (§16.
 test("the help dialog opens on a first visit and records the visit when it is first closed (§16.1)", async ({
   page,
 }) => {
-  await boot(page, { path: "/", helpSeen: false });
+  await boot(page, { stored: { helpSeen: false } });
   const dialog = page.locator("dialog[data-help]");
   await expect(dialog).toBeVisible();
-  expect(await storedHelpSeen(page)).toBeNull();
+  expect((await storedState(page)).helpSeen).toBeNull();
 
   await reload(page);
   await expect(dialog).toBeVisible();
-  expect(await storedHelpSeen(page)).toBeNull();
+  expect((await storedState(page)).helpSeen).toBeNull();
 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  expect(await storedHelpSeen(page)).toBe("true");
+  expect((await storedState(page)).helpSeen).toBe("true");
   expect(
     await page.evaluate(() =>
       document.activeElement?.hasAttribute("data-grid"),
@@ -394,26 +396,22 @@ test("the help dialog opens on a first visit and records the visit when it is fi
   await expect(dialog).toBeVisible();
 });
 
-async function storedHelpSeen(page: Page) {
-  return page.evaluate(() => localStorage.getItem("helpSeen"));
-}
-
 test.describe("on a coarse pointer", () => {
   test.use({ hasTouch: true });
 
   test("the help dialog does not open on a first visit but ? still opens it (§16.1)", async ({
     page,
   }) => {
-    await boot(page, { path: "/", helpSeen: false });
+    await boot(page, { stored: { helpSeen: false } });
     const dialog = page.locator("dialog[data-help]");
     await expect(dialog).toBeHidden();
-    expect(await storedHelpSeen(page)).toBeNull();
+    expect((await storedState(page)).helpSeen).toBeNull();
 
     await page.keyboard.press("?");
     await expect(dialog).toBeVisible();
 
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
-    expect(await storedHelpSeen(page)).toBe("true");
+    expect((await storedState(page)).helpSeen).toBe("true");
   });
 });
