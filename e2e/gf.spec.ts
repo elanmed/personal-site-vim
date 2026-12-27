@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { boot, expectStatus } from "#e2e/helpers.ts";
+import { boot, expectCursor, expectStatus } from "#e2e/helpers.ts";
 
 test("gf follows an internal link in the same tab (§14.3)", async ({
   page,
@@ -40,7 +40,7 @@ test("gf opens an external link in a new tab without an opener and leaves the Cu
   expect(popup.url()).toBe("https://example.com/");
   expect(await popup.evaluate(() => window.opener === null)).toBe(true);
   expect(new URL(page.url()).pathname).toBe("/links");
-  expect(await page.locator('[data-group="Cursor"]').textContent()).toBe(")");
+  await expectCursor(page, { screenRow: 4, screenCol: 29, ch: ")" });
   expect(
     await page.locator("[data-grid-scroll]").evaluate((el) => el.scrollTop),
   ).toBe(0);

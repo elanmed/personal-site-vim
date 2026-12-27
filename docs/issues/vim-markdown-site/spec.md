@@ -454,7 +454,7 @@ interface MdCursor {
 
 ### 12.3 Cursor paint
 
-The Cursor's Cell renders with the `Cursor` highlight group's colours **in place of** the Char's own group, so a cursor on `markup.heading.1` reads as a solid block. Legal on any Cell, filler included. Every cell span carries its own group in `data-group`; the cursor is a separate marker attribute on the span, styled only under `@media (pointer: fine)` (§12.4). Repainted by toggling the marker on the affected cell spans — no Row re-render. The Cell pulses on a CSS animation. Sitting in a **Link run**, the Cursor underlines that whole run, wherever it wrapped (§17).
+The Cursor's Cell renders with the `Cursor` highlight group's colours **in place of** the Char's own group, so a cursor on `markup.heading.1` reads as a solid block. Legal on any Cell, filler included. Every cell span carries its own group in `data-group`; the cursor is a separate marker attribute on the span, styled only under `@media (pointer: fine)` (§12.4). Repainted by toggling the marker on the affected cell spans — no Row re-render. The Cell pulses on a CSS animation. Sitting in a **Link run**, the Cursor underlines that whole run, wherever it wrapped (§17). The grid states the **ScreenCursor**'s position on the `data-grid` element as `data-cursor-row` and `data-cursor-col`, and the Cursor Cell's Char as `data-cursor-ch`, so the Playwright specs read the Cursor's position instead of deriving it from **ScreenCell** order (§19.3).
 
 ### 12.4 Coarse pointers
 

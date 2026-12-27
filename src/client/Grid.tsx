@@ -19,6 +19,7 @@ import {
 } from "#src/client/geometry.ts";
 import {
   clampMdCursor,
+  screenCellAt,
   toScreenCursor,
   type ScreenCursor,
 } from "#src/client/cursor.ts";
@@ -179,6 +180,11 @@ export function Grid({ page }: GridProps) {
     () =>
       screenRows.length === 0 ? null : toScreenCursor(screenRows, { mdCursor }),
     [screenRows, mdCursor],
+  );
+  const cursorCell = useMemo(
+    () =>
+      screenCursor === null ? null : screenCellAt(screenRows, screenCursor),
+    [screenRows, screenCursor],
   );
 
   const cellH = geometry?.cellH ?? 0;
@@ -343,6 +349,9 @@ export function Grid({ page }: GridProps) {
     <div
       ref={containerRef}
       data-grid=""
+      data-cursor-row={screenCursor?.screenRow}
+      data-cursor-col={screenCursor?.screenCol}
+      data-cursor-ch={cursorCell?.ch}
       tabIndex={-1}
       style={{
         position: "relative",

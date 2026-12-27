@@ -5,7 +5,7 @@ import type {
   ScreenRow,
   Viewport,
 } from "#src/client/geometry.ts";
-import type { MdRow } from "#src/shared/types.ts";
+import type { MdRow, ScreenCell } from "#src/shared/types.ts";
 
 export interface MdCursor {
   mdRow: number;
@@ -64,6 +64,18 @@ export function toScreenCursor(
     screenRow: screenRowIndex,
     screenCol: mdCursor.mdCol - screenRow.fromMdCol,
   };
+}
+
+export function screenCellAt(
+  screenRows: ScreenRow[],
+  screenCursor: ScreenCursor,
+): ScreenCell {
+  const screenRow = screenRows[screenCursor.screenRow];
+  assertAtRuntime(screenRow !== undefined);
+  const cell = screenRow.cells[screenCursor.screenCol];
+  assertAtRuntime(cell !== undefined);
+
+  return cell;
 }
 
 export function toMdCursor(

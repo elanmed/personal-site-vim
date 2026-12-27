@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { boot, expectStatus, reload } from "#e2e/helpers.ts";
+import {
+  boot,
+  cursorPosition,
+  expectCursor,
+  expectStatus,
+  reload,
+} from "#e2e/helpers.ts";
 
 test.use({ viewport: { width: 360, height: 240 } });
 
@@ -262,71 +268,52 @@ test("paints the Cursor group on the Cursor's Cell in place of the Char's own gr
   );
 });
 
-async function cursorPosition(page: Page) {
-  const position = await page
-    .locator('[data-group="Cursor"]')
-    .evaluate((el) => {
-      const row = el.parentElement;
-      if (row === null) return null;
-      return {
-        row: Number(row.getAttribute("data-row")),
-        col: Array.from(row.children).indexOf(el),
-        ch: el.textContent,
-      };
-    });
-
-  expect(position).not.toBeNull();
-  if (position === null) return { row: -1, col: -1, ch: "" };
-
-  return position;
-}
-
 test("the keymap moves the Cursor across Rows and along the Line (§12.2)", async ({
   page,
 }) => {
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
 
   await page.keyboard.press("l");
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 1, ch: " " });
+  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: " " });
 
   await page.keyboard.press("$");
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 14, ch: "e" });
+  await expectCursor(page, { screenRow: 0, screenCol: 14, ch: "e" });
 
   await page.keyboard.press("0");
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
 
   await page.keyboard.press("j");
-  expect(await cursorPosition(page)).toEqual({ row: 1, col: 0, ch: " " });
+  await expectCursor(page, { screenRow: 1, screenCol: 0, ch: " " });
 
   await page.keyboard.press("k");
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
 });
 
 test("the arrow keys move the Cursor as h j k l (§12.2)", async ({ page }) => {
   await page.keyboard.press("ArrowRight");
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 1, ch: " " });
+  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: " " });
 
   await page.keyboard.press("ArrowDown");
-  expect(await cursorPosition(page)).toEqual({ row: 1, col: 0, ch: " " });
+  await expectCursor(page, { screenRow: 1, screenCol: 0, ch: " " });
 
   await page.keyboard.press("ArrowUp");
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 1, ch: " " });
+  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: " " });
 
   await page.keyboard.press("ArrowLeft");
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
 });
 
 test("e repeats from one word's last Cell to the next word's last Cell (§12.2)", async ({
   page,
 }) => {
   await page.keyboard.press("e");
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 9, ch: "l" });
+  await expectCursor(page, { screenRow: 0, screenCol: 9, ch: "l" });
 
   await page.keyboard.press("e");
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 14, ch: "e" });
+  await expectCursor(page, { screenRow: 0, screenCol: 14, ch: "e" });
 
   await page.keyboard.press("e");
-  expect(await cursorPosition(page)).toEqual({ row: 2, col: 0, ch: "A" });
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "A" });
 });
 
 test("the Cursor Cell pulses (§12.3)", async ({ page }) => {
@@ -347,18 +334,7 @@ test("$ stops at the current ScreenRow's last Cell (§12.2)", async ({
   await page.keyboard.press("j");
   await page.keyboard.press("$");
 
-  const cols = await page
-    .locator('[data-row][data-line="2"]')
-    .first()
-    .locator("span")
-    .count();
-  const breakSpace = PARAGRAPH.slice(0, cols).lastIndexOf(" ");
-
-  expect(await cursorPosition(page)).toEqual({
-    row: 2,
-    col: breakSpace,
-    ch: " ",
-  });
+  await expectCursor(page, { screenRow: 2, screenCol: 17, ch: " " });
 });
 
 test("0 stops at the current ScreenRow's first Cell (§12.2)", async ({
@@ -370,22 +346,10 @@ test("0 stops at the current ScreenRow's first Cell (§12.2)", async ({
   await page.keyboard.press("l");
   await page.keyboard.press("l");
 
-  const text = await page.locator('[data-row="3"]').textContent();
-  expect(text).not.toBeNull();
-  if (text === null) return;
-
-  expect(await cursorPosition(page)).toEqual({
-    row: 3,
-    col: 1,
-    ch: text.charAt(1),
-  });
+  await expectCursor(page, { screenRow: 3, screenCol: 1, ch: "e" });
 
   await page.keyboard.press("0");
-  expect(await cursorPosition(page)).toEqual({
-    row: 3,
-    col: 0,
-    ch: text.charAt(0),
-  });
+  await expectCursor(page, { screenRow: 3, screenCol: 0, ch: "p" });
 });
 
 test("the Cursor is stored in localStorage and restored on refresh", async ({
@@ -400,7 +364,7 @@ test("the Cursor is stored in localStorage and restored on refresh", async ({
 
   await reload(page);
 
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 2, ch: "P" });
+  await expectCursor(page, { screenRow: 0, screenCol: 2, ch: "P" });
 });
 
 async function keydownPrevented(
@@ -429,10 +393,10 @@ test("a matched key suppresses the browser's own binding (§12.2)", async ({
 test("gg moves only once the second g arrives (§12.2)", async ({ page }) => {
   await page.keyboard.press("$");
   await page.keyboard.press("g");
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 14, ch: "e" });
+  await expectCursor(page, { screenRow: 0, screenCol: 14, ch: "e" });
 
   await page.keyboard.press("g");
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
 });
 
 test("an unmatched key leaves the Cursor put and drops the pending key (§12.2, §13.2)", async ({
@@ -440,10 +404,10 @@ test("an unmatched key leaves the Cursor put and drops the pending key (§12.2, 
 }) => {
   await page.keyboard.press("l");
   await page.keyboard.press("5");
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 1, ch: " " });
+  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: " " });
 
   await page.keyboard.press("l");
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 2, ch: "P" });
+  await expectCursor(page, { screenRow: 0, screenCol: 2, ch: "P" });
 });
 
 test("an unmatched key shows unknown key: <key> in place of the status row (§13.2, §13.3, §13.4)", async ({
@@ -478,7 +442,7 @@ test("the next keypress clears the message and is still processed (§13.3)", asy
 
   await page.keyboard.press("l");
   await expectStatus(page, "/   1:2    NORMAL");
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 1, ch: " " });
+  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: " " });
 
   await page.keyboard.press("g");
   await page.keyboard.press("x");
@@ -565,7 +529,7 @@ interface CursorRowEdges {
 async function cursorRowEdges(page: Page): Promise<CursorRowEdges | null> {
   const position = await cursorPosition(page);
   const row = await page
-    .locator(`[data-row="${String(position.row)}"]`)
+    .locator(`[data-row="${String(position.screenRow)}"]`)
     .boundingBox();
   const view = await page.locator("[data-grid-scroll]").boundingBox();
 
@@ -617,12 +581,14 @@ test("j on the bottom Row scrolls by exactly one Row to reveal the Cursor (§11.
     await page.keyboard.press("j");
   }
 
-  expect(await cursorPosition(page)).toMatchObject({ row: visibleRows - 1 });
+  expect(await cursorPosition(page)).toMatchObject({
+    screenRow: visibleRows - 1,
+  });
   expect(await gridScrollOffset(page)).toBe(0);
 
   await page.keyboard.press("j");
 
-  expect(await cursorPosition(page)).toMatchObject({ row: visibleRows });
+  expect(await cursorPosition(page)).toMatchObject({ screenRow: visibleRows });
   await expect
     .poll(async () => Math.round(await gridScrollOffset(page)))
     .toBe(Math.round(cellH));
@@ -641,7 +607,7 @@ test("G scrolls the Cursor's Row into view with the minimum scroll, and gg scrol
   await page.keyboard.press("G");
 
   const landed = await cursorPosition(page);
-  expect(landed.row).toBeGreaterThan(visibleRows);
+  expect(landed.screenRow).toBeGreaterThan(visibleRows);
   await expect.poll(async () => gridScrollOffset(page)).toBeGreaterThan(0);
   await expectCursorRowVisible(page);
   await expectCursorRowAtViewBottom(page);
@@ -649,7 +615,7 @@ test("G scrolls the Cursor's Row into view with the minimum scroll, and gg scrol
   await page.keyboard.press("g");
   await page.keyboard.press("g");
 
-  expect(await cursorPosition(page)).toMatchObject({ row: 0 });
+  expect(await cursorPosition(page)).toMatchObject({ screenRow: 0 });
   await expect.poll(async () => gridScrollOffset(page)).toBe(0);
   await expectCursorRowVisible(page);
 });
@@ -722,7 +688,7 @@ test("a scroll that ends between Rows snaps to one and clamps the Cursor into th
 
   const { cellH, totalRows, visibleRows } = await gridWindow(page);
   expect(totalRows).toBeGreaterThan(visibleRows + 1);
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
 
   await page.mouse.move(180, 100);
   await page.mouse.wheel(0, cellH * 2 + cellH / 4);
@@ -730,9 +696,7 @@ test("a scroll that ends between Rows snaps to one and clamps the Cursor into th
   await expect
     .poll(async () => Math.round(await gridScrollOffset(page)))
     .toBe(Math.round(cellH * 2));
-  await expect
-    .poll(async () => cursorPosition(page))
-    .toEqual({ row: 2, col: 0, ch: "T" });
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
 });
 
 test("a settled scroll leaves the Cursor where it is while it stays visible (§11.3)", async ({
@@ -743,7 +707,7 @@ test("a settled scroll leaves the Cursor where it is while it stays visible (§1
   const { cellH } = await gridWindow(page);
   await page.keyboard.press("j");
   await page.keyboard.press("j");
-  expect(await cursorPosition(page)).toEqual({ row: 2, col: 0, ch: "T" });
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
 
   await page.mouse.move(180, 100);
   await page.mouse.wheel(0, cellH + cellH / 4);
@@ -751,18 +715,14 @@ test("a settled scroll leaves the Cursor where it is while it stays visible (§1
   await expect
     .poll(async () => Math.round(await gridScrollOffset(page)))
     .toBe(Math.round(cellH));
-  await expect
-    .poll(async () => cursorPosition(page))
-    .toEqual({ row: 2, col: 0, ch: "T" });
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
 
   await page.mouse.wheel(0, -cellH - cellH / 4);
 
   await expect
     .poll(async () => Math.round(await gridScrollOffset(page)))
     .toBe(0);
-  await expect
-    .poll(async () => cursorPosition(page))
-    .toEqual({ row: 2, col: 0, ch: "T" });
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
 });
 
 test("a settled scroll clamps the Cursor to the bottom visible Row when it scrolls past it (§11.3)", async ({
@@ -774,14 +734,14 @@ test("a settled scroll clamps the Cursor to the bottom visible Row when it scrol
 
   await page.mouse.move(180, 100);
   await page.mouse.wheel(0, cellH * 2 + cellH / 4);
-  await expect
-    .poll(async () => cursorPosition(page))
-    .toEqual({ row: 2, col: 0, ch: "T" });
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
 
   for (let index = 0; index < visibleRows - 1; index++) {
     await page.keyboard.press("j");
   }
-  expect(await cursorPosition(page)).toMatchObject({ row: visibleRows + 1 });
+  expect(await cursorPosition(page)).toMatchObject({
+    screenRow: visibleRows + 1,
+  });
 
   await page.mouse.wheel(0, -cellH - cellH / 4);
 
@@ -790,7 +750,7 @@ test("a settled scroll clamps the Cursor to the bottom visible Row when it scrol
     .toBe(Math.round(cellH));
   await expect
     .poll(async () => cursorPosition(page))
-    .toMatchObject({ row: visibleRows, col: 0 });
+    .toMatchObject({ screenRow: visibleRows, screenCol: 0 });
 });
 
 test("a settled scroll clamps the Cursor into the viewport at its desired column (§11.3)", async ({
@@ -801,19 +761,15 @@ test("a settled scroll clamps the Cursor into the viewport at its desired column
   const { cellH } = await gridWindow(page);
 
   await page.keyboard.press("$");
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 16, ch: "t" });
+  await expectCursor(page, { screenRow: 0, screenCol: 16, ch: "t" });
 
   await page.mouse.move(180, 100);
   await page.mouse.wheel(0, cellH + cellH / 4);
 
-  await expect
-    .poll(async () => cursorPosition(page))
-    .toEqual({ row: 1, col: 0, ch: " " });
+  await expectCursor(page, { screenRow: 1, screenCol: 0, ch: " " });
 
   await page.keyboard.press("k");
-  await expect
-    .poll(async () => cursorPosition(page))
-    .toEqual({ row: 0, col: 16, ch: "t" });
+  await expectCursor(page, { screenRow: 0, screenCol: 16, ch: "t" });
 });
 
 test("the idle debounce settles a scroll whose scrollend never reaches the container (§11.3)", async ({
@@ -846,9 +802,7 @@ test("the idle debounce settles a scroll whose scrollend never reaches the conta
   await expect
     .poll(async () => Math.round(await gridScrollOffset(page)))
     .toBe(Math.round(cellH * 2));
-  await expect
-    .poll(async () => cursorPosition(page))
-    .toEqual({ row: 2, col: 0, ch: "T" });
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
 });
 
 test("a key pressed mid-scroll settles first, then the motion applies (§11.3)", async ({
@@ -873,9 +827,7 @@ test("a key pressed mid-scroll settles first, then the motion applies (§11.3)",
     cellH + cellH * 0.4,
   );
 
-  await expect
-    .poll(async () => cursorPosition(page))
-    .toEqual({ row: 2, col: 0, ch: "T" });
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
   await expect
     .poll(async () => Math.round(await gridScrollOffset(page)))
     .toBe(Math.round(cellH));
@@ -1029,15 +981,15 @@ test("a click on a Cell moves the Cursor there and sets the desired column (§17
   ).toBeVisible();
 
   await clickCellAt(page, { row: 0, col: 2 });
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 2, ch: "P" });
+  await expectCursor(page, { screenRow: 0, screenCol: 2, ch: "P" });
   await expectStatus(page, "/   1:3    NORMAL");
 
   await page.keyboard.press("j");
   await page.keyboard.press("j");
-  expect(await cursorPosition(page)).toEqual({ row: 2, col: 2, ch: "m" });
+  await expectCursor(page, { screenRow: 2, screenCol: 2, ch: "m" });
 
   await clickCellAt(page, { row: 2, col: 5 });
-  expect(await cursorPosition(page)).toEqual({ row: 2, col: 5, ch: "k" });
+  await expectCursor(page, { screenRow: 2, screenCol: 5, ch: "k" });
   await expectStatus(page, "/   3:6    NORMAL");
 });
 
@@ -1052,12 +1004,15 @@ test("a click on a filler Cell clamps to the Row's last Char and sets the desire
 
   await clickCellAt(page, { row: 0, col: 20 });
 
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 14, ch: "e" });
+  await expectCursor(page, { screenRow: 0, screenCol: 14, ch: "e" });
   await expectStatus(page, "/   1:15   NORMAL");
 
   await page.keyboard.press("j");
   await page.keyboard.press("j");
-  expect(await cursorPosition(page)).toMatchObject({ row: 2, col: 20 });
+  expect(await cursorPosition(page)).toMatchObject({
+    screenRow: 2,
+    screenCol: 20,
+  });
 });
 
 test("a click on an internal link Cell follows the link in the same tab (§17, §14.3)", async ({
@@ -1092,12 +1047,12 @@ test("a click on an external link Cell opens a new tab without an opener and lea
   expect(popup.url()).toBe("https://example.com/");
   expect(await popup.evaluate(() => window.opener === null)).toBe(true);
   expect(new URL(page.url()).pathname).toBe("/links");
-  expect(await cursorPosition(page)).toEqual({ row: 4, col: 5, ch: "p" });
+  await expectCursor(page, { screenRow: 4, screenCol: 5, ch: "p" });
   await expectStatus(page, "/links  5:6   NORMAL");
 
   await page.keyboard.press("k");
   await page.keyboard.press("j");
-  expect(await cursorPosition(page)).toEqual({ row: 4, col: 5, ch: "p" });
+  await expectCursor(page, { screenRow: 4, screenCol: 5, ch: "p" });
 });
 
 test("a click on a filler Cell of a link Row clamps to its last Char instead of following the link (§17)", async ({
@@ -1108,7 +1063,7 @@ test("a click on a filler Cell of a link Row clamps to its last Char instead of 
 
   await clickCellAt(page, { row: 2, col: 20 });
 
-  expect(await cursorPosition(page)).toEqual({ row: 2, col: 15, ch: ")" });
+  await expectCursor(page, { screenRow: 2, screenCol: 15, ch: ")" });
 });
 
 test("a click on the status row or outside the grid does nothing (§17)", async ({
@@ -1120,7 +1075,7 @@ test("a click on the status row or outside the grid does nothing (§17)", async 
   await page.locator("[data-status]").click();
   await page.mouse.click(5, 5);
 
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 1, ch: " " });
+  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: " " });
   await expectStatus(page, "/   1:2    NORMAL");
 });
 
@@ -1153,9 +1108,7 @@ test("a click that arrives mid-scroll settles the scroll first, then applies to 
   await expect
     .poll(async () => Math.round(await gridScrollOffset(page)))
     .toBe(Math.round(cellH * 2));
-  await expect
-    .poll(async () => cursorPosition(page))
-    .toEqual({ row: 2, col: 0, ch: "T" });
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
 });
 
 test("a click clears a pending key sequence (§17)", async ({ page }) => {
@@ -1165,10 +1118,10 @@ test("a click clears a pending key sequence (§17)", async ({ page }) => {
   await clickCellAt(page, { row: 0, col: 2 });
   await page.keyboard.press("g");
 
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 2, ch: "P" });
+  await expectCursor(page, { screenRow: 0, screenCol: 2, ch: "P" });
 
   await page.keyboard.press("g");
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
 });
 
 test("text selection is disabled and drag, right click and middle click do not move the Cursor (§17)", async ({
@@ -1190,7 +1143,7 @@ test("text selection is disabled and drag, right click and middle click do not m
   await page.mouse.up();
 
   expect(await page.evaluate(() => window.getSelection()?.toString())).toBe("");
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
 
   const target = await cellBox(page, { row: 2, col: 5 });
   if (target === null) return;
@@ -1202,7 +1155,7 @@ test("text selection is disabled and drag, right click and middle click do not m
       button: "right",
     },
   );
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
 
   await page.mouse.click(
     target.x + target.width / 2,
@@ -1211,5 +1164,5 @@ test("text selection is disabled and drag, right click and middle click do not m
       button: "middle",
     },
   );
-  expect(await cursorPosition(page)).toEqual({ row: 0, col: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
 });

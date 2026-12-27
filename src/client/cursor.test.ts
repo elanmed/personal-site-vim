@@ -5,6 +5,7 @@ import {
   clampCursorToViewport,
   clampMdCursor,
   moveMdCursor,
+  screenCellAt,
   screenCursorAtPoint,
   toMdCursor,
   toScreenCursor,
@@ -177,6 +178,17 @@ describe("#toScreenCursor", () => {
       }),
       { screenRow: 1, screenCol: 0 },
     );
+  });
+});
+
+describe("#screenCellAt", () => {
+  it("reads the ScreenCell at the ScreenCursor's row and column", () => {
+    // "alpha "
+    // "be[t]a "
+    assert.deepEqual(screenCellAt(PAGE_ROWS, { screenRow: 1, screenCol: 2 }), {
+      ch: "t",
+      group: "text",
+    });
   });
 });
 
