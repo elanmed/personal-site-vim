@@ -124,16 +124,11 @@ export function Grid({ page }: GridProps) {
     layoutStore.getSnapshot,
   );
   const layout = layoutState.layout;
-  const [mdCursor, setMdCursorState] = useState<MdCursor>(() =>
+  const [mdCursor, setMdCursor] = useState<MdCursor>(() =>
     clampMdCursor(page.lines, {
       mdCursor: loadMdCursor({ storage: window.localStorage }),
     }),
   );
-  const mdCursorRef = useRef(mdCursor);
-  const setMdCursor = (next: MdCursor) => {
-    mdCursorRef.current = next;
-    setMdCursorState(next);
-  };
   const [pending, setPending] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(() =>
@@ -221,7 +216,7 @@ export function Grid({ page }: GridProps) {
       const nextCursor = moveMdCursor({
         mdRows: page.lines,
         screenRows,
-        mdCursor: mdCursorRef.current,
+        mdCursor,
         motion: resolution.motion,
         viewport: {
           topScreenRow: Math.round(scroll.scrollTop / geometry.cellH),
@@ -246,6 +241,7 @@ export function Grid({ page }: GridProps) {
     pending,
     helpOpen,
     closeHelp,
+    mdCursor,
     virtualizer,
   ]);
 

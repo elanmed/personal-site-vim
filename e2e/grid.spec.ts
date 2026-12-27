@@ -389,30 +389,27 @@ test("the Cursor is stored in localStorage and restored on refresh", async ({
   expect(await cursorPosition(page)).toEqual({ row: 0, col: 2, ch: "P" });
 });
 
+async function keydownPrevented(
+  page: Page,
+  press: { key: string; ctrlKey?: boolean },
+) {
+  return page.evaluate(({ key, ctrlKey }) => {
+    const event = new KeyboardEvent("keydown", {
+      key,
+      ctrlKey: ctrlKey === true,
+      cancelable: true,
+    });
+    window.dispatchEvent(event);
+
+    return event.defaultPrevented;
+  }, press);
+}
+
 test("a matched key suppresses the browser's own binding (§12.2)", async ({
   page,
 }) => {
-  await page.evaluate(() => {
-    window.addEventListener("keydown", (event) => {
-      document.documentElement.dataset["keydownPrevented"] = String(
-        event.defaultPrevented,
-      );
-    });
-  });
-
-  await page.keyboard.press("Control+d");
-  expect(
-    await page.evaluate(
-      () => document.documentElement.dataset["keydownPrevented"],
-    ),
-  ).toBe("true");
-
-  await page.keyboard.press("Control+u");
-  expect(
-    await page.evaluate(
-      () => document.documentElement.dataset["keydownPrevented"],
-    ),
-  ).toBe("true");
+  expect(await keydownPrevented(page, { key: "d", ctrlKey: true })).toBe(true);
+  expect(await keydownPrevented(page, { key: "u", ctrlKey: true })).toBe(true);
 });
 
 test("gg moves only once the second g arrives (§12.2)", async ({ page }) => {
@@ -649,6 +646,7 @@ test("k on the top Row scrolls by one Row back (§11.4)", async ({ page }) => {
   const { cellH, visibleRows } = await gridWindow(page);
   await page.keyboard.press("G");
   await expect.poll(async () => gridScrollOffset(page)).toBeGreaterThan(0);
+  await expectCursorRowAtViewBottom(page);
   const revealed = await gridScrollOffset(page);
 
   for (let index = 0; index < visibleRows - 1; index++) {
@@ -669,6 +667,7 @@ test("sideways motions never scroll (§11.4)", async ({ page }) => {
 
   await page.keyboard.press("G");
   await expect.poll(async () => gridScrollOffset(page)).toBeGreaterThan(0);
+  await expectCursorRowAtViewBottom(page);
   const revealed = await gridScrollOffset(page);
 
   for (const key of ["l", "l", "h", "$", "^"]) {
