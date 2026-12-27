@@ -438,8 +438,8 @@ interface MdCursor {
 - **`j` / `k`** — one **Row** down/up in the flattened Row list (crossing Lines), landing at `min(rowStart + desiredColumn, rowLastChar)`. Clamped at the Document's first/last Row. No `gj`/`gk`.
 - **`h` / `l`** — walk the logical Char sequence: `l` at a Row's last cell continues to the next Row's first cell (`col + 1` in the Line), `h` crosses back. Clamped at the Line's ends — no virtual column past the last Char.
 - **`^`** — targets the logical **Line**: first non-blank Char (last Char on an all-blank Line, col 0 on an empty Line). **`0` / `$`** target the **ScreenRow**: `0` → its first Cell, `$` → its last Cell. Each sets the desired column to the landed screen column.
-- **`w` / `b` / `e`** — a word is a maximal non-blank run (vim's `W`/`B`/`E` rule); no word-char/punctuation classes. The Document is one stream: Line boundaries and blank Lines are crossed as whitespace; motions clamp at the Document ends.
-  - `w` → first char of the next word;
+- **`w` / `b` / `e`** — a **Word** is a maximal run of MdCells of one class: **keyword** (any Unicode letter or digit, or `_`), **punctuation** (any other non-blank character) or blank (vim's default `iskeyword` rule). The Document is one stream: Line boundaries and blank Lines are crossed as whitespace, except that `w` stops at each empty MdRow; motions clamp at the Document ends.
+  - `w` → first char of the next word, or column 0 of the next empty MdRow;
   - `e` → last char of the current word, else of the next word;
   - `b` → first char of the current word, else of the previous word.
 - **`gg` / `G`** — first and last **Line** of the Document, landing on the first non-blank Char (same rule as `^`), setting the desired column.
