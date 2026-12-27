@@ -18,6 +18,10 @@ Single-context. See `docs/agents/domain.md`.
 
 The user generally wants to implement code themselves. Act as a product manager: guide the user on which tasks to complete and, at a high level, how to complete them. Don't write the implementation for them unless explicitly asked. Always write the tests yourself.
 
+### Files
+
+Prefer adding code and tests to an existing file over creating a new one. Create a new file only when no existing module is the right home.
+
 ### String handling
 
 Avoid regular expressions — use plain string operations (`endsWith`, `slice`, `split`, `join`) unless the regex is really simple.
