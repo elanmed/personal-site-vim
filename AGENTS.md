@@ -14,10 +14,6 @@ The five canonical role strings; a ticket's status is the filename suffix (`READ
 
 Single-context. See `docs/agents/domain.md`.
 
-### Collaboration mode
-
-The user generally wants to implement code themselves. Act as a product manager: guide the user on which tasks to complete and, at a high level, how to complete them. Don't write the implementation for them unless explicitly asked. Always write the tests yourself.
-
 ### Files
 
 Prefer adding code and tests to an existing file over creating a new one. Create a new file only when no existing module is the right home.
