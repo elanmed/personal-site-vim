@@ -159,6 +159,12 @@
           background: var(--cursorLine-bg);
         }
       }
+      @media (hover: hover) and (pointer: fine) {
+        [data-link-active] {
+          text-decoration-line: underline;
+          cursor: pointer;
+        }
+      }
       [data-group="StatusLine"] {
         color: var(--StatusLine);
         background: var(--StatusLine-bg);

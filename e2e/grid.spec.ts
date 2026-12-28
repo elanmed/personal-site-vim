@@ -1513,6 +1513,81 @@ async function tapCellAt(page: Page, options: { row: number; col: number }) {
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
 }
 
+interface CellStyle {
+  textDecorationLine: string;
+  cursor: string;
+}
+
+async function pointAtCell(
+  page: Page,
+  options: { row: number; col: number },
+): Promise<void> {
+  const box = await cellBox(page, options);
+  if (box === null) throw new Error("the cell is not rendered");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+async function cellStyles(page: Page, selector: string): Promise<CellStyle[]> {
+  return page.locator(selector).evaluateAll((cells) =>
+    cells.map((cell) => {
+      const style = getComputedStyle(cell);
+      return {
+        textDecorationLine: style.textDecorationLine,
+        cursor: style.cursor,
+      };
+    }),
+  );
+}
+
+async function cellStyle(
+  page: Page,
+  options: { row: number; col: number },
+): Promise<CellStyle> {
+  const style = (
+    await cellStyles(
+      page,
+      `[data-row="${String(options.row)}"] span[data-group]`,
+    )
+  )[options.col];
+  if (style === undefined) throw new Error("the row has no such cell");
+
+  return style;
+}
+
+async function recordLinkMutations(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const scroll = document.querySelector("[data-grid-scroll]");
+    if (scroll === null) throw new Error("the grid has no scroll container");
+
+    let count = 0;
+    document.documentElement.dataset["linkMutations"] = "0";
+    new MutationObserver((records) => {
+      count += records.length;
+      document.documentElement.dataset["linkMutations"] = String(count);
+    }).observe(scroll, { attributes: true, childList: true, subtree: true });
+  });
+}
+
+async function linkMutations(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const raw = document.documentElement.dataset["linkMutations"];
+    if (raw === undefined) throw new Error("no mutation probe is recording");
+
+    return Number(raw);
+  });
+}
+
+async function underlinedCols(page: Page, row: number): Promise<number[]> {
+  const styles = await cellStyles(
+    page,
+    `[data-row="${String(row)}"] span[data-group]`,
+  );
+
+  return styles.flatMap((style, col) =>
+    style.textDecorationLine === "underline" ? [col] : [],
+  );
+}
+
 async function clickMidScroll(
   page: Page,
   options: { rows: number; col: number },
@@ -1713,6 +1788,103 @@ test("text selection is disabled and drag, right click and middle click do not m
   await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
 });
 
+test("hovering a Link run underlines the whole run and shows cursor: pointer (§17)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/links", viewport: WIDE_WINDOW });
+
+  await pointAtCell(page, { row: 2, col: 3 });
+
+  await expect
+    .poll(() => underlinedCols(page, 2))
+    .toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+  await expect
+    .poll(() => cellStyle(page, { row: 2, col: 3 }))
+    .toEqual({ textDecorationLine: "underline", cursor: "pointer" });
+  await expect
+    .poll(() => cellStyle(page, { row: 0, col: 0 }))
+    .toEqual({ textDecorationLine: "none", cursor: "auto" });
+  await expect.poll(() => underlinedCols(page, 4)).toEqual([]);
+
+  await recordLinkMutations(page);
+  await pointAtCell(page, { row: 2, col: 10 });
+  expect(await linkMutations(page)).toBe(0);
+
+  await pointAtCell(page, { row: 0, col: 2 });
+  expect(await linkMutations(page)).toBeGreaterThan(0);
+
+  await expect.poll(() => underlinedCols(page, 2)).toEqual([]);
+  await expect
+    .poll(() => cellStyle(page, { row: 2, col: 3 }))
+    .toEqual({ textDecorationLine: "none", cursor: "auto" });
+});
+
+test("the Cursor sitting in a Link run underlines the whole run and shows cursor: pointer (§17, §12.3)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/links", viewport: WIDE_WINDOW });
+
+  await page.keyboard.press("j");
+  await page.keyboard.press("j");
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "[" });
+
+  await expect
+    .poll(() => underlinedCols(page, 2))
+    .toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+  await expect
+    .poll(() => cellStyle(page, { row: 2, col: 0 }))
+    .toEqual({ textDecorationLine: "underline", cursor: "pointer" });
+  await expect
+    .poll(() => cellStyle(page, { row: 0, col: 0 }))
+    .toEqual({ textDecorationLine: "none", cursor: "auto" });
+
+  await page.keyboard.press("k");
+  await expectCursor(page, { screenRow: 1, screenCol: 0, ch: " " });
+
+  await expect.poll(() => underlinedCols(page, 2)).toEqual([]);
+});
+
+test("the Cursor's Link run and the hovered Link run both underline (§17)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/links", viewport: WIDE_WINDOW });
+
+  await page.keyboard.press("j");
+  await page.keyboard.press("j");
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "[" });
+
+  await pointAtCell(page, { row: 4, col: 5 });
+
+  await expect
+    .poll(() => underlinedCols(page, 4))
+    .toEqual([
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+      21, 22, 23, 24, 25, 26, 27, 28, 29,
+    ]);
+  await expect
+    .poll(() => underlinedCols(page, 2))
+    .toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+});
+
+test("a Link run underlines on every ScreenRow it wrapped onto (§17)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/links", viewport: { width: 360, height: 400 } });
+
+  await pointAtCell(page, { row: 5, col: 2 });
+
+  await expect
+    .poll(() => underlinedCols(page, 5))
+    .toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  await expect
+    .poll(() => underlinedCols(page, 4))
+    .toEqual([
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+      21,
+    ]);
+  await expect.poll(() => underlinedCols(page, 2)).toEqual([]);
+});
+
 test.describe("on a coarse pointer", () => {
   test.use({ hasTouch: true });
 
@@ -1773,5 +1945,37 @@ test.describe("on a coarse pointer", () => {
       helpSeen: "true",
       cursor: null,
     });
+  });
+
+  test("a Link run never underlines and never shows cursor: pointer (§17, §12.4)", async ({
+    page,
+  }) => {
+    await boot(page, { path: "/links", viewport: WIDE_WINDOW });
+
+    await pointAtCell(page, { row: 2, col: 3 });
+
+    await expect.poll(() => underlinedCols(page, 2)).toEqual([]);
+    await expect
+      .poll(() => cellStyle(page, { row: 2, col: 3 }))
+      .toEqual({ textDecorationLine: "none", cursor: "auto" });
+  });
+
+  test("a tap on a link follows it and leaves nothing underlined (§17, §12.4)", async ({
+    page,
+  }) => {
+    await boot(page, { path: "/links", viewport: WIDE_WINDOW });
+
+    const navigated = page.waitForURL((url) => url.pathname === "/");
+    await tapCellAt(page, { row: 2, col: 1 });
+    await navigated;
+    await expect(page.locator("[data-app-ready]")).toBeVisible();
+
+    await expect
+      .poll(() => page.locator("[data-link]").count())
+      .toBeGreaterThan(0);
+    const linkStyles = await cellStyles(page, "[data-link]");
+    expect(linkStyles).toEqual(
+      linkStyles.map(() => ({ textDecorationLine: "none", cursor: "auto" })),
+    );
   });
 });

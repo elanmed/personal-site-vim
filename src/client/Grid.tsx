@@ -41,7 +41,12 @@ import { loadMdCursor, storeMdCursor } from "#src/client/cursor-storage.ts";
 import { shouldAutoOpenHelp, storeHelpSeen } from "#src/client/help.ts";
 import { createCoarsePointerStore } from "#src/client/pointer.ts";
 import { groupKeymap } from "#src/client/keys.ts";
-import { type LinkBrowser } from "#src/client/links.ts";
+import {
+  activeLinkColumns,
+  linkAt,
+  linkRunSegments,
+  type LinkBrowser,
+} from "#src/client/links.ts";
 import { toggleTheme } from "#src/client/theme.ts";
 import type { Page, ScreenCell } from "#src/shared/types.ts";
 import { tryCatch } from "#src/shared/utils.ts";
@@ -62,6 +67,8 @@ const LINK_BROWSER: LinkBrowser = {
     window.open(url, "_blank", "noopener");
   },
 };
+
+const NO_ACTIVE_TARGETS: readonly string[] = [];
 
 function decodeRoute(pathname: string): string {
   const decoded = tryCatch(() => decodeURIComponent(pathname));
@@ -190,6 +197,7 @@ export function Grid({ page }: GridProps) {
   const mdCursor = state.mdCursor;
   const helpOpen = state.helpOpen;
   const [topRow, setTopRow] = useState(0);
+  const [hoveredTarget, setHoveredTarget] = useState<string | null>(null);
 
   useEffect(() => {
     store.dispatch({
@@ -216,6 +224,23 @@ export function Grid({ page }: GridProps) {
       screenCursor === null ? null : screenCellAt(screenRows, screenCursor),
     [screenRows, screenCursor],
   );
+  const cursorTarget = useMemo(
+    () =>
+      mdCursor === null ? null : (linkAt(page.lines, { mdCursor }) ?? null),
+    [mdCursor, page.lines],
+  );
+  const activeTargets = useMemo(
+    () =>
+      [cursorTarget, hoveredTarget].filter(
+        (target): target is string => target !== null,
+      ),
+    [cursorTarget, hoveredTarget],
+  );
+  const trackHover = (node: EventTarget | null) => {
+    setHoveredTarget(
+      node instanceof Element ? node.getAttribute("data-link") : null,
+    );
+  };
 
   const cellH = geometry?.cellH ?? 0;
   const virtualizer = useVirtualizer({
@@ -433,6 +458,12 @@ export function Grid({ page }: GridProps) {
         data-visible-rows={geometry?.rows ?? 0}
         data-total-rows={screenRows.length}
         data-cols={geometry?.cols ?? 0}
+        onMouseOver={(event) => {
+          trackHover(event.target);
+        }}
+        onMouseOut={(event) => {
+          trackHover(event.relatedTarget);
+        }}
         onMouseDown={(event) => {
           if (event.button !== 0) return;
           const scroll = scrollRef.current;
@@ -481,6 +512,7 @@ export function Grid({ page }: GridProps) {
               items={virtualizer.getVirtualItems()}
               geometry={layout.geometry}
               cursor={screenCursor}
+              activeTargets={activeTargets}
             />
           )}
         </div>
@@ -512,9 +544,16 @@ interface RowViewsProps {
   items: VirtualItem[];
   geometry: ScreenGeometry;
   cursor: ScreenCursor | null;
+  activeTargets: readonly string[];
 }
 
-function RowViews({ screenRows, items, geometry, cursor }: RowViewsProps) {
+function RowViews({
+  screenRows,
+  items,
+  geometry,
+  cursor,
+  activeTargets,
+}: RowViewsProps) {
   return (
     <>
       {items.map((item) => {
@@ -523,6 +562,11 @@ function RowViews({ screenRows, items, geometry, cursor }: RowViewsProps) {
 
         const cursorCol =
           cursor?.screenRow === item.index ? cursor.screenCol : null;
+        const rowActiveTargets =
+          activeLinkColumns(linkRunSegments(screenRow.cells), activeTargets)
+            .size > 0
+            ? activeTargets
+            : NO_ACTIVE_TARGETS;
 
         return (
           <RowView
@@ -533,6 +577,7 @@ function RowViews({ screenRows, items, geometry, cursor }: RowViewsProps) {
             offsetY={item.start}
             cursorCol={cursorCol}
             cursorLine={cursor?.screenRow === item.index}
+            activeTargets={rowActiveTargets}
             gutter={gutterText(screenRow, {
               previous: screenRows[item.index - 1],
               gutterCols: geometry.gutterCols,
@@ -551,6 +596,7 @@ interface RowViewProps {
   offsetY: number;
   cursorCol: number | null;
   cursorLine: boolean;
+  activeTargets: readonly string[];
   gutter: string;
 }
 
@@ -561,8 +607,14 @@ const RowView = memo(function RowView({
   offsetY,
   cursorCol,
   cursorLine,
+  activeTargets,
   gutter,
 }: RowViewProps) {
+  const activeCols = activeLinkColumns(
+    linkRunSegments(screenRow.cells),
+    activeTargets,
+  );
+
   return (
     <div
       data-row={screenRowIndex}
@@ -606,6 +658,7 @@ const RowView = memo(function RowView({
           cell={cell}
           geometry={geometry}
           isCursor={cellIndex === cursorCol}
+          isActiveLink={activeCols.has(cellIndex)}
         />
       ))}
     </div>
@@ -616,12 +669,20 @@ interface ScreenCellSpanProps {
   cell: ScreenCell;
   geometry: ScreenGeometry;
   isCursor: boolean;
+  isActiveLink: boolean;
 }
 
-function ScreenCellSpan({ cell, geometry, isCursor }: ScreenCellSpanProps) {
+function ScreenCellSpan({
+  cell,
+  geometry,
+  isCursor,
+  isActiveLink,
+}: ScreenCellSpanProps) {
   return (
     <span
       data-group={cell.group}
+      data-link={cell.link}
+      data-link-active={isActiveLink ? "" : undefined}
       data-cursor={isCursor ? "" : undefined}
       style={{
         flexShrink: 0,
