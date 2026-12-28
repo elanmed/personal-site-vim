@@ -448,10 +448,15 @@ interface MdCursor {
   - `b` → first char of the current word, else of the previous word.
 - **`gg` / `G`** — first and last **Line** of the Document, landing on the first non-blank Char (same rule as `^`), setting the desired column.
 - **`Ctrl-D` / `Ctrl-U`** — `half = max(1, floor(rows / 2))` Rows, using the same vertical rule as `j`/`k` (honouring the desired column), clamped at the Document ends; the scroll offset is then adjusted minimally to keep the Cursor's Row visible.
+- **`f{char}` / `t{char}` / `F{char}` / `T{char}`** — a **Find**: the target is the pressed key's single character, matched case-sensitively against each **MdCell**'s `ch` (blanks and markup glyphs included), searched in the current **MdRow** only — across the **ScreenRows** it wrapped onto, never into another MdRow, never wrapping. `f` lands on the next target, `t` on the cell before it, `F`/`T` the same backwards. A press whose label is not one character (`Ctrl-D`, `ArrowDown`, `Enter`, `Esc`) cancels the pending find with the cursor unmoved and no message.
+- **`;` / `,`** — repeat the **Last find**: `;` the same character, direction and find-or-till, `,` the same with the direction reversed (`fo` then `,` behaves as `Fo`). The **Last find** lives in **Grid state** — a reload or a navigation forgets it.
+- **`{` / `}`** — previous/next blank **MdRow**: a **Paragraph** is a run of non-blank MdRows bounded by blank ones, so `}` lands on the blank MdRow closing the current paragraph and `{` on the blank one above it, column 0, clamped to the Document's first/last MdRow.
+- **`Ctrl-F` / `Ctrl-B`** — `rows` **ScreenRows** by the same vertical rule as `Ctrl-D`/`Ctrl-U` (desired column honoured, clamped at the Document ends), then the scroll offset adjusted minimally to keep the Cursor's Row visible.
+- **`ge`** — the last char of the previous **Word** (the `e` rule backwards), crossing blank MdRows, clamped at the Document start.
 - **Counts** — a **Count** is a number typed before a motion, at least 1; `0` only continues a count after a non-zero digit, so `0` alone stays the line-start motion (`0gg` reads as `0` then `gg`).
-  - Every countable motion repeats its single-step move count times (`3j`, `3w`, `2Ctrl-D`), inheriting the clamping and desired-column handling above. `0`/`^`/`$` are absolute targets and drop the count.
+  - Every countable motion repeats its single-step move count times (`3j`, `3w`, `2Ctrl-D`, `2fx`, `3;`, `2}`, `2ge`, `2Ctrl-F`), inheriting the clamping and desired-column handling above, and stopping at the last step that could still move — so `2fx` with one `x` ahead lands on that `x`. `0`/`^`/`$` are absolute targets and drop the count.
   - `{count}gg` and `{count}G` read the count as an address: **MdRow** `count` (the Gutter's 1-based number), landing on its first non-blank cell with the desired column set to the landed screen column; a count past the last row clamps to it.
-  - `g` stays a prefix: a count then `g` waits for the second `g`, so `{count}g` never jumps on its own.
+  - `g` stays a prefix: a count then `g` waits for the second key (`g` jumps, `f` follows a link, `t` toggles the theme), so `{count}g` never fires on its own.
   - A count in front of a binding that cannot use one is dropped and the binding runs (`3?`, `3gf`); `3x` is `unknown key: x` (§13.2).
   - `resolveKey` returns the count with the motion (`{ kind: "motion", motion, count }`); a counted `gg`/`G` is the `line-address` motion (target **MdRow** `count - 1`), and `moveMdCursor` takes the count.
 
@@ -461,7 +466,7 @@ The Cursor's Cell renders with the `Cursor` highlight group's colours **in place
 
 ### 12.4 Coarse pointers
 
-On a touch-primary device (`@media (pointer: coarse)`) the Cursor does not exist: no Cell carries the `data-cursor` marker, no **ScreenRow** the `data-cursorline` marker, the grid states no `data-cursor-row`/`data-cursor-col`/`data-cursor-ch`, the `Cursor` and `cursorLine` styling sits inside `@media (pointer: fine)` so nothing paints or pulses, and `localStorage.cursor` is neither read nor written (§12.1). The keymaps are disabled — every key is inert, including `t` and `?` (§15.3, §16.1). The status row shows only the route (§13.1). Taps still work: a tap on a Cell where `gf` resolves follows the link (§17), and a tap anywhere else does nothing. Nothing else changes — scrolling, the **Gutter** and the rest of the layout behave as on a fine pointer.
+On a touch-primary device (`@media (pointer: coarse)`) the Cursor does not exist: no Cell carries the `data-cursor` marker, no **ScreenRow** the `data-cursorline` marker, the grid states no `data-cursor-row`/`data-cursor-col`/`data-cursor-ch`, the `Cursor` and `cursorLine` styling sits inside `@media (pointer: fine)` so nothing paints or pulses, and `localStorage.cursor` is neither read nor written (§12.1). The keymaps are disabled — every key is inert, including `gt` and `?` (§15.3, §16.1). The status row shows only the route (§13.1). Taps still work: a tap on a Cell where `gf` resolves follows the link (§17), and a tap anywhere else does nothing. Nothing else changes — scrolling, the **Gutter** and the rest of the layout behave as on a fine pointer.
 
 ---
 
@@ -485,7 +490,9 @@ On a touch-primary device (`@media (pointer: coarse)`) the Cursor does not exist
 Only failures produce one, in plain lowercase words (no `E…` codes):
 
 - `no link under cursor` — `gf` on a Cell with no target;
-- `unknown key: x` — an unmatched key (a leading count is dropped, §12.2).
+- `unknown key: x` — an unmatched key (a leading count is dropped, §12.2);
+- `no "z" on line` — a **Find** or a repeat with no match ahead in the **MdRow** (the character is quoted so a blank target reads `no " " on line`);
+- `no previous find` — `;` or `,` before any `f`/`t`/`F`/`T`.
 
 Successful actions show nothing.
 
@@ -566,7 +573,7 @@ One CSS-variable block per palette (`[data-theme="dark"]`, `[data-theme="light"]
 
 ### 15.3 Toggle
 
-`t` toggles the theme. The toggle flips `data-theme` on the root element between `dark` and `light`, writes `localStorage.theme`, and triggers **no React re-render** — the palette is pure CSS.
+`gt` toggles the theme. The toggle flips `data-theme` on the root element between `dark` and `light`, writes `localStorage.theme`, and triggers **no React re-render** — the palette is pure CSS.
 
 ### 15.4 Default and persistence
 
@@ -585,15 +592,15 @@ Opens automatically on the first visit — except on a `pointer: coarse` device 
 
 ### 16.2 Content
 
-Rendered from the keymap table the key handler dispatches on — one entry per binding `{ keys, action, description }` — so help cannot drift from behaviour. Grouped in that order under capitalised, bold, underlined headings: App (`Esc`, `t`, `?`), Move (`h j k l`, with the arrow keys beside them), Word (`w b e`), Line (`0 ^ $ gg G`), Scroll (`Ctrl-D`, `Ctrl-U`), Links (`gf`). Each binding carries a one-line description. One further row states the count rule once — keys `[count]`, description "repeat a motion; `[count]gg` and `[count]G` go to line `[count]`" — and the per-binding descriptions stay as they are.
+Rendered from the keymap table the key handler dispatches on — one entry per binding `{ keys, action, description }` — so help cannot drift from behaviour. Grouped in that order under capitalised, bold, underlined headings: App (`Esc`, `gt`, `?`), Move (`h j k l`, with the arrow keys beside them; `{ }`), Word (`w b e`, `ge`), Line (`0 ^ $ gg G`), Scroll (`Ctrl-D`, `Ctrl-U`, `Ctrl-F`, `Ctrl-B`), Links (`gf`), Find (`f`, `t`, `F`, `T`, `;`, `,`). Each binding carries a one-line description. One further row states the count rule once — keys `[count]`, description "repeat a motion; `[count]gg` and `[count]G` go to line `[count]`" — and the per-binding descriptions stay as they are.
 
 ### 16.3 Rendering
 
-A native `<dialog>` element opened with `showModal()`, styled from the root palette CSS variables (so it follows `t`), two text columns: keys, description.
+A native `<dialog>` element opened with `showModal()`, styled from the root palette CSS variables (so it follows `gt`), two text columns: keys, description.
 
 ### 16.4 Modal
 
-While open the grid is inert: no motions, no scroll, no scroll-end snapping, no `t`; only the close keys are read. Native modal inertness covers the pointer.
+While open the grid is inert: no motions, no scroll, no scroll-end snapping, no `gt`; only the close keys are read. Native modal inertness covers the pointer.
 
 ### 16.5 Closing
 
@@ -647,7 +654,7 @@ Tests are hard acceptance criteria. Each section above that defines behaviour na
 ### 19.2 Tiers (two, both mandatory)
 
 - **`node --test`, Node 24 native type stripping, zero deps** — pure logic (char→cell §5.1, wrap §10.2, cursor/motions §12, link resolution §14), the build (two-pass parse §4, group vocabulary and paint order §4.3–4.5, routes and validation §6, artifacts §5.2 and §7.2) and the server (negotiation, 404s, headers §8, head filling §9).
-- **Playwright in Chromium only, against the built site** — the keymap (`h j k l w b e 0 ^ $ gg G`, `Ctrl-D`/`Ctrl-U`, counts, `gf` §12 and §14.3), the virtualizer window over the native scroll container and scroll-end settlement (§11.2–11.3), reflow on viewport resize, font ready and DPR change (§10), the status row (§13), the theme toggle and first-visit dialog (§15, §16), mouse (§17), routes and the raw-markdown responses (§8).
+- **Playwright in Chromium only, against the built site** — the keymap (`h j k l w b e ge 0 ^ $ gg G` `{`/`}`, `f`/`t`/`F`/`T` and `;`/`,`, `Ctrl-D`/`Ctrl-U`/`Ctrl-F`/`Ctrl-B`, counts, `gf` §12 and §14.3), the virtualizer window over the native scroll container and scroll-end settlement (§11.2–11.3), reflow on viewport resize, font ready and DPR change (§10), the status row (§13), the theme toggle and first-visit dialog (§15, §16), mouse (§17), routes and the raw-markdown responses (§8).
 
 No jsdom tier: it has no layout (every size 0, no `ResizeObserver`, no `document.fonts`, no `scrollTo`), so geometry would be stubbed, and Redact's React Testing Library compatibility is unverified.
 

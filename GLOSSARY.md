@@ -54,15 +54,27 @@ The screen column a vertical move aims for, kept unclamped while a short **Scree
 _Avoid_: curswant, virtual column
 
 **Word**:
-A maximal run of **MdCells** of one class: a **keyword** (any Unicode letter or digit, or `_`), **punctuation** (any other non-blank character), or blank. `w`, `b` and `e` step across **Words**.
+A maximal run of **MdCells** of one class: a **keyword** (any Unicode letter or digit, or `_`), **punctuation** (any other non-blank character), or blank. `w`, `b`, `e` and `ge` step across **Words**.
 _Avoid_: token, chunk
+
+**Paragraph**:
+A run of non-blank **MdRows** bounded by blank ones. `{` and `}` step across **Paragraphs**, landing on the blank **MdRow** that bounds them.
+_Avoid_: block, section
+
+**Find**:
+A character search within one **MdRow**, landing on the **MdCell** whose `ch` is the target: `f`/`t` search forward and `F`/`T` back, `t`/`T` stopping just short of the target. `;` repeats the last **Find**, `,` repeats it backwards.
+_Avoid_: search, jump
+
+**Last find**:
+The character, direction and find-or-till of the most recent **Find** — what `;` and `,` replay. `f`, `t`, `F` and `T` each set it.
+_Avoid_: last search, previous match
 
 **Count**:
 A number typed before a **Motion** in normal mode, either an address (**MdRow**'s 1-based Gutter number for `gg`/`G`) or a repetition of the motion.
 _Avoid_: Number, digit, prefix
 
 **Keymaps**:
-The site's normal-mode bindings as a reader sees them: each entry a keys label, the action it performs and a one-line description, grouped App, Move, Word, Line, Scroll, Links — what the help dialog shows and the homepage repeats as markdown.
+The site's normal-mode bindings as a reader sees them: each entry a keys label, the action it performs and a one-line description, grouped App, Move, Word, Line, Scroll, Links, Find — what the help dialog shows and the homepage repeats as markdown.
 _Avoid_: help text, cheatsheet, keybindings
 
 **Grid state**:
