@@ -6,10 +6,13 @@ import {
   expectScrolled,
   expectStatus,
   expectViewport,
+  gridMutationCount,
   NARROW_WINDOW,
   TALL_NARROW_WINDOW,
-  reload,
   pixelsForRows,
+  pressGt,
+  recordGridMutations,
+  reload,
   rowCellTexts,
   rowHeight,
   storedState,
@@ -344,7 +347,7 @@ test("paints the Gutter numbers with the lineNr palette variable in both themes 
     color: "rgb(150, 152, 150)",
     backgroundColor: "rgb(40, 42, 46)",
   });
-  await page.keyboard.press("t");
+  await pressGt(page);
 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(
@@ -376,7 +379,7 @@ test("paints the ScreenRow holding the Cursor with the cursorLine background (§
   await expect(lines).toHaveCount(1);
   await expect(lines.first()).toHaveAttribute("data-row", "1");
 
-  await page.keyboard.press("t");
+  await pressGt(page);
 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(
@@ -1550,29 +1553,6 @@ async function cellStyle(
   return style;
 }
 
-async function recordLinkMutations(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const scroll = document.querySelector("[data-grid-scroll]");
-    if (scroll === null) throw new Error("the grid has no scroll container");
-
-    let count = 0;
-    document.documentElement.dataset["linkMutations"] = "0";
-    new MutationObserver((records) => {
-      count += records.length;
-      document.documentElement.dataset["linkMutations"] = String(count);
-    }).observe(scroll, { attributes: true, childList: true, subtree: true });
-  });
-}
-
-async function linkMutations(page: Page): Promise<number> {
-  return page.evaluate(() => {
-    const raw = document.documentElement.dataset["linkMutations"];
-    if (raw === undefined) throw new Error("no mutation probe is recording");
-
-    return Number(raw);
-  });
-}
-
 async function underlinedCols(page: Page, row: number): Promise<number[]> {
   const styles = await cellStyles(
     page,
@@ -1806,12 +1786,12 @@ test("hovering a Link run underlines the whole run and shows cursor: pointer (§
     .toEqual({ textDecorationLine: "none", cursor: "auto" });
   await expect.poll(() => underlinedCols(page, 5)).toEqual([]);
 
-  await recordLinkMutations(page);
+  await recordGridMutations(page);
   await pointAtCell(page, { row: 9, col: 10 });
-  expect(await linkMutations(page)).toBe(0);
+  expect(await gridMutationCount(page)).toBe(0);
 
   await pointAtCell(page, { row: 5, col: 0 });
-  expect(await linkMutations(page)).toBeGreaterThan(0);
+  expect(await gridMutationCount(page)).toBeGreaterThan(0);
 
   await expect.poll(() => underlinedCols(page, 9)).toEqual([]);
   await expect
@@ -1912,9 +1892,10 @@ test.describe("on a coarse pointer", () => {
       stored: { helpSeen: false },
     });
 
-    for (const key of ["j", "l", "t", "?", "w", "G", "g", "g", "Control+d"]) {
+    for (const key of ["j", "l", "t", "?", "w", "G", "Control+d"]) {
       await page.keyboard.press(key);
     }
+    await pressGt(page);
 
     await expect(page.locator("dialog[data-help]")).toBeHidden();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");

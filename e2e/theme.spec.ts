@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { boot, reload, storedState } from "#e2e/helpers.ts";
+import {
+  boot,
+  gridMutationCount,
+  pressGt,
+  recordGridMutations,
+  reload,
+  storedState,
+} from "#e2e/helpers.ts";
 
 test("first visit follows prefers-color-scheme light (§15.4)", async ({
   page,
@@ -44,12 +51,12 @@ test("the inline head script sets data-theme without the client bundle (§9, §1
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
 
-test("t toggles the theme and persists across reloads (§15.3–15.4)", async ({
+test("gt toggles the theme and persists across reloads (§15.3–15.4)", async ({
   page,
 }) => {
   await boot(page, { colorScheme: "light" });
 
-  await page.keyboard.press("t");
+  await pressGt(page);
 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   expect((await storedState(page)).theme).toBe("dark");
@@ -62,30 +69,67 @@ test("t toggles the theme and persists across reloads (§15.3–15.4)", async ({
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   expect((await storedState(page)).theme).toBe("dark");
 
-  await page.keyboard.press("t");
+  await pressGt(page);
 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect((await storedState(page)).theme).toBe("light");
 });
 
-test("a modified t does not toggle the theme (§15.3)", async ({ page }) => {
+test("t alone leaves the theme alone (§15.3)", async ({ page }) => {
   await boot(page, { colorScheme: "light" });
 
-  await page.keyboard.press("Control+t");
+  await page.keyboard.press("t");
 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect((await storedState(page)).theme).toBeNull();
 });
 
-test("a repeated t toggles the theme only once (§15.3)", async ({ page }) => {
+test("a count before gt is dropped and the toggle still runs (§12.2, §15.3)", async ({
+  page,
+}) => {
   await boot(page, { colorScheme: "light" });
 
-  await page.evaluate(() => {
-    window.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "t", repeat: true }),
-    );
-  });
+  await page.keyboard.press("3");
+  await pressGt(page);
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect((await storedState(page)).theme).toBe("dark");
+});
+
+test("a modified gt does not toggle the theme (§15.3)", async ({ page }) => {
+  await boot(page, { colorScheme: "light" });
+
+  await page.keyboard.down("Control");
+  await pressGt(page);
+  await page.keyboard.up("Control");
 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect((await storedState(page)).theme).toBeNull();
+});
+
+test("a repeated gt toggles the theme only once (§15.3)", async ({ page }) => {
+  await boot(page, { colorScheme: "light" });
+
+  await page.evaluate(() => {
+    for (const event of [
+      { key: "g" },
+      { key: "t" },
+      { key: "t", repeat: true },
+    ]) {
+      window.dispatchEvent(new KeyboardEvent("keydown", event));
+    }
+  });
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect((await storedState(page)).theme).toBe("dark");
+});
+
+test("gt triggers no grid re-render (§15.3)", async ({ page }) => {
+  await boot(page, { colorScheme: "light" });
+  await recordGridMutations(page);
+
+  await pressGt(page);
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(await gridMutationCount(page)).toBe(0);
 });

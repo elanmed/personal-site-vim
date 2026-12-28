@@ -5,6 +5,7 @@ import {
   expectScrolled,
   expectStatus,
   NARROW_WINDOW,
+  pressGt,
   reload,
   storedState,
   viewport,
@@ -120,7 +121,7 @@ test("the help dialog is a modal dialog rendering every binding from the keymap 
   });
   await expectGroup(dialog, {
     group: "app",
-    keys: ["Esc", "t", "?"],
+    keys: ["Esc", "gt", "?"],
     descriptions: [
       "close the help dialog",
       "toggle the light and dark theme",
@@ -198,7 +199,7 @@ test("while the help dialog is open the grid is inert: no motions, theme toggle 
   await page.keyboard.press("w");
   await page.keyboard.press("$");
   await page.keyboard.press("Control+d");
-  await page.keyboard.press("t");
+  await pressGt(page);
   await page.mouse.move(180, 100);
   await page.mouse.wheel(0, 400);
 

@@ -38,7 +38,7 @@ export const KEYMAP: KeymapEntry[] = [
     group: "app",
   },
   {
-    keys: ["t"],
+    keys: ["gt"],
     action: "toggle-theme",
     description: "toggle the light and dark theme",
     group: "app",

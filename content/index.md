@@ -24,7 +24,7 @@ This supports the following vim normal-mode keybindings - and mouse movements:
 | Keys         | Action                                                     |
 | ------------ | ---------------------------------------------------------- |
 | Esc          | close the help dialog                                      |
-| t            | toggle the light and dark theme                            |
+| gt           | toggle the light and dark theme                            |
 | ?            | toggle the help dialog                                     |
 | h/ArrowLeft  | move left one character                                    |
 | j/ArrowDown  | move down one screen line                                  |

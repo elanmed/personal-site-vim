@@ -48,7 +48,7 @@ const KEYMAP_TABLE = [
   ],
   [
     21,
-    "| t            | toggle the light and dark theme                            |",
+    "| gt           | toggle the light and dark theme                            |",
   ],
   [
     22,

@@ -132,10 +132,17 @@ describe("#resolveKey", () => {
     });
   });
 
-  it("resolves the theme toggle key", () => {
-    assert.deepEqual(resolveKey({ pending: "", label: "t" }), {
+  it("resolves the theme toggle key after a pending g", () => {
+    assert.deepEqual(resolveKey({ pending: "g", label: "t" }), {
       kind: "action",
       action: "toggle-theme",
+    });
+  });
+
+  it("leaves a bare t unmatched for the find motions", () => {
+    assert.deepEqual(resolveKey({ pending: "", label: "t" }), {
+      kind: "unmatched",
+      message: "unknown key: t",
     });
   });
 
@@ -241,7 +248,7 @@ describe("#resolveKey", () => {
     assert.deepEqual(
       [
         { pending: "3", label: "?" },
-        { pending: "3", label: "t" },
+        { pending: "3g", label: "t" },
         { pending: "3g", label: "f" },
       ].map(resolveKey),
       [
@@ -303,7 +310,7 @@ describe("#groupKeymap", () => {
         section.entries.map((entry) => entry.keys.join("/")),
       ]),
       [
-        ["app", "App", ["Esc", "t", "?"]],
+        ["app", "App", ["Esc", "gt", "?"]],
         [
           "move",
           "Move",

@@ -75,6 +75,11 @@ export async function reload(page: Page) {
   await expectGridReady(page);
 }
 
+export async function pressGt(page: Page): Promise<void> {
+  await page.keyboard.press("g");
+  await page.keyboard.press("t");
+}
+
 export async function storedState(page: Page): Promise<StoredSnapshot> {
   return page.evaluate(() => ({
     theme: localStorage.getItem("theme"),
@@ -198,4 +203,27 @@ export async function wheelRows(page: Page, rows: number): Promise<void> {
 
   await page.mouse.move(180, 100);
   await page.mouse.wheel(0, offset);
+}
+
+export async function recordGridMutations(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const scroll = document.querySelector("[data-grid-scroll]");
+    if (scroll === null) throw new Error("the grid has no scroll container");
+
+    let count = 0;
+    document.documentElement.dataset["gridMutations"] = "0";
+    new MutationObserver((records) => {
+      count += records.length;
+      document.documentElement.dataset["gridMutations"] = String(count);
+    }).observe(scroll, { attributes: true, childList: true, subtree: true });
+  });
+}
+
+export async function gridMutationCount(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const raw = document.documentElement.dataset["gridMutations"];
+    if (raw === undefined) throw new Error("no mutation probe is recording");
+
+    return Number(raw);
+  });
 }

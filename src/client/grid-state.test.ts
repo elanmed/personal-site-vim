@@ -402,7 +402,7 @@ describe("#reducer", () => {
 
   describe("when the theme key is pressed", () => {
     it("asks to toggle the theme", () => {
-      const result = dispatchOf(makeState({}), {
+      const result = dispatchOf(makeState({ pending: "g" }), {
         type: "press",
         press: key("t"),
         repeat: false,
@@ -416,11 +416,24 @@ describe("#reducer", () => {
     });
   });
 
-  describe("when an action key repeats", () => {
-    it("clears the sequence without acting", () => {
-      const result = dispatchOf(makeState({}), {
+  describe("when gt repeats", () => {
+    it("does not toggle the theme again", () => {
+      const result = dispatchOf(makeState({ pending: "g" }), {
         type: "press",
         press: key("t"),
+        repeat: true,
+        context: contextOf([rowOf("abcd")]),
+      });
+
+      assert.deepEqual(result, { state: makeState({}), effects: [] });
+    });
+  });
+
+  describe("when an action key repeats", () => {
+    it("does not act on the repeat", () => {
+      const result = dispatchOf(makeState({}), {
+        type: "press",
+        press: key("?"),
         repeat: true,
         context: contextOf([rowOf("abcd")]),
       });
@@ -883,7 +896,7 @@ describe("#selectPressHandled", () => {
     assert.deepEqual(
       [
         selectPressHandled(state, key("j")),
-        selectPressHandled(state, key("t")),
+        selectPressHandled(state, key("?")),
       ],
       [true, true],
     );
