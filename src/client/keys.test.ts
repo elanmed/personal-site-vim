@@ -277,6 +277,8 @@ describe("#resolveKey", () => {
         { pending: "3", label: "ArrowDown" },
         { pending: "3", label: "w" },
         { pending: "2", label: "Ctrl-D" },
+        { pending: "2", label: "Ctrl-F" },
+        { pending: "2", label: "Ctrl-B" },
         { pending: "2", label: "}" },
         { pending: "2", label: "{" },
       ].map(resolveKey),
@@ -285,6 +287,8 @@ describe("#resolveKey", () => {
         { kind: "motion", motion: "down", count: 3 },
         { kind: "motion", motion: "word-forward", count: 3 },
         { kind: "motion", motion: "half-page-down", count: 2 },
+        { kind: "motion", motion: "page-down", count: 2 },
+        { kind: "motion", motion: "page-up", count: 2 },
         { kind: "motion", motion: "paragraph-forward", count: 2 },
         { kind: "motion", motion: "paragraph-back", count: 2 },
       ],
@@ -300,6 +304,19 @@ describe("#resolveKey", () => {
       [
         { kind: "motion", motion: "paragraph-forward", count: 1 },
         { kind: "motion", motion: "paragraph-back", count: 1 },
+      ],
+    );
+  });
+
+  it("resolves Ctrl-F and Ctrl-B to the page motions (§12.2)", () => {
+    assert.deepEqual(
+      [
+        { pending: "", label: "Ctrl-F" },
+        { pending: "", label: "Ctrl-B" },
+      ].map(resolveKey),
+      [
+        { kind: "motion", motion: "page-down", count: 1 },
+        { kind: "motion", motion: "page-up", count: 1 },
       ],
     );
   });
@@ -416,7 +433,7 @@ describe("#groupKeymap", () => {
         ],
         ["word", "Word", ["w", "b", "e"]],
         ["line", "Line", ["0", "^", "$", "gg", "G", "[count]"]],
-        ["scroll", "Scroll", ["Ctrl-D", "Ctrl-U"]],
+        ["scroll", "Scroll", ["Ctrl-D", "Ctrl-U", "Ctrl-F", "Ctrl-B"]],
         ["links", "Links", ["gf"]],
         ["find", "Find", ["f", "t", "F", "T", ";", ","]],
       ],

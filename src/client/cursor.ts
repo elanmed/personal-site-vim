@@ -39,6 +39,8 @@ export const MOTIONS = [
   "line-address",
   "half-page-down",
   "half-page-up",
+  "page-down",
+  "page-up",
 ] as const;
 
 export type Motion = (typeof MOTIONS)[number];
@@ -99,6 +101,8 @@ export const COUNTED_MOTIONS: ReadonlySet<Motion> = new Set<Motion>([
   "paragraph-back",
   "half-page-down",
   "half-page-up",
+  "page-down",
+  "page-up",
 ]);
 
 export interface FindOptions {
@@ -269,6 +273,16 @@ function moveOnce(
       return moveVertically(screenRows, {
         mdCursor,
         rowDelta: -halfPageRows(viewport),
+      });
+    case "page-down":
+      return moveVertically(screenRows, {
+        mdCursor,
+        rowDelta: pageRows(viewport),
+      });
+    case "page-up":
+      return moveVertically(screenRows, {
+        mdCursor,
+        rowDelta: -pageRows(viewport),
       });
     case "left":
       return placeCursor(screenRows, {
@@ -512,6 +526,10 @@ function findCol(
 
 function halfPageRows(viewport: Viewport): number {
   return Math.max(1, Math.floor(viewport.rows / 2));
+}
+
+function pageRows(viewport: Viewport): number {
+  return Math.max(1, viewport.rows);
 }
 
 function mdRowAt(mdRows: MdRow[], mdRow: number): MdRow {

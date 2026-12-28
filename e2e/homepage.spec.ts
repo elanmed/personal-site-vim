@@ -124,35 +124,43 @@ const KEYMAP_TABLE = [
   ],
   [
     40,
-    "| gf           | follow the link under the cursor                           |",
+    "| Ctrl-F       | scroll a full screen down                                  |",
   ],
   [
     41,
-    "| f            | to the next matching character on the line                 |",
+    "| Ctrl-B       | scroll a full screen up                                    |",
   ],
   [
     42,
-    "| t            | to just before the next matching character on the line     |",
+    "| gf           | follow the link under the cursor                           |",
   ],
   [
     43,
-    "| F            | to the previous matching character on the line             |",
+    "| f            | to the next matching character on the line                 |",
   ],
   [
     44,
-    "| T            | to just after the previous matching character on the line  |",
+    "| t            | to just before the next matching character on the line     |",
   ],
   [
     45,
-    "| ;            | repeat the last find                                       |",
+    "| F            | to the previous matching character on the line             |",
   ],
   [
     46,
+    "| T            | to just after the previous matching character on the line  |",
+  ],
+  [
+    47,
+    "| ;            | repeat the last find                                       |",
+  ],
+  [
+    48,
     "| ,            | repeat the last find in the opposite direction             |",
   ],
 ] as const;
 
-const BELOW_FOLD_KEYMAP_ROWS = 6;
+const BELOW_FOLD_KEYMAP_ROWS = 8;
 
 test("the homepage intro renders at its own MdRows", async ({ page }) => {
   await boot(page, { viewport: TALL_WIDE_WINDOW });

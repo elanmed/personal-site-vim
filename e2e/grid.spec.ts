@@ -1133,6 +1133,30 @@ test("a count repeats Ctrl-D (§12.2)", async ({ page }) => {
     .toBe(21);
 });
 
+test("a count repeats Ctrl-F and Ctrl-B (§12.2)", async ({ page }) => {
+  await boot(page, { path: "/long", viewport: WIDE_WINDOW });
+
+  await page.keyboard.press("Control+f");
+  await expect
+    .poll(async () => (await cursorPosition(page)).screenRow)
+    .toBe(14);
+
+  await page.keyboard.press("2");
+  await page.keyboard.press("Control+f");
+  await expect
+    .poll(async () => (await cursorPosition(page)).screenRow)
+    .toBe(42);
+
+  await page.keyboard.press("Control+b");
+  await expect
+    .poll(async () => (await cursorPosition(page)).screenRow)
+    .toBe(28);
+
+  await page.keyboard.press("2");
+  await page.keyboard.press("Control+b");
+  await expect.poll(async () => (await cursorPosition(page)).screenRow).toBe(0);
+});
+
 test("a count addresses an MdRow with gg and G, clamping past the last row (§12.2)", async ({
   page,
 }) => {
@@ -1156,7 +1180,7 @@ test("a count addresses an MdRow with gg and G, clamping past the last row (§12
   await page.keyboard.press("9");
   await page.keyboard.press("9");
   await page.keyboard.press("G");
-  await expectStatus(page, "/  47:1    NORMAL");
+  await expectStatus(page, "/  49:1    NORMAL");
   expect(await cursorPosition(page)).toMatchObject({
     screenCol: 0,
     ch: "|",
@@ -1177,7 +1201,7 @@ test("0 alone stays line-start and absolute targets drop a count (§12.2)", asyn
   await expectStatus(page, "/   1:1    NORMAL");
 
   await page.keyboard.press("G");
-  await expectStatus(page, "/  47:1    NORMAL");
+  await expectStatus(page, "/  49:1    NORMAL");
 
   await page.keyboard.press("0");
   await page.keyboard.press("g");
@@ -1279,7 +1303,7 @@ test("windows Rows: the visible ones plus an overscan of 4 (§11.2)", async ({
   expect(await viewport(page)).toEqual({
     topRow: 0,
     visibleRows: 6,
-    totalRows: 155,
+    totalRows: 163,
     cols: 23,
   });
   const indices = await renderedRowIndices(page);
@@ -1442,6 +1466,27 @@ test("Ctrl-D and Ctrl-U scroll the Cursor's Row into view (§11.4, §12.2)", asy
   await expect
     .poll(async () => (await viewport(page)).topRow)
     .toBeLessThan(scrolled);
+  await expectCursorRowVisible(page);
+});
+
+test("Ctrl-F and Ctrl-B scroll the Cursor's Row into view (§11.4, §12.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long" });
+  const { visibleRows } = await viewport(page);
+
+  await page.keyboard.press("Control+f");
+
+  await expect
+    .poll(async () => (await cursorPosition(page)).screenRow)
+    .toBe(visibleRows);
+  await expectViewport(page, { topRow: 1 });
+  await expectCursorRowVisible(page);
+
+  await page.keyboard.press("Control+b");
+
+  await expect.poll(async () => (await cursorPosition(page)).screenRow).toBe(0);
+  await expectViewport(page, { topRow: 0 });
   await expectCursorRowVisible(page);
 });
 

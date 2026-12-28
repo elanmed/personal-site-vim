@@ -2352,6 +2352,119 @@ describe("#moveMdCursor", () => {
     });
   });
 
+  describe("when paging a full screen", () => {
+    it("moves Ctrl-F rows ScreenRows down, honouring desiredColumn", () => {
+      // "[a]lpha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "one "
+      // "two"
+      //   rows 2 → the same MdRow's last wrapped ScreenRow, desiredColumn 2
+      // "alpha "
+      // "beta "
+      // "ga[m]ma"
+      assert.deepEqual(
+        move("page-down", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 2 },
+          rows: 2,
+        }),
+        {
+          mdRow: 0,
+          mdCol: 13,
+          desiredColumn: 2,
+        },
+      );
+    });
+
+    it("moves Ctrl-B rows ScreenRows up", () => {
+      // "alpha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "one "
+      // "[t]wo"
+      //   rows 4 → the wrapped "beta " ScreenRow, desiredColumn 0
+      // "alpha "
+      // "[b]eta "
+      // "gamma"
+      assert.deepEqual(
+        move("page-up", {
+          mdCursor: { mdRow: 2, mdCol: 4, desiredColumn: 0 },
+          rows: 4,
+        }),
+        { mdRow: 0, mdCol: 6, desiredColumn: 0 },
+      );
+    });
+
+    it("clamps Ctrl-F at the Document's last ScreenRow, keeping desiredColumn", () => {
+      // "one "
+      // "[t]wo"
+      //   rows 6 clamps at the last ScreenRow, desiredColumn 9 kept
+      // "one "
+      // "tw[o]"
+      assert.deepEqual(
+        move("page-down", {
+          mdCursor: { mdRow: 2, mdCol: 0, desiredColumn: 9 },
+        }),
+        { mdRow: 2, mdCol: 6, desiredColumn: 9 },
+      );
+    });
+
+    it("clamps Ctrl-B at the Document's first ScreenRow, keeping desiredColumn", () => {
+      // "alpha "
+      // "[b]eta "
+      // "gamma"
+      //   rows 6 clamps at the first ScreenRow, desiredColumn 9 kept
+      // "alpha[ ]"
+      // "beta "
+      // "gamma"
+      assert.deepEqual(
+        move("page-up", {
+          mdCursor: { mdRow: 0, mdCol: 6, desiredColumn: 9 },
+        }),
+        { mdRow: 0, mdCol: 5, desiredColumn: 9 },
+      );
+    });
+
+    it("moves Ctrl-F a single ScreenRow on a one-ScreenRow screen", () => {
+      // "[a]lpha "
+      // "beta "
+      // "gamma"
+      //   rows 1 →
+      // "alpha "
+      // "[b]eta "
+      // "gamma"
+      assert.deepEqual(
+        move("page-down", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          rows: 1,
+        }),
+        { mdRow: 0, mdCol: 6, desiredColumn: 0 },
+      );
+    });
+
+    it("repeats the move with a count", () => {
+      // "[a]lpha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "one "
+      // "two"
+      //   2 Ctrl-F, rows 2 → two screens down
+      // "[o]ne "
+      // "two"
+      assert.deepEqual(
+        move("page-down", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          rows: 2,
+          count: 2,
+        }),
+        { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+  });
+
   describe("when the Document is one empty MdRow", () => {
     it("keeps the MdCursor at col 0 on a vertical move", () => {
       // "[ ]" (single empty MdRow)

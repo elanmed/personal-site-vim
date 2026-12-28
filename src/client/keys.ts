@@ -164,6 +164,18 @@ export const KEYMAP: KeymapEntry[] = [
     group: "scroll",
   },
   {
+    keys: ["Ctrl-F"],
+    action: "page-down",
+    description: "scroll a full screen down",
+    group: "scroll",
+  },
+  {
+    keys: ["Ctrl-B"],
+    action: "page-up",
+    description: "scroll a full screen up",
+    group: "scroll",
+  },
+  {
     keys: ["gf"],
     action: "follow-link",
     description: "follow the link under the cursor",

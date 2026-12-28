@@ -43,6 +43,8 @@ This supports the following vim normal-mode keybindings - and mouse movements:
 | [count]      | repeat a motion; [count]gg and [count]G go to line [count] |
 | Ctrl-D       | scroll half a screen down                                  |
 | Ctrl-U       | scroll half a screen up                                    |
+| Ctrl-F       | scroll a full screen down                                  |
+| Ctrl-B       | scroll a full screen up                                    |
 | gf           | follow the link under the cursor                           |
 | f            | to the next matching character on the line                 |
 | t            | to just before the next matching character on the line     |
