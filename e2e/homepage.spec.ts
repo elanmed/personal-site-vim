@@ -126,7 +126,17 @@ const KEYMAP_TABLE = [
     40,
     "| t            | to just before the next matching character on the line     |",
   ],
+  [
+    41,
+    "| F            | to the previous matching character on the line             |",
+  ],
+  [
+    42,
+    "| T            | to just after the previous matching character on the line  |",
+  ],
 ] as const;
+
+const BELOW_FOLD_KEYMAP_ROWS = 2;
 
 test("the homepage intro renders at its own MdRows", async ({ page }) => {
   await boot(page, { viewport: TALL_WIDE_WINDOW });
@@ -141,7 +151,7 @@ test("the keymap table renders raw, one MdRow per source line of plain text (§3
 }) => {
   await boot(page, { viewport: TALL_WIDE_WINDOW });
 
-  for (const [mdRow, text] of KEYMAP_TABLE) {
+  for (const [mdRow, text] of KEYMAP_TABLE.slice(0, -BELOW_FOLD_KEYMAP_ROWS)) {
     expect(await mdRowLines(page, mdRow)).toEqual([text]);
   }
 
@@ -152,6 +162,11 @@ test("the keymap table renders raw, one MdRow per source line of plain text (§3
     ]);
 
   expect(groups).toEqual(["text"]);
+
+  await page.keyboard.press("G");
+  for (const [mdRow, text] of KEYMAP_TABLE.slice(-BELOW_FOLD_KEYMAP_ROWS)) {
+    await expect.poll(() => mdRowLines(page, mdRow)).toEqual([text]);
+  }
 });
 
 test("the keymap table wraps like any MdRow and the Cursor walks it (§3.2)", async ({

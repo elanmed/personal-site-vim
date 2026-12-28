@@ -41,9 +41,21 @@ export const MOTIONS = [
 
 export type Motion = (typeof MOTIONS)[number];
 
-export const FIND_MOTIONS = ["find-forward", "find-till-forward"] as const;
+export const FIND_MOTIONS = [
+  "find-forward",
+  "find-till-forward",
+  "find-backward",
+  "find-till-backward",
+] as const;
 
 export type FindMotion = (typeof FIND_MOTIONS)[number];
+
+const FIND_STEPS: Record<FindMotion, { step: number; offset: number }> = {
+  "find-forward": { step: 1, offset: 0 },
+  "find-till-forward": { step: 1, offset: -1 },
+  "find-backward": { step: -1, offset: 0 },
+  "find-till-backward": { step: -1, offset: 1 },
+};
 
 type SingleMotion = Exclude<Motion, "line-address">;
 
@@ -195,10 +207,10 @@ export function moveMdCursor(options: MoveOptions): MdCursor {
 export function findMdCursor(options: FindOptions): MdCursor | null {
   const { mdRows, screenRows, mdCursor, motion, char, count } = options;
   assertAtRuntime(count >= 1);
-  const mdCol = findForwardCol(mdRowAt(mdRows, mdCursor.mdRow), {
+  const mdCol = findCol(mdRowAt(mdRows, mdCursor.mdRow), {
     from: mdCursor.mdCol,
     char,
-    till: motion === "find-till-forward",
+    motion,
     count,
   });
   if (mdCol === null) return null;
@@ -429,21 +441,31 @@ function placeCursor(screenRows: ScreenRow[], position: MdPosition): MdCursor {
   };
 }
 
-function findForwardCol(
+function findCol(
   mdRow: MdRow,
-  options: { from: number; char: string; till: boolean; count: number },
+  options: {
+    from: number;
+    char: string;
+    motion: FindMotion;
+    count: number;
+  },
 ): number | null {
-  const { from, char, till, count } = options;
+  const { from, char, motion, count } = options;
+  const { step, offset } = FIND_STEPS[motion];
   let found: number | null = null;
   let matches = 0;
 
-  for (let mdCol = from + 1; mdCol < mdRow.length; mdCol++) {
+  for (
+    let mdCol = from + step;
+    mdCol >= 0 && mdCol < mdRow.length;
+    mdCol += step
+  ) {
     const cell = mdRow[mdCol];
     assertAtRuntime(cell !== undefined);
     if (cell.ch !== char) continue;
 
     matches++;
-    found = till ? mdCol - 1 : mdCol;
+    found = mdCol + offset;
     if (matches === count) break;
   }
 

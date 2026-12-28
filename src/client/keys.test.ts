@@ -144,12 +144,18 @@ describe("#resolveKey", () => {
       [
         { pending: "", label: "f" },
         { pending: "", label: "t" },
+        { pending: "", label: "F" },
+        { pending: "", label: "T" },
         { pending: "3", label: "f" },
+        { pending: "3", label: "F" },
       ].map(resolveKey),
       [
         { kind: "pending", pending: "f" },
         { kind: "pending", pending: "t" },
+        { kind: "pending", pending: "F" },
+        { kind: "pending", pending: "T" },
         { kind: "pending", pending: "3f" },
+        { kind: "pending", pending: "3F" },
       ],
     );
   });
@@ -159,7 +165,10 @@ describe("#resolveKey", () => {
       [
         { pending: "f", label: "x" },
         { pending: "t", label: "x" },
+        { pending: "F", label: "x" },
+        { pending: "T", label: "x" },
         { pending: "3f", label: "x" },
+        { pending: "2F", label: "x" },
         { pending: "f", label: " " },
         { pending: "f", label: "f" },
         { pending: "f", label: "g" },
@@ -168,7 +177,10 @@ describe("#resolveKey", () => {
       [
         { kind: "find", motion: "find-forward", char: "x", count: 1 },
         { kind: "find", motion: "find-till-forward", char: "x", count: 1 },
+        { kind: "find", motion: "find-backward", char: "x", count: 1 },
+        { kind: "find", motion: "find-till-backward", char: "x", count: 1 },
         { kind: "find", motion: "find-forward", char: "x", count: 3 },
+        { kind: "find", motion: "find-backward", char: "x", count: 2 },
         { kind: "find", motion: "find-forward", char: " ", count: 1 },
         { kind: "find", motion: "find-forward", char: "f", count: 1 },
         { kind: "find", motion: "find-forward", char: "g", count: 1 },
@@ -182,10 +194,14 @@ describe("#resolveKey", () => {
       [
         { pending: "f", label: "Ctrl-D" },
         { pending: "3t", label: "ArrowDown" },
+        { pending: "F", label: "Ctrl-D" },
+        { pending: "T", label: "ArrowDown" },
         { pending: "f", label: "Enter" },
         { pending: "f", label: "Esc" },
       ].map(resolveKey),
       [
+        { kind: "cancelled" },
+        { kind: "cancelled" },
         { kind: "cancelled" },
         { kind: "cancelled" },
         { kind: "cancelled" },
@@ -368,7 +384,7 @@ describe("#groupKeymap", () => {
         ["line", "Line", ["0", "^", "$", "gg", "G", "[count]"]],
         ["scroll", "Scroll", ["Ctrl-D", "Ctrl-U"]],
         ["links", "Links", ["gf"]],
-        ["find", "Find", ["f", "t"]],
+        ["find", "Find", ["f", "t", "F", "T"]],
       ],
     );
   });

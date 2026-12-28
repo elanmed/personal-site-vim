@@ -494,6 +494,99 @@ describe("#reducer", () => {
     });
   });
 
+  describe("when a backward find lands", () => {
+    it("lands F on the previous match and T just after it (§12.2)", () => {
+      const context = contextOf([rowOf("abcd")], { cols: 4 });
+
+      assert.deepEqual(
+        [
+          { pending: "F", press: key("b") },
+          { pending: "T", press: key("b") },
+        ].map(({ pending, press }) =>
+          dispatchOf(makeState({ pending, mdCursor: cursor(0, 3) }), {
+            type: "press",
+            press,
+            repeat: false,
+            context,
+          }),
+        ),
+        [
+          {
+            state: makeState({ mdCursor: cursor(0, 1) }),
+            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 1) }],
+          },
+          {
+            state: makeState({ mdCursor: cursor(0, 2) }),
+            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 2) }],
+          },
+        ],
+      );
+    });
+  });
+
+  describe("when a backward find finds no match before the Cursor", () => {
+    it("leaves the cursor put and quotes the character (§12.2, §13.2)", () => {
+      const context = contextOf([rowOf("abcd")]);
+
+      assert.deepEqual(
+        [
+          { pending: "F", press: key("z") },
+          { pending: "T", press: key(" ") },
+        ].map(({ pending, press }) =>
+          dispatchOf(makeState({ pending, mdCursor: cursor(0, 0) }), {
+            type: "press",
+            press,
+            repeat: false,
+            context,
+          }),
+        ),
+        [
+          {
+            state: makeState({
+              mdCursor: cursor(0, 0),
+              message: 'no "z" on line',
+            }),
+            effects: [],
+          },
+          {
+            state: makeState({
+              mdCursor: cursor(0, 0),
+              message: 'no " " on line',
+            }),
+            effects: [],
+          },
+        ],
+      );
+    });
+  });
+
+  describe("when a counted backward find fires", () => {
+    it("lands on the count's match backward, or on the last match reached (§12.2)", () => {
+      const context = contextOf([rowOf("ab ac ad ae")], { cols: 12 });
+
+      assert.deepEqual(
+        ["2F", "9F"].map((pending) =>
+          dispatchOf(makeState({ pending, mdCursor: cursor(0, 9) }), {
+            type: "press",
+            press: key("a"),
+            repeat: false,
+            context,
+          }),
+        ),
+        [
+          {
+            state: makeState({ mdCursor: cursor(0, 3) }),
+            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 3) }],
+          },
+          {
+            state: makeState({ mdCursor: cursor(0, 0) }),
+            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 0) }],
+          },
+        ],
+      );
+    });
+  });
+
   describe("when a find moves the cursor past the viewport", () => {
     it("asks to scroll the revealed row into view (§11.4, §12.2)", () => {
       const result = dispatchOf(

@@ -2580,6 +2580,194 @@ describe("#findMdCursor", () => {
     );
   });
 
+  it("lands F on the previous MdCell whose ch matches (§12.2)", () => {
+    // "ab cd [e]f"
+    //   → char c, desiredColumn 3
+    // "ab [c]d ef"
+    assert.deepEqual(
+      findOn([lineOf("ab cd ef")], {
+        motion: "find-backward",
+        char: "c",
+        mdCursor: { mdRow: 0, mdCol: 6, desiredColumn: 6 },
+      }),
+      { mdRow: 0, mdCol: 3, desiredColumn: 3 },
+    );
+  });
+
+  it("reaches a match on another ScreenRow of the same wrapped MdRow backward (§12.2)", () => {
+    // "alpha "
+    // "beta "
+    // "g[a]mma"
+    //   → char e, desiredColumn 1
+    // "alpha "
+    // "b[e]ta "
+    // "gamma"
+    assert.deepEqual(
+      findOn(PAGE_LINES, {
+        motion: "find-backward",
+        char: "e",
+        cols: 6,
+        mdCursor: { mdRow: 0, mdCol: 12, desiredColumn: 1 },
+      }),
+      { mdRow: 0, mdCol: 7, desiredColumn: 1 },
+    );
+  });
+
+  it("stays on the MdRow when the match sits in another one earlier (§12.2)", () => {
+    // "alpha "
+    // "beta "
+    // "gamma"
+    // " "
+    // "[o]ne "
+    // "two"
+    //   → char a, which only the earlier MdRow holds
+    assert.equal(
+      findOn(PAGE_LINES, {
+        motion: "find-backward",
+        char: "a",
+        cols: 6,
+        mdCursor: { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+      }),
+      null,
+    );
+  });
+
+  it("returns null when no matching MdCell sits before the MdCursor (§12.2)", () => {
+    // "[a]b cd ef"
+    //   → char f, which sits ahead of the MdCursor
+    //   → char z, which the MdRow never holds
+    // "[ ]"
+    //   → char a, on an empty MdRow
+    assert.deepEqual(
+      [
+        findOn([lineOf("ab cd ef")], {
+          motion: "find-backward",
+          char: "f",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        findOn([lineOf("ab cd ef")], {
+          motion: "find-backward",
+          char: "z",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        findOn([[]], {
+          motion: "find-backward",
+          char: "a",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+      ],
+      [null, null, null],
+    );
+  });
+
+  it("matches backward case-sensitively (§12.2)", () => {
+    // "Ab [a]B"
+    //   → char A lands at col 0; char a finds nothing before the MdCursor
+    assert.deepEqual(
+      [
+        findOn([lineOf("Ab aB")], {
+          motion: "find-backward",
+          char: "A",
+          mdCursor: { mdRow: 0, mdCol: 3, desiredColumn: 3 },
+        }),
+        findOn([lineOf("Ab aB")], {
+          motion: "find-backward",
+          char: "a",
+          mdCursor: { mdRow: 0, mdCol: 3, desiredColumn: 3 },
+        }),
+      ],
+      [{ mdRow: 0, mdCol: 0, desiredColumn: 0 }, null],
+    );
+  });
+
+  it("lands T on the MdCell just after the previous match (§12.2)", () => {
+    // "ab cd [e]f"
+    //   → char c, desiredColumn 4
+    // "ab c[d] ef"
+    assert.deepEqual(
+      findOn([lineOf("ab cd ef")], {
+        motion: "find-till-backward",
+        char: "c",
+        mdCursor: { mdRow: 0, mdCol: 6, desiredColumn: 6 },
+      }),
+      { mdRow: 0, mdCol: 4, desiredColumn: 4 },
+    );
+  });
+
+  it("lands T on the MdCursor's own MdCell when the match sits just before it (§12.2)", () => {
+    // "a[b]"
+    //   → char a, desiredColumn 1
+    // "a[b]"
+    assert.deepEqual(
+      findOn([lineOf("ab")], {
+        motion: "find-till-backward",
+        char: "a",
+        mdCursor: { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+      }),
+      { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+    );
+  });
+
+  it("repeats a backward find count times (§12.2)", () => {
+    // "a a [a] a"
+    //   → count 2, char a, desiredColumn 2
+    // "a [a] a a"
+    assert.deepEqual(
+      findOn([lineOf("a a a a")], {
+        motion: "find-backward",
+        char: "a",
+        count: 2,
+        mdCursor: { mdRow: 0, mdCol: 6, desiredColumn: 6 },
+      }),
+      { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+    );
+  });
+
+  it("lands on the last match reached when a backward count runs past it (§12.2)", () => {
+    // "a a a [a]"
+    //   → count 9, char a, desiredColumn 0
+    // "[a] a a a"
+    assert.deepEqual(
+      findOn([lineOf("a a a a")], {
+        motion: "find-backward",
+        char: "a",
+        count: 9,
+        mdCursor: { mdRow: 0, mdCol: 6, desiredColumn: 6 },
+      }),
+      { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+    );
+  });
+
+  it("counts a backward till past a match next to the MdCursor (§12.2)", () => {
+    // "xx[x]"
+    //   → char x, count 2, desiredColumn 1
+    // "x[x]x"
+    assert.deepEqual(
+      findOn([lineOf("xxx")], {
+        motion: "find-till-backward",
+        char: "x",
+        count: 2,
+        mdCursor: { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+      }),
+      { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+    );
+  });
+
+  it("repeats a backward till with its count, stopping just after the last match (§12.2)", () => {
+    // "a a a [a]"
+    //   → count 9, char a, desiredColumn 1
+    // "a[ ]a a a"
+    assert.deepEqual(
+      findOn([lineOf("a a a a")], {
+        motion: "find-till-backward",
+        char: "a",
+        count: 9,
+        mdCursor: { mdRow: 0, mdCol: 6, desiredColumn: 6 },
+      }),
+      { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+    );
+  });
+
   it("returns null when no MdCell of the MdRow matches (§12.2)", () => {
     // "[a]b cd ef"
     //   → char z, which the MdRow never holds

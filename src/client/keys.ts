@@ -165,6 +165,18 @@ export const KEYMAP: KeymapEntry[] = [
     description: "to just before the next matching character on the line",
     group: "find",
   },
+  {
+    keys: ["F"],
+    action: "find-backward",
+    description: "to the previous matching character on the line",
+    group: "find",
+  },
+  {
+    keys: ["T"],
+    action: "find-till-backward",
+    description: "to just after the previous matching character on the line",
+    group: "find",
+  },
 ];
 
 const GROUP_HEADINGS: Record<KeymapGroup, string> = {

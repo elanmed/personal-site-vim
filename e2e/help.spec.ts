@@ -122,10 +122,12 @@ test("the help dialog is a modal dialog rendering every binding from the keymap 
   });
   await expectGroup(dialog, {
     group: "find",
-    keys: ["f", "t"],
+    keys: ["f", "t", "F", "T"],
     descriptions: [
       "to the next matching character on the line",
       "to just before the next matching character on the line",
+      "to the previous matching character on the line",
+      "to just after the previous matching character on the line",
     ],
   });
   await expectGroup(dialog, {
@@ -261,6 +263,8 @@ test("every key other than the close keys is ignored while the help dialog is op
     "g",
     "f",
     "t",
+    "F",
+    "T",
     "0",
     "Control+d",
   ]) {
