@@ -457,7 +457,7 @@ interface MdCursor {
 
 ### 12.3 Cursor paint
 
-The Cursor's Cell renders with the `Cursor` highlight group's colours **in place of** the Char's own group, so a cursor on `markup.heading.1` reads as a solid block. Legal on any Cell, filler included. Every cell span carries its own group in `data-group`; the cursor is a separate marker attribute on the span, styled only under `@media (pointer: fine)` (§12.4). Repainted by toggling the marker on the affected cell spans — no Row re-render. The Cell pulses on a CSS animation. Sitting in a **Link run**, the Cursor underlines that whole run, wherever it wrapped (§17). The grid states the **ScreenCursor**'s position on the `data-grid` element as `data-cursor-row` and `data-cursor-col`, and the Cursor Cell's Char as `data-cursor-ch`, so the Playwright specs read the Cursor's position instead of deriving it from **ScreenCell** order (§19.3).
+The Cursor's Cell renders with the `Cursor` highlight group's colours **in place of** the Char's own group, so a cursor on `markup.heading.1` reads as a solid block. Legal on any Cell, filler included. Every cell span carries its own group in `data-group`; the cursor is a separate marker attribute on the span, styled only under `@media (pointer: fine)` (§12.4). Repainted by toggling the marker on the affected cell spans — no Row re-render. The Cell pulses on a CSS animation. Sitting in a **Link run**, the Cursor underlines that whole run, wherever it wrapped (§17). The grid states the **ScreenCursor**'s position on the `data-grid` element as `data-cursor-row` and `data-cursor-col`, and the Cursor Cell's Char as `data-cursor-ch`, so the Playwright specs read the Cursor's position instead of deriving it from **ScreenCell** order (§19.3). The **ScreenRow** holding the Cursor carries `data-cursorline` and is painted with the `cursorLine` background, so the whole screenline reads as the current line; the **Gutter** and its padding cell keep their own backgrounds.
 
 ### 12.4 Coarse pointers
 
@@ -478,7 +478,7 @@ On a touch-primary device (`@media (pointer: coarse)`) the cursor is not painted
 - `NORMAL` is the mode label.
 - The right end shows the pending key sequence as it is typed — `3`, then `3g` (§12.2) — cleared when the motion fires or the sequence is dropped; the other three fields never move.
 - The markdown source file path is not shown.
-- The row spans the full width — `cols + gutterCols` cells from column 0, not indented by the Gutter (§10.6).
+- The row spans the full width — `cols + gutterCols` cells from column 0 — and its text is padded left by the Gutter's width, so the fields start at the text grid's first column (§10.6).
 
 ### 13.2 Messages
 
@@ -535,11 +535,13 @@ dark:  base00 #1d1f21  base01 #282a2e  base02 #373b41  base03 #969896
        base0A #f0c674  base0B #b5bd68  base0C #8abeb7  base0D #81a2be
        base0E #b294bb  base0F #a3685a
 
-light: base00 #ffffff  base01 #e0e0e0  base02 #c5c8c6  base03 #b4b7b4
+light: base00 #f5f5f5  base01 #e0e0e0  base02 #c5c8c6  base03 #b4b7b4
        base04 #969896  base05 #373b41  base08 #c82829  base09 #f5871f
        base0A #eab700  base0B #718c00  base0C #3e999f  base0D #4271ae
        base0E #8959a8  base0F #a3685a
 ```
+
+The light palette's `base00` is softened from Tomorrow's `#ffffff` to `#f5f5f5`, so the page is not blindingly white.
 
 ### 15.2 Slot map (identical in both palettes)
 
@@ -557,8 +559,9 @@ light: base00 #ffffff  base01 #e0e0e0  base02 #c5c8c6  base03 #b4b7b4
 - `Cursor` — bg `base05`, fg `base00` (inverted block).
 - `StatusLine` — fg `base05`, bg `base01`.
 - `lineNr` — fg `base03`, bg `base01` (the **Gutter**; a palette variable, not a **Highlight group**).
+- `cursorLine` — bg `base01` (the **ScreenRow** holding the **Cursor**; a palette variable, not a **Highlight group**).
 
-One CSS-variable block per palette (`[data-theme="dark"]`, `[data-theme="light"]`), one declaration per **Highlight group** keyed by group name, plus the `lineNr` pair. `punctuation.special` and `markup.quote` share `base03` in both palettes, knowingly.
+One CSS-variable block per palette (`[data-theme="dark"]`, `[data-theme="light"]`), one declaration per **Highlight group** keyed by group name, plus the `lineNr` pair and `cursorLine`'s background. `punctuation.special` and `markup.quote` share `base03` in both palettes, knowingly.
 
 ### 15.3 Toggle
 

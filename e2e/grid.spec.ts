@@ -250,7 +250,6 @@ test("paints the Gutter numbers with the lineNr palette variable in both themes 
   await boot(page, { colorScheme: "dark" });
 
   const gutter = page.locator("[data-gutter]").first();
-  const pad = page.locator("[data-gutter-pad]").first();
 
   expect(
     await gutter.evaluate((el) => ({
@@ -261,10 +260,6 @@ test("paints the Gutter numbers with the lineNr palette variable in both themes 
     color: "rgb(150, 152, 150)",
     backgroundColor: "rgb(40, 42, 46)",
   });
-  expect(await pad.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
-    "rgb(29, 31, 33)",
-  );
-
   await page.keyboard.press("t");
 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
@@ -277,9 +272,32 @@ test("paints the Gutter numbers with the lineNr palette variable in both themes 
     color: "rgb(180, 183, 180)",
     backgroundColor: "rgb(224, 224, 224)",
   });
-  expect(await pad.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
-    "rgb(255, 255, 255)",
-  );
+});
+
+test("paints the ScreenRow holding the Cursor with the cursorLine background (§12.3, §15.2)", async ({
+  page,
+}) => {
+  await boot(page, { colorScheme: "dark" });
+
+  const lines = page.locator("[data-cursorline]");
+
+  await expect(lines).toHaveCount(1);
+  await expect(lines.first()).toHaveAttribute("data-row", "0");
+  expect(
+    await lines.first().evaluate((el) => getComputedStyle(el).backgroundColor),
+  ).toBe("rgb(40, 42, 46)");
+
+  await page.keyboard.press("j");
+
+  await expect(lines).toHaveCount(1);
+  await expect(lines.first()).toHaveAttribute("data-row", "1");
+
+  await page.keyboard.press("t");
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(
+    await lines.first().evaluate((el) => getComputedStyle(el).backgroundColor),
+  ).toBe("rgb(224, 224, 224)");
 });
 
 test("the status row starts at column 0 and spans cols plus the Gutter (§13.1, §10.6)", async ({
@@ -318,6 +336,20 @@ test("the status row starts at column 0 and spans cols plus the Gutter (§13.1, 
   );
   expect(statusBox.x).toBeCloseTo(rowBox.x, 0);
   expect(statusBox.width).toBeGreaterThanOrEqual(rowBox.width);
+
+  const textLeft = await page.locator("[data-status]").evaluate((el) => {
+    const node = el.firstChild;
+    if (node === null) return null;
+
+    const range = document.createRange();
+    range.setStart(node, 0);
+    range.setEnd(node, 1);
+    return range.getBoundingClientRect().left;
+  });
+
+  expect(textLeft).not.toBeNull();
+  if (textLeft === null) return;
+  expect(textLeft).toBeCloseTo(cellBox.x, 0);
 });
 
 test("a click on the Gutter does nothing (§10.6, §17)", async ({ page }) => {

@@ -9,7 +9,7 @@ test("first visit follows prefers-color-scheme light (§15.4)", async ({
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(
     await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
-  ).toBe("rgb(255, 255, 255)");
+  ).toBe("rgb(245, 245, 245)");
   expect(await page.evaluate(() => getComputedStyle(document.body).color)).toBe(
     "rgb(55, 59, 65)",
   );

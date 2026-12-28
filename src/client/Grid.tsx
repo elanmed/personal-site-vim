@@ -465,6 +465,10 @@ export function Grid({ page }: GridProps) {
         style={{
           height: cellH,
           lineHeight: `${String(cellH)}px`,
+          paddingLeft:
+            geometry === null
+              ? 0
+              : gutterWidth(geometry.cellW, geometry.gutterCols),
         }}
       >
         {selectStatusText(state, { route, widths })}
@@ -499,6 +503,7 @@ function RowViews({ screenRows, items, geometry, cursor }: RowViewsProps) {
             geometry={geometry}
             offsetY={item.start}
             cursorCol={cursorCol}
+            cursorLine={cursor?.screenRow === item.index}
             gutter={gutterText(screenRow, {
               previous: screenRows[item.index - 1],
               gutterCols: geometry.gutterCols,
@@ -516,6 +521,7 @@ interface RowViewProps {
   geometry: ScreenGeometry;
   offsetY: number;
   cursorCol: number | null;
+  cursorLine: boolean;
   gutter: string;
 }
 
@@ -525,12 +531,14 @@ const RowView = memo(function RowView({
   geometry,
   offsetY,
   cursorCol,
+  cursorLine,
   gutter,
 }: RowViewProps) {
   return (
     <div
       data-row={screenRowIndex}
       data-line={screenRow.fromMdRow}
+      data-cursorline={cursorLine ? "" : undefined}
       style={{
         position: "absolute",
         top: 0,

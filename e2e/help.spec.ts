@@ -169,7 +169,7 @@ test("the help dialog lays its rows out in two text columns styled from the root
     document.documentElement.setAttribute("data-theme", "light");
   });
   expect(await dialogColors(dialog)).toEqual({
-    background: "rgb(255, 255, 255)",
+    background: "rgb(245, 245, 245)",
     color: "rgb(55, 59, 65)",
   });
 });
