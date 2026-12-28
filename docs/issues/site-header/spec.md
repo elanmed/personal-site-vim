@@ -42,14 +42,10 @@ The content build checks the list against the directory: every `content/blog/*.m
 - **Bold brand**: the narrow-span-wins rule (§4.5) would give a link's label `markup.link.label` over the surrounding `strong_emphasis`, so the inline query adds `(strong_emphasis (inline_link (link_text) @markup.strong))` after the link rules: a link label inside strong emphasis paints `markup.strong`, its `**` delimiters staying `punctuation.delimiter`.
 - **Divider**: `(thematic_break) @punctuation.special` in the block query.
 
-## Pending
+## Dropped during grilling
 
-- **The blog-list check** — not implemented yet.
-
-Implementation tickets: [issues/](issues/) — 01 root-absolute links, 02 header highlights, 03 header build check, 04 author the header in content, 05 blog list check.
-
-Dropped during grilling: a rule requiring every content `.md` to end with two newlines (it contradicts Prettier, which collapses a second trailing newline, and `content/` is inside `prettier-check`).
+A rule requiring every content `.md` to end with two newlines (it contradicts Prettier, which collapses a second trailing newline, and `content/` is inside `prettier-check`).
 
 ## Current state
 
-Tickets 01–04 are done: `src/server/links.ts` resolves root-absolute destinations against the route table, the highlight queries paint the `---` divider and the bold brand label, `buildContent` fails with `<file>: missing header` when a content file does not open with the canonical block, and every `content/**/*.md` (including `resume.md` and `blog/index.md`) opens with the header. The blog-list check is untouched by this spec.
+Tickets 01–05 are done: `src/server/links.ts` resolves root-absolute destinations against the route table, the highlight queries paint the `---` divider and the bold brand label, `buildContent` fails with `<file>: missing header` when a content file does not open with the canonical block, every `content/**/*.md` (including `resume.md` and `blog/index.md`) opens with the header, and `buildContent` fails with `<post>: missing link in blog/index.md` when a post under `content/blog/` is not linked from the list page.

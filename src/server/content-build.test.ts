@@ -18,20 +18,47 @@ const HEADER = [
   "",
 ] as const;
 
-const INDEX = [
-  "---",
-  "title: Personal site",
-  "description: A site",
-  "---",
-  ...HEADER,
-  "# Hi",
-  "",
-  "body",
-  "",
-].join("\n");
-
 function rowText(rows: MdRow[]): string[] {
   return rows.map((row) => row.map((cell) => cell.ch).join(""));
+}
+
+interface PageSourceOptions {
+  title: string;
+  description: string;
+  lines: string[];
+}
+
+function pageSource({ title, description, lines }: PageSourceOptions): string {
+  return [
+    "---",
+    `title: ${title}`,
+    `description: ${description}`,
+    "---",
+    ...HEADER,
+    ...lines,
+  ].join("\n");
+}
+
+function blogIndex(listRows: string[]): string {
+  return pageSource({
+    title: "Blog",
+    description: "Posts",
+    lines: ["# Blog", "", ...listRows, ""],
+  });
+}
+
+const INDEX = pageSource({
+  title: "Personal site",
+  description: "A site",
+  lines: ["# Hi", "", "body", ""],
+});
+
+function post(body: string): string {
+  return pageSource({
+    title: "Post",
+    description: "A post",
+    lines: [body, ""],
+  });
 }
 
 describe("#buildContent", () => {
@@ -64,6 +91,7 @@ describe("#buildContent", () => {
     assert.throws(() => buildContent(), {
       message: "index.md: missing header",
     });
+    assert.ok(!testFs._files.has(join(PAGES_DIR, "index.json")));
   });
 
   it("fails naming the file when the header rows are out of order", () => {
@@ -131,6 +159,44 @@ describe("#buildContent", () => {
     });
   });
 
+  it("fails naming the post when the blog list page does not link it", () => {
+    testFs._files.set(join(CONTENT_DIR, "blog/index.md"), blogIndex([]));
+    testFs._files.set(join(CONTENT_DIR, "blog/post.md"), post("body"));
+
+    assert.throws(() => buildContent(), {
+      message: "blog/post.md: missing link in blog/index.md",
+    });
+  });
+
+  it("accepts the blog list page when it links every post", () => {
+    testFs._files.set(join(CONTENT_DIR, "blog/post.md"), post("body"));
+    testFs._files.set(
+      join(CONTENT_DIR, "blog/index.md"),
+      blogIndex(["- [Post](/blog/post)"]),
+    );
+
+    buildContent();
+
+    assert.deepEqual(
+      rowText(
+        writtenPage(join(PAGES_DIR, "blog/post.json")).lines.slice(
+          HEADER.length,
+        ),
+      ),
+      ["body"],
+    );
+  });
+
+  it("fails naming the post when the blog list page is missing", () => {
+    testFs._files.delete(join(CONTENT_DIR, "blog/index.md"));
+    testFs._files.set(join(CONTENT_DIR, "blog.md"), INDEX);
+    testFs._files.set(join(CONTENT_DIR, "blog/post.md"), post("body"));
+
+    assert.throws(() => buildContent(), {
+      message: "blog/post.md: missing link in blog/index.md",
+    });
+  });
+
   it("writes the page artifact with highlighted lines and the raw markdown copy", () => {
     buildContent();
 
@@ -173,16 +239,12 @@ describe("#buildContent", () => {
   it("stamps a resolved link target on every char of the link span (§14.1)", () => {
     testFs._files.set(join(CONTENT_DIR, "about.md"), INDEX);
     testFs._files.set(
+      join(CONTENT_DIR, "blog/index.md"),
+      blogIndex(["- [Post](/blog/post)"]),
+    );
+    testFs._files.set(
       join(CONTENT_DIR, "blog/post.md"),
-      [
-        "---",
-        "title: Personal site",
-        "description: A site",
-        "---",
-        ...HEADER,
-        "[about](../about.md)",
-        "",
-      ].join("\n"),
+      post("[about](../about.md)"),
     );
 
     buildContent();

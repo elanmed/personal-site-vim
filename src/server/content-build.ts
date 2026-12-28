@@ -1,13 +1,17 @@
-import { extname, join, relative } from "node:path";
+import { dirname, extname, join, relative } from "node:path";
 import { fsDeps } from "#src/server/deps.ts";
 import { splitFrontmatter } from "#src/server/frontmatter.ts";
 import { assertNoTabs, parseDocument } from "#src/server/markdown.ts";
+import type { PageArtifact } from "#src/server/page-artifacts.ts";
 import {
+  routeFor,
   routeTableFor,
   writePageArtifact,
 } from "#src/server/page-artifacts.ts";
 import { CONTENT_DIR } from "#src/server/paths.ts";
 import type { Page } from "#src/shared/types.ts";
+
+const BLOG_INDEX = "blog/index.md";
 
 const HEADER = [
   "**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)",
@@ -25,14 +29,19 @@ export function buildContent(): void {
   const files = listContentFiles();
   const routeTable = routeTableFor(files.map(({ relPath }) => relPath));
 
-  for (const file of files) {
+  const artifacts = files.map((file) => {
     const raw = fsDeps.readFileSync(file.absPath);
     const page = parsePage(file.relPath, {
       raw: raw.toString(),
       routeTable,
     });
-    writePageArtifact({ relPath: file.relPath, page, markdown: raw });
-  }
+
+    return { relPath: file.relPath, page, markdown: raw };
+  });
+
+  assertBlogListLinksEveryPost(artifacts);
+
+  for (const artifact of artifacts) writePageArtifact(artifact);
 }
 
 function listContentFiles(): ContentFile[] {
@@ -94,4 +103,35 @@ function assertHeader(body: string): void {
   if (rows.join("\n") !== HEADER.join("\n")) {
     throw new Error("missing header");
   }
+}
+
+function assertBlogListLinksEveryPost(artifacts: PageArtifact[]): void {
+  const posts = artifacts.filter(({ relPath }) => isPost(relPath));
+  if (posts.length === 0) return;
+
+  const index = artifacts.find(({ relPath }) => relPath === BLOG_INDEX);
+  const linked =
+    index === undefined ? new Set<string>() : linkTargets(index.page);
+
+  for (const { relPath } of posts) {
+    if (linked.has(routeFor(relPath))) continue;
+
+    throw new Error(`${relPath}: missing link in ${BLOG_INDEX}`);
+  }
+}
+
+function isPost(relPath: string): boolean {
+  return dirname(relPath) === dirname(BLOG_INDEX) && relPath !== BLOG_INDEX;
+}
+
+function linkTargets(page: Page): Set<string> {
+  const targets = new Set<string>();
+
+  for (const row of page.lines) {
+    for (const cell of row) {
+      if (cell.link !== undefined) targets.add(cell.link);
+    }
+  }
+
+  return targets;
 }
