@@ -406,7 +406,7 @@ The **Gutter** is the column of line numbers beside the text grid. It is outside
 
 On the container's `scrollend` event (with a ~120 ms idle debounce as a fallback):
 
-1. `topRow = round(scrollTop / cellH)`; if `scrollTop` drifted from `topRow * cellH`, write it back.
+1. `topRow = round(scrollTop / cellH)`; if `scrollTop` drifted from `topRow * cellH`, `scrollTo({ top: topRow * cellH, behavior: "smooth" })` so it eases back rather than jumping — the browser's smooth scroll yields to a wheel, a touch or another scroll, and under `prefers-reduced-motion: reduce` the offset is written back directly.
 2. If the **Cursor**'s **ScreenRow** is still visible, leave it where it is; otherwise move it to the nearest visible **ScreenRow** — the top Row when it is above the viewport, the bottom Row when it is below — landing at the **desired column** (the `j`/`k` rule).
 
 Mid-scroll the Cursor stays where it logically is (off-screen if it is). A key pressed mid-scroll settles first, then the motion applies.

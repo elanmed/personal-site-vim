@@ -110,7 +110,7 @@ function applyEffects(
   for (const effect of effects) {
     switch (effect.type) {
       case "snap-scroll":
-        options.scroll.scrollTop = effect.scrollTop;
+        snapScroll(options.scroll, effect.scrollTop);
         break;
       case "scroll-to-row":
         options.scrollToOffset(effect.topScreenRow * options.cellH);
@@ -138,6 +138,22 @@ function applyEffects(
         break;
     }
   }
+}
+
+// The scroll box eases onto the Row boundary itself: the browser's smooth
+// scroll yields to a wheel, a touch or a new scroll and lands on the offset
+// exactly (§11.3).
+function snapScroll(scroll: HTMLDivElement, offset: number): void {
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+
+  if (reducedMotion) {
+    scroll.scrollTop = offset;
+    return;
+  }
+
+  scroll.scrollTo({ top: offset, behavior: "smooth" });
 }
 
 interface GridProps {
