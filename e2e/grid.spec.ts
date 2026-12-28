@@ -841,8 +841,8 @@ test("a count repeats a horizontal and a word motion (§12.2)", async ({
 
   await page.keyboard.press("2");
   await page.keyboard.press("w");
-  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "A" });
-  await expectStatus(page, "/   3:1    NORMAL");
+  await expectCursor(page, { screenRow: 1, screenCol: 0, ch: " " });
+  await expectStatus(page, "/   2:1    NORMAL");
 });
 
 test("a count repeats a vertical motion (§12.2)", async ({ page }) => {

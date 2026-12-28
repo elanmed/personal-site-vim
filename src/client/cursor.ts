@@ -421,10 +421,19 @@ function firstNonBlank(mdRow: MdRow): number {
   return mdCol === -1 ? lastCol(mdRow) : mdCol;
 }
 
-function cellIsBlank(mdRow: MdRow, mdCol: number): boolean {
+type WordClass = "keyword" | "punctuation" | "blank";
+
+const KEYWORD_CHAR = /[\p{L}\p{Nd}_]/u;
+
+function cellWordClass(mdRow: MdRow, mdCol: number): WordClass {
   const cell = mdRow[mdCol];
   assertAtRuntime(cell !== undefined);
-  return cell.ch === " ";
+  if (cell.ch === " ") return "blank";
+  return KEYWORD_CHAR.test(cell.ch) ? "keyword" : "punctuation";
+}
+
+function cellIsBlank(mdRow: MdRow, mdCol: number): boolean {
+  return cellWordClass(mdRow, mdCol) === "blank";
 }
 
 function firstCell(mdRows: MdRow[]): MdPosition {
@@ -457,16 +466,22 @@ function clampToDocumentStart(mdRows: MdRow[], from: MdPosition): MdPosition {
 }
 
 function wordForward(mdRows: MdRow[], from: MdPosition): MdPosition {
+  const fromRow = mdRowAt(mdRows, from.mdRow);
   let mdCol = from.mdCol;
+
+  if (mdCol < fromRow.length && !cellIsBlank(fromRow, mdCol)) {
+    mdCol = runEnd(fromRow, mdCol) + 1;
+  }
 
   for (let mdRow = from.mdRow; mdRow < mdRows.length; mdRow++) {
     const row = mdRowAt(mdRows, mdRow);
-    if (mdRow === from.mdRow) {
-      while (mdCol < row.length && !cellIsBlank(row, mdCol)) mdCol++;
-    }
-    while (mdCol < row.length && cellIsBlank(row, mdCol)) mdCol++;
+    mdCol = skipBlanks(row, mdCol);
     if (mdCol < row.length) return { mdRow, mdCol };
+
     mdCol = 0;
+    if (mdRow + 1 < mdRows.length && mdRowAt(mdRows, mdRow + 1).length === 0) {
+      return { mdRow: mdRow + 1, mdCol: 0 };
+    }
   }
 
   return clampToDocumentEnd(mdRows, from);
@@ -478,10 +493,7 @@ function wordBack(mdRows: MdRow[], from: MdPosition): MdPosition {
   for (let mdRow = from.mdRow; mdRow >= 0; mdRow--) {
     const row = mdRowAt(mdRows, mdRow);
     while (mdCol >= 0 && cellIsBlank(row, mdCol)) mdCol--;
-    if (mdCol >= 0) {
-      while (mdCol > 0 && !cellIsBlank(row, mdCol - 1)) mdCol--;
-      return { mdRow, mdCol };
-    }
+    if (mdCol >= 0) return { mdRow, mdCol: runStart(row, mdCol) };
     if (mdRow > 0) mdCol = mdRowAt(mdRows, mdRow - 1).length - 1;
   }
 
@@ -494,16 +506,43 @@ function wordEnd(mdRows: MdRow[], from: MdPosition): MdPosition {
 
   while (mdRow < mdRows.length) {
     const row = mdRowAt(mdRows, mdRow);
-
-    while (mdCol < row.length && cellIsBlank(row, mdCol)) mdCol++;
-    if (mdCol < row.length) {
-      while (mdCol + 1 < row.length && !cellIsBlank(row, mdCol + 1)) mdCol++;
-      return { mdRow, mdCol };
-    }
+    mdCol = skipBlanks(row, mdCol);
+    if (mdCol < row.length) return { mdRow, mdCol: runEnd(row, mdCol) };
 
     mdRow++;
     mdCol = 0;
   }
 
   return clampToDocumentEnd(mdRows, from);
+}
+
+function runStart(mdRow: MdRow, mdCol: number): number {
+  const wordClass = cellWordClass(mdRow, mdCol);
+  let start = mdCol;
+
+  while (start > 0 && cellWordClass(mdRow, start - 1) === wordClass) start--;
+
+  return start;
+}
+
+function runEnd(mdRow: MdRow, mdCol: number): number {
+  const wordClass = cellWordClass(mdRow, mdCol);
+  let end = mdCol;
+
+  while (
+    end + 1 < mdRow.length &&
+    cellWordClass(mdRow, end + 1) === wordClass
+  ) {
+    end++;
+  }
+
+  return end;
+}
+
+function skipBlanks(mdRow: MdRow, mdCol: number): number {
+  let col = mdCol;
+
+  while (col < mdRow.length && cellIsBlank(mdRow, col)) col++;
+
+  return col;
 }

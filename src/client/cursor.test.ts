@@ -77,6 +77,24 @@ const LONG_TOKEN_LINES: MdRow[] = [lineOf("abcdefgh ij")];
 // "      "
 // "x"
 const WRAPPED_INDENT_LINES: MdRow[] = [lineOf("      deep"), lineOf("      x")];
+// cols 10:
+// "foo(bar)"
+const PUNCTUATION_LINES: MdRow[] = [lineOf("foo(bar)")];
+// cols 10:
+// "-->x"
+const ARROW_LINES: MdRow[] = [lineOf("-->x")];
+// cols 10:
+// "a_1 b"
+const KEYWORD_LINES: MdRow[] = [lineOf("a_1 b")];
+// cols 10:
+// "x½y"
+const HALF_LINES: MdRow[] = [lineOf("x½y")];
+// cols 10:
+// "ab"
+// ""
+// ""
+// "cd"
+const TWO_BLANK_LINES: MdRow[] = [lineOf("ab"), [], [], lineOf("cd")];
 
 function viewport(rows: number, topScreenRow = 0): Viewport {
   return { topScreenRow, rows };
@@ -1125,14 +1143,40 @@ describe("#moveMdCursor", () => {
       );
     });
 
-    it("takes w across a blank MdRow to the next word", () => {
+    it("stops w at each empty MdRow it crosses", () => {
+      // "alpha "
+      // "beta "
       // "[g]amma"
       // ""
-      // "one two"
-      //   w lands on "[o]ne " of mdRow 2, desiredColumn 0
+      // "one "
+      // "two"
+      //   → desiredColumn 0
+      // "alpha "
+      // "beta "
+      // "gamma"
+      // "[ ]"
+      // "one "
+      // "two"
       assert.deepEqual(
         move("word-forward", {
           mdCursor: { mdRow: 0, mdCol: 11, desiredColumn: 0 },
+        }),
+        { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+      );
+      // a second w moves on past two empty MdRows in a row, stopping on the next
+      // "ab"
+      // "[ ]"
+      // ""
+      // "cd"
+      //   → desiredColumn 0
+      // "ab"
+      // ""
+      // "[ ]"
+      // "cd"
+      assert.deepEqual(
+        moveOn(TWO_BLANK_LINES, {
+          motion: "word-forward",
+          mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
         }),
         { mdRow: 2, mdCol: 0, desiredColumn: 0 },
       );
@@ -1595,6 +1639,110 @@ describe("#moveMdCursor", () => {
           mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
         }),
         { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("takes w from a keyword to the punctuation Word after it", () => {
+      // "fo[o](bar)"
+      //   → desiredColumn 3
+      // "foo[(]bar)"
+      assert.deepEqual(
+        moveOn(PUNCTUATION_LINES, {
+          motion: "word-forward",
+          mdCursor: { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+        }),
+        { mdRow: 0, mdCol: 3, desiredColumn: 3 },
+      );
+    });
+
+    it("takes w from a punctuation Word to the keyword after it", () => {
+      // "foo[(]bar)"
+      //   → desiredColumn 4
+      // "foo([b]ar)"
+      assert.deepEqual(
+        moveOn(PUNCTUATION_LINES, {
+          motion: "word-forward",
+          mdCursor: { mdRow: 0, mdCol: 3, desiredColumn: 3 },
+        }),
+        { mdRow: 0, mdCol: 4, desiredColumn: 4 },
+      );
+    });
+
+    it("takes e to the last MdCell of a punctuation Word", () => {
+      // "[-]->x"
+      //   → desiredColumn 2
+      // "--[-]x"
+      assert.deepEqual(
+        moveOn(ARROW_LINES, {
+          motion: "word-end",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+      );
+    });
+
+    it("takes w across a punctuation Word to the keyword after it", () => {
+      // "[-]->x"
+      //   → desiredColumn 3
+      // "-->[x]"
+      assert.deepEqual(
+        moveOn(ARROW_LINES, {
+          motion: "word-forward",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 3, desiredColumn: 3 },
+      );
+    });
+
+    it("takes b to the first MdCell of a punctuation Word", () => {
+      // "-->[x]"
+      //   → desiredColumn 0
+      // "[-]->x"
+      assert.deepEqual(
+        moveOn(ARROW_LINES, {
+          motion: "word-back",
+          mdCursor: { mdRow: 0, mdCol: 3, desiredColumn: 3 },
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("takes e to the last MdCell of a keyword that meets punctuation", () => {
+      // "foo(b[a]r)"
+      //   → desiredColumn 6
+      // "foo(ba[r])"
+      assert.deepEqual(
+        moveOn(PUNCTUATION_LINES, {
+          motion: "word-end",
+          mdCursor: { mdRow: 0, mdCol: 5, desiredColumn: 5 },
+        }),
+        { mdRow: 0, mdCol: 6, desiredColumn: 6 },
+      );
+    });
+
+    it("keeps a digit and an underscore inside the keyword Word", () => {
+      // "[a]_1 b"
+      //   → desiredColumn 4
+      // "a_1 [b]"
+      assert.deepEqual(
+        moveOn(KEYWORD_LINES, {
+          motion: "word-forward",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 4, desiredColumn: 4 },
+      );
+    });
+
+    it("treats a non-digit number as punctuation", () => {
+      // "[x]½y"
+      //   → desiredColumn 1
+      // "x[½]y"
+      assert.deepEqual(
+        moveOn(HALF_LINES, {
+          motion: "word-forward",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 1, desiredColumn: 1 },
       );
     });
   });
