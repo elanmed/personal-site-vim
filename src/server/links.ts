@@ -18,7 +18,12 @@ export function linkTarget(
 
   if (isExternalUrl(dest)) return dest;
 
-  if (!dest.endsWith(".md") || dest.startsWith("/")) return undefined;
+  if (dest.startsWith("/")) {
+    if (!routeTable.has(dest)) throw new Error(`unknown link target ${dest}`);
+    return dest;
+  }
+
+  if (!dest.endsWith(".md")) return undefined;
 
   const targetPath = join(dirname(relPath), dest);
   if (targetPath === ".." || targetPath.startsWith("../")) return undefined;

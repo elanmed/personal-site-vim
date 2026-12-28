@@ -44,13 +44,37 @@ describe("#linkTarget", () => {
 
   it("gives a destination outside relative .md files no target (§14.2)", () => {
     assert.equal(linkTarget("notes.txt", CONTEXT), undefined);
-    assert.equal(linkTarget("/about.md", CONTEXT), undefined);
+  });
+
+  it("resolves a root-absolute destination to its route from any directory (§14.2)", () => {
+    assert.deepEqual(
+      [
+        linkTarget("/blog", CONTEXT),
+        linkTarget("/blog", {
+          relPath: "notes/deep.md",
+          routeTable: testRoutes,
+        }),
+        linkTarget("/", {
+          relPath: "notes/deep.md",
+          routeTable: new Set(["/", "/resume", "/blog"]),
+        }),
+      ],
+      ["/blog", "/blog", "/"],
+    );
+  });
+
+  it("throws naming the target when a root-absolute destination is no route (§14.4)", () => {
+    assert.throws(() => linkTarget("/x", CONTEXT), {
+      message: "unknown link target /x",
+    });
+    assert.throws(() => linkTarget("/about.md", CONTEXT), {
+      message: "unknown link target /about.md",
+    });
   });
 
   it("throws naming the target when the route is not in the route table (§14.4)", () => {
-    assert.throws(
-      () => linkTarget("missing.md", CONTEXT),
-      new RegExp("unknown link target /missing \\(from missing\\.md\\)"),
-    );
+    assert.throws(() => linkTarget("missing.md", CONTEXT), {
+      message: "unknown link target /missing (from missing.md)",
+    });
   });
 });

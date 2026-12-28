@@ -508,6 +508,7 @@ Every char of a link's source span — `[`, the label, `]`, `(`, the destination
 ### 14.2 Targets
 
 - An internal link (a relative destination resolving to a content file, e.g. `about.md`, `../blog/post.md`) is rewritten at build time to its route (`/about`, `/blog/post`).
+- A root-absolute destination (`/blog`) is resolved against the route table and kept as its own route; one that matches no route fails the build like any other missing target.
 - An external `http(s)://` destination is kept verbatim.
 - An anchor-only link (`[x](#section)`) gets **no** target (deferred, §20).
 

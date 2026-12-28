@@ -122,6 +122,24 @@ describe("#buildContent", () => {
     );
   });
 
+  it("fails naming the file and the target when a root-absolute link does not resolve (§14.4)", () => {
+    testFs._files.set(
+      join(CONTENT_DIR, "index.md"),
+      [
+        "---",
+        "title: Personal site",
+        "description: A site",
+        "---",
+        "see [gone](/missing)",
+        "",
+      ].join("\n"),
+    );
+
+    assert.throws(() => buildContent(), {
+      message: "index.md: unknown link target /missing",
+    });
+  });
+
   it("mirrors a nested directory and maps its index.md to the directory route", () => {
     testFs._dirs.add(join(CONTENT_DIR, "blog"));
     testFs._files.set(join(CONTENT_DIR, "blog/index.md"), INDEX);
