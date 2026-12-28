@@ -31,6 +31,7 @@ The grid's normal-mode keymap gains the character-find family (`f`/`t`/`F`/`T` p
 - [Find highlight colours](decisions/15-find-highlight-colours-RESOLVED.md): rank 1 plain, 2 bold warn, 3 bold error, 4+ dimmed, via new `--find-warn` / `--find-error` theme vars; a rank overrides the cell's highlight group.
 - [Find highlight lifecycle](decisions/16-find-highlight-lifecycle-RESOLVED.md): derived from the pending sequence, shown while a find awaits its character and gone the instant it resolves — no stored state, no lingering.
 - [Where the highlight record lands](decisions/17-where-the-highlight-record-lands-RESOLVED.md): decisions 13–16 here, a new ticket `08`, and a **Find highlight** term in the glossary.
+- [Cursor glide](decisions/18-cursor-glide-RESOLVED.md): every key-driven motion glides paint only — one overlay cursor start to destination, the destination already the Cursor, `min(240 ms, 8 ms × d)` eased out, never retargeted, skipped under reduced motion, via a `glide-cursor` Grid effect.
 
 ## Not yet specified
 

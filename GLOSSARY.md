@@ -70,7 +70,7 @@ The colouring a pending **Find** lays over the rest of its **MdRow**: every **Md
 _Avoid_: match highlight, find shading
 
 **Last find**:
-The character, direction and find-or-till of the most recent **Find** — what `;` and `,` replay. `f`, `t`, `F` and `T` each set it.
+The character, direction and find-or-till of the most recent **Find** — what `;` and `,` replay. `f`, `t`, `F` and `T` each set it. Lives in **Grid state**, so a reload or a navigation forgets it.
 _Avoid_: last search, previous match
 
 **Count**:
@@ -82,11 +82,15 @@ The site's normal-mode bindings as a reader sees them: each entry a keys label, 
 _Avoid_: help text, cheatsheet, keybindings
 
 **Grid state**:
-The grid's interaction state — **MdCursor**, pending key sequence, message, help open, pointer down — with the actions that change it and the reducer that returns the next state from an action and the current **ScreenRows**. A listener beside the reducer turns `(action, previous, next)` into a list of **Grid effects**; the store's `dispatch` reduces, notifies and runs the listener. The state owns no layout and touches no DOM.
+The grid's interaction state — **MdCursor**, pending key sequence, **Last find**, message, help open, pointer down — with the actions that change it and the reducer that returns the next state from an action and the current **ScreenRows**. A listener beside the reducer turns `(action, previous, next)` into a list of **Grid effects**; the store's `dispatch` reduces, notifies and runs the listener. The state owns no layout and touches no DOM.
 _Avoid_: slice, session, app state
 
 **Grid effect**:
 One thing a **Grid state** action asks of the grid beyond the next state — scroll the **ScreenCursor** into view, persist the **MdCursor**, toggle the theme, follow a link — returned as data by the listener beside the reducer.
+
+**Glide**:
+The animated carry of the **ScreenCursor**'s paint from the cell it held to the cell a key-driven **Motion** landed on, while the **MdCursor** is already at the destination.
+_Avoid_: animation, tween, transition
 
 **Layout effect**:
 One thing a layout change asks of the row window once the re-wrapped **ScreenRows** have rendered: re-measure the row heights when the cell size changed, and anchor the **MdCursor** — its **desired column** and the reveal of its **ScreenRow** — whenever the re-wrapped **ScreenRows** or the geometry changed after the first layout. The layout store holds them pending until Grid flushes them from a layout effect.
