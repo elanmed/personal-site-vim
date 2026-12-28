@@ -30,6 +30,8 @@ This supports the following vim normal-mode keybindings - and mouse movements:
 | j/ArrowDown  | move down one screen line                                  |
 | k/ArrowUp    | move up one screen line                                    |
 | l/ArrowRight | move right one character                                   |
+| {            | to the blank line above the paragraph                      |
+| }            | to the blank line closing the paragraph                    |
 | w            | to the start of the next word                              |
 | b            | to the start of the previous word                          |
 | e            | to the end of the word                                     |

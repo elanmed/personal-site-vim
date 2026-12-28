@@ -99,6 +99,21 @@ const HALF_LINES: MdRow[] = [lineOf("x½y")];
 // ""
 // "cd"
 const TWO_BLANK_LINES: MdRow[] = [lineOf("ab"), [], [], lineOf("cd")];
+// cols 10:
+// "ab"
+// ""
+// "cd"
+// "ef"
+// ""
+// "gh"
+const PARAGRAPH_LINES: MdRow[] = [
+  lineOf("ab"),
+  [],
+  lineOf("cd"),
+  lineOf("ef"),
+  [],
+  lineOf("gh"),
+];
 
 function viewport(rows: number, topScreenRow = 0): Viewport {
   return { topScreenRow, rows };
@@ -1769,6 +1784,206 @@ describe("#moveMdCursor", () => {
           mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
         }),
         { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+      );
+    });
+  });
+
+  describe("when moving by paragraph", () => {
+    it("takes } to the blank MdRow closing the paragraph, at column 0", () => {
+      // "ab"
+      // ""
+      // "cd"
+      // "e[f]"
+      // ""
+      // "gh"
+      //   → desiredColumn 0
+      // "ab"
+      // ""
+      // "cd"
+      // "ef"
+      // "[ ]"
+      // "gh"
+      assert.deepEqual(
+        moveOn(PARAGRAPH_LINES, {
+          motion: "paragraph-forward",
+          mdCursor: { mdRow: 3, mdCol: 1, desiredColumn: 1 },
+        }),
+        { mdRow: 4, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("reaches the following blank MdRow from a blank MdRow", () => {
+      // "ab"
+      // "[ ]"
+      // "cd"
+      // "ef"
+      // ""
+      // "gh"
+      //   → desiredColumn 0
+      // "ab"
+      // ""
+      // "cd"
+      // "ef"
+      // "[ ]"
+      // "gh"
+      assert.deepEqual(
+        moveOn(PARAGRAPH_LINES, {
+          motion: "paragraph-forward",
+          mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 4, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("takes { to the previous blank MdRow, at column 0", () => {
+      // "ab"
+      // ""
+      // "cd"
+      // "e[f]"
+      // ""
+      // "gh"
+      //   → desiredColumn 0
+      // "ab"
+      // "[ ]"
+      // "cd"
+      // "ef"
+      // ""
+      // "gh"
+      assert.deepEqual(
+        moveOn(PARAGRAPH_LINES, {
+          motion: "paragraph-back",
+          mdCursor: { mdRow: 3, mdCol: 1, desiredColumn: 1 },
+        }),
+        { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("counts an all-blank MdRow as blank", () => {
+      // "[a]b"
+      // "  "
+      // "cd"
+      //   → desiredColumn 0
+      // "ab"
+      // "[ ]"
+      // "cd"
+      assert.deepEqual(
+        moveOn([lineOf("ab"), lineOf("  "), lineOf("cd")], {
+          motion: "paragraph-forward",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("clamps } at the Document's last MdRow and { at its first", () => {
+      // "ab"
+      // ""
+      // "cd"
+      // "ef"
+      // "[ ]"
+      // "gh"
+      //   → desiredColumn 0
+      // "ab"
+      // ""
+      // "cd"
+      // "ef"
+      // ""
+      // "[g]h"
+      assert.deepEqual(
+        moveOn(PARAGRAPH_LINES, {
+          motion: "paragraph-forward",
+          mdCursor: { mdRow: 4, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 5, mdCol: 0, desiredColumn: 0 },
+      );
+      // "ab"
+      // "[ ]"
+      // "cd"
+      // "ef"
+      // ""
+      // "gh"
+      //   → desiredColumn 0
+      // "[a]b"
+      // ""
+      // "cd"
+      // "ef"
+      // ""
+      // "gh"
+      assert.deepEqual(
+        moveOn(PARAGRAPH_LINES, {
+          motion: "paragraph-back",
+          mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("steps a count's paragraphs", () => {
+      // "[a]b"
+      // ""
+      // "cd"
+      // "ef"
+      // ""
+      // "gh"
+      //   → desiredColumn 0
+      // "ab"
+      // ""
+      // "cd"
+      // "ef"
+      // "[ ]"
+      // "gh"
+      assert.deepEqual(
+        moveOn(PARAGRAPH_LINES, {
+          motion: "paragraph-forward",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          count: 2,
+        }),
+        { mdRow: 4, mdCol: 0, desiredColumn: 0 },
+      );
+      // "ab"
+      // ""
+      // "cd"
+      // "ef"
+      // ""
+      // "[g]h"
+      //   → desiredColumn 0
+      // "ab"
+      // "[ ]"
+      // "cd"
+      // "ef"
+      // ""
+      // "gh"
+      assert.deepEqual(
+        moveOn(PARAGRAPH_LINES, {
+          motion: "paragraph-back",
+          mdCursor: { mdRow: 5, mdCol: 0, desiredColumn: 0 },
+          count: 2,
+        }),
+        { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("stops a count at the last paragraph it can reach", () => {
+      // "[a]b"
+      // ""
+      // "cd"
+      // "ef"
+      // ""
+      // "gh"
+      //   → desiredColumn 0
+      // "ab"
+      // ""
+      // "cd"
+      // "ef"
+      // ""
+      // "[g]h"
+      assert.deepEqual(
+        moveOn(PARAGRAPH_LINES, {
+          motion: "paragraph-forward",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          count: 9,
+        }),
+        { mdRow: 5, mdCol: 0, desiredColumn: 0 },
       );
     });
   });

@@ -86,6 +86,18 @@ export const KEYMAP: KeymapEntry[] = [
     group: "move",
   },
   {
+    keys: ["{"],
+    action: "paragraph-back",
+    description: "to the blank line above the paragraph",
+    group: "move",
+  },
+  {
+    keys: ["}"],
+    action: "paragraph-forward",
+    description: "to the blank line closing the paragraph",
+    group: "move",
+  },
+  {
     keys: ["w"],
     action: "word-forward",
     description: "to the start of the next word",

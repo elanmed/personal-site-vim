@@ -277,12 +277,29 @@ describe("#resolveKey", () => {
         { pending: "3", label: "ArrowDown" },
         { pending: "3", label: "w" },
         { pending: "2", label: "Ctrl-D" },
+        { pending: "2", label: "}" },
+        { pending: "2", label: "{" },
       ].map(resolveKey),
       [
         { kind: "motion", motion: "down", count: 3 },
         { kind: "motion", motion: "down", count: 3 },
         { kind: "motion", motion: "word-forward", count: 3 },
         { kind: "motion", motion: "half-page-down", count: 2 },
+        { kind: "motion", motion: "paragraph-forward", count: 2 },
+        { kind: "motion", motion: "paragraph-back", count: 2 },
+      ],
+    );
+  });
+
+  it("resolves { and } to the paragraph motions (§12.2)", () => {
+    assert.deepEqual(
+      [
+        { pending: "", label: "}" },
+        { pending: "", label: "{" },
+      ].map(resolveKey),
+      [
+        { kind: "motion", motion: "paragraph-forward", count: 1 },
+        { kind: "motion", motion: "paragraph-back", count: 1 },
       ],
     );
   });
@@ -374,10 +391,10 @@ describe("#resolveHelpKey", () => {
 
   it("ignores motions, other app actions and unmatched keys", () => {
     assert.deepEqual(
-      ["j", "^", "Ctrl-D", "gf", "t", ";", ",", "x", "g", "q"].map((label) =>
-        resolveHelpKey(label),
+      ["j", "^", "Ctrl-D", "gf", "t", ";", ",", "{", "}", "x", "g", "q"].map(
+        (label) => resolveHelpKey(label),
       ),
-      [null, null, null, null, null, null, null, null, null, null],
+      [null, null, null, null, null, null, null, null, null, null, null, null],
     );
   });
 });
@@ -395,7 +412,7 @@ describe("#groupKeymap", () => {
         [
           "move",
           "Move",
-          ["h/ArrowLeft", "j/ArrowDown", "k/ArrowUp", "l/ArrowRight"],
+          ["h/ArrowLeft", "j/ArrowDown", "k/ArrowUp", "l/ArrowRight", "{", "}"],
         ],
         ["word", "Word", ["w", "b", "e"]],
         ["line", "Line", ["0", "^", "$", "gg", "G", "[count]"]],

@@ -32,6 +32,8 @@ export const MOTIONS = [
   "word-forward",
   "word-back",
   "word-end",
+  "paragraph-forward",
+  "paragraph-back",
   "document-start",
   "document-end",
   "line-address",
@@ -93,6 +95,8 @@ export const COUNTED_MOTIONS: ReadonlySet<Motion> = new Set<Motion>([
   "word-forward",
   "word-back",
   "word-end",
+  "paragraph-forward",
+  "paragraph-back",
   "half-page-down",
   "half-page-up",
 ]);
@@ -311,6 +315,10 @@ function moveOnce(
       return placeCursor(screenRows, wordBack(mdRows, mdCursor));
     case "word-end":
       return placeCursor(screenRows, wordEnd(mdRows, mdCursor));
+    case "paragraph-forward":
+      return placeCursor(screenRows, paragraphForward(mdRows, mdCursor));
+    case "paragraph-back":
+      return placeCursor(screenRows, paragraphBack(mdRows, mdCursor));
     case "document-start":
       return placeAtMdRow({ mdRows, screenRows, mdRow: 0 });
     case "document-end":
@@ -614,6 +622,26 @@ function wordEnd(mdRows: MdRow[], from: MdPosition): MdPosition {
   }
 
   return clampToDocumentEnd(mdRows, from);
+}
+
+function paragraphForward(mdRows: MdRow[], from: MdPosition): MdPosition {
+  for (let mdRow = from.mdRow + 1; mdRow < mdRows.length; mdRow++) {
+    if (rowIsBlank(mdRowAt(mdRows, mdRow))) return { mdRow, mdCol: 0 };
+  }
+
+  return { mdRow: mdRows.length - 1, mdCol: 0 };
+}
+
+function paragraphBack(mdRows: MdRow[], from: MdPosition): MdPosition {
+  for (let mdRow = from.mdRow - 1; mdRow >= 0; mdRow--) {
+    if (rowIsBlank(mdRowAt(mdRows, mdRow))) return { mdRow, mdCol: 0 };
+  }
+
+  return { mdRow: 0, mdCol: 0 };
+}
+
+function rowIsBlank(mdRow: MdRow): boolean {
+  return mdRow.every((cell) => cell.ch === " ");
 }
 
 function runStart(mdRow: MdRow, mdCol: number): number {

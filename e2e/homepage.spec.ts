@@ -72,79 +72,87 @@ const KEYMAP_TABLE = [
   ],
   [
     27,
-    "| w            | to the start of the next word                              |",
+    "| {            | to the blank line above the paragraph                      |",
   ],
   [
     28,
-    "| b            | to the start of the previous word                          |",
+    "| }            | to the blank line closing the paragraph                    |",
   ],
   [
     29,
-    "| e            | to the end of the word                                     |",
+    "| w            | to the start of the next word                              |",
   ],
   [
     30,
-    "| 0            | to the start of the screen line                            |",
+    "| b            | to the start of the previous word                          |",
   ],
   [
     31,
-    "| ^            | to the first non-blank character of the line               |",
+    "| e            | to the end of the word                                     |",
   ],
   [
     32,
-    "| $            | to the end of the screen line                              |",
+    "| 0            | to the start of the screen line                            |",
   ],
   [
     33,
-    "| gg           | to the first line                                          |",
+    "| ^            | to the first non-blank character of the line               |",
   ],
   [
     34,
-    "| G            | to the last line                                           |",
+    "| $            | to the end of the screen line                              |",
   ],
   [
     35,
-    "| [count]      | repeat a motion; [count]gg and [count]G go to line [count] |",
+    "| gg           | to the first line                                          |",
   ],
   [
     36,
-    "| Ctrl-D       | scroll half a screen down                                  |",
+    "| G            | to the last line                                           |",
   ],
   [
     37,
-    "| Ctrl-U       | scroll half a screen up                                    |",
+    "| [count]      | repeat a motion; [count]gg and [count]G go to line [count] |",
   ],
   [
     38,
-    "| gf           | follow the link under the cursor                           |",
+    "| Ctrl-D       | scroll half a screen down                                  |",
   ],
   [
     39,
-    "| f            | to the next matching character on the line                 |",
+    "| Ctrl-U       | scroll half a screen up                                    |",
   ],
   [
     40,
-    "| t            | to just before the next matching character on the line     |",
+    "| gf           | follow the link under the cursor                           |",
   ],
   [
     41,
-    "| F            | to the previous matching character on the line             |",
+    "| f            | to the next matching character on the line                 |",
   ],
   [
     42,
-    "| T            | to just after the previous matching character on the line  |",
+    "| t            | to just before the next matching character on the line     |",
   ],
   [
     43,
-    "| ;            | repeat the last find                                       |",
+    "| F            | to the previous matching character on the line             |",
   ],
   [
     44,
+    "| T            | to just after the previous matching character on the line  |",
+  ],
+  [
+    45,
+    "| ;            | repeat the last find                                       |",
+  ],
+  [
+    46,
     "| ,            | repeat the last find in the opposite direction             |",
   ],
 ] as const;
 
-const BELOW_FOLD_KEYMAP_ROWS = 4;
+const BELOW_FOLD_KEYMAP_ROWS = 6;
 
 test("the homepage intro renders at its own MdRows", async ({ page }) => {
   await boot(page, { viewport: TALL_WIDE_WINDOW });

@@ -666,6 +666,42 @@ test("e repeats from one word's last Cell to the next word's last Cell (§12.2)"
   await expectCursor(page, { screenRow: 0, screenCol: 10, ch: "." });
 });
 
+test("} and { step across paragraphs and clamp at the Document's ends (§12.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/links" });
+  await page.keyboard.press("1");
+  await page.keyboard.press("G");
+  await expectStatus(page, "/links  1:1   NORMAL");
+
+  await page.keyboard.press("}");
+  await expectStatus(page, "/links  2:1   NORMAL");
+
+  await page.keyboard.press("}");
+  await expectStatus(page, "/links  4:1   NORMAL");
+
+  await page.keyboard.press("{");
+  await expectStatus(page, "/links  2:1   NORMAL");
+
+  await page.keyboard.press("9");
+  await page.keyboard.press("9");
+  await page.keyboard.press("}");
+  await expectStatus(page, "/links  9:1   NORMAL");
+
+  await page.keyboard.press("{");
+  await expectStatus(page, "/links  8:1   NORMAL");
+
+  await page.keyboard.press("1");
+  await page.keyboard.press("G");
+  await page.keyboard.press("2");
+  await page.keyboard.press("}");
+  await expectStatus(page, "/links  4:1   NORMAL");
+
+  await page.keyboard.press("{");
+  await page.keyboard.press("{");
+  await expectStatus(page, "/links  1:1   NORMAL");
+});
+
 test("f and t land on the next matching Cell and a count repeats the find (§12.2)", async ({
   page,
 }) => {
@@ -1120,7 +1156,7 @@ test("a count addresses an MdRow with gg and G, clamping past the last row (§12
   await page.keyboard.press("9");
   await page.keyboard.press("9");
   await page.keyboard.press("G");
-  await expectStatus(page, "/  45:1    NORMAL");
+  await expectStatus(page, "/  47:1    NORMAL");
   expect(await cursorPosition(page)).toMatchObject({
     screenCol: 0,
     ch: "|",
@@ -1141,7 +1177,7 @@ test("0 alone stays line-start and absolute targets drop a count (§12.2)", asyn
   await expectStatus(page, "/   1:1    NORMAL");
 
   await page.keyboard.press("G");
-  await expectStatus(page, "/  45:1    NORMAL");
+  await expectStatus(page, "/  47:1    NORMAL");
 
   await page.keyboard.press("0");
   await page.keyboard.press("g");
@@ -1243,7 +1279,7 @@ test("windows Rows: the visible ones plus an overscan of 4 (§11.2)", async ({
   expect(await viewport(page)).toEqual({
     topRow: 0,
     visibleRows: 6,
-    totalRows: 147,
+    totalRows: 155,
     cols: 23,
   });
   const indices = await renderedRowIndices(page);
