@@ -11,6 +11,7 @@ import {
 } from "@tanstack/redact";
 import {
   createScreenLayoutStore,
+  gutterBandCols,
   gutterText,
   gutterWidth,
   snapScrollOffset,
@@ -543,7 +544,10 @@ const RowView = memo(function RowView({
         data-gutter=""
         style={{
           flexShrink: 0,
-          width: gutterWidth(geometry.cellW, geometry.gutterCols),
+          width: gutterWidth(
+            geometry.cellW,
+            gutterBandCols(geometry.gutterCols),
+          ),
           height: geometry.cellH,
           lineHeight: `${String(geometry.cellH)}px`,
           letterSpacing: CELL_WIDTH_PADDING,
@@ -551,6 +555,14 @@ const RowView = memo(function RowView({
       >
         {gutter}
       </span>
+      <span
+        data-gutter-pad=""
+        style={{
+          flexShrink: 0,
+          width: geometry.cellW,
+          height: geometry.cellH,
+        }}
+      />
       {screenRow.cells.map((cell, cellIndex) => (
         <ScreenCellSpan
           key={cellIndex}

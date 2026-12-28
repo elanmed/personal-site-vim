@@ -61,8 +61,18 @@ export function snapScrollOffset(
   return { topScreenRow, scrollTop: topScreenRow * options.cellH };
 }
 
+const GUTTER_PAD_COLS = 1;
+const GUTTER_SEPARATOR_COLS = 1;
+const GUTTER_GAP_COLS = 1;
+const GUTTER_FRAME_COLS =
+  GUTTER_PAD_COLS + GUTTER_SEPARATOR_COLS + GUTTER_GAP_COLS;
+
+function gutterDigitCols(mdRowCount: number): number {
+  return String(mdRowCount).length;
+}
+
 function gutterColumnCount(mdRowCount: number): number {
-  return String(mdRowCount).length + 1;
+  return gutterDigitCols(mdRowCount) + GUTTER_FRAME_COLS;
 }
 
 export function fitScreenGeometry(
@@ -86,6 +96,10 @@ export function fitScreenGeometry(
 
 export function gutterWidth(cellW: number, gutterCols: number): number {
   return gutterCols * cellW;
+}
+
+export function gutterBandCols(gutterCols: number): number {
+  return gutterCols - GUTTER_GAP_COLS;
 }
 
 export function didGeometryChange(
@@ -117,10 +131,12 @@ export function gutterText(
   options: { previous: ScreenRow | undefined; gutterCols: number },
 ): string {
   if (options.previous?.fromMdRow === screenRow.fromMdRow) {
-    return " ".repeat(options.gutterCols);
+    return " ".repeat(gutterBandCols(options.gutterCols));
   }
 
-  return `${String(screenRow.fromMdRow + 1).padStart(options.gutterCols - 1, " ")} `;
+  const digitCols = options.gutterCols - GUTTER_FRAME_COLS;
+
+  return ` ${String(screenRow.fromMdRow + 1).padStart(digitCols, " ")} `;
 }
 
 export function layoutScreenRows(mdRows: MdRow[], cols: number): ScreenRow[] {

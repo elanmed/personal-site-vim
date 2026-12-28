@@ -315,7 +315,7 @@ A hidden probe span in the grid's monospace font is measured once with `getBound
 Sizes come from the container's own box, never the viewport:
 
 ```
-gutterCols = digits(mdRows.length) + 1                  // the Gutter (§10.6)
+gutterCols = digits(mdRows.length) + 3                  // the Gutter (§10.6)
 gutterW = gutterCols * cellW
 cols = max(1, floor((clientWidth - gutterW) / cellW))   // scrollbar excluded; the text grid only
 rows = floor((containerHeight - cellH) / cellH)         // the status Row holds its own cellH
@@ -374,7 +374,8 @@ After the first layout, every geometry change anchors the **Cursor**: it keeps i
 
 The **Gutter** is the column of line numbers beside the text grid. It is outside the **ScreenRow** model: made of no **ScreenCells**, never entered by the **ScreenCursor** (§12.1), carrying no highlight group.
 
-- `gutterCols = digits(mdRows.length) + 1`: the number right-aligned in the digit width, then one blank cell separating it from the grid. Fixed for the whole **Document** — it does not shrink as you scroll.
+- `gutterCols = digits(mdRows.length) + 3`: one padding cell, the number right-aligned in the digit width, one blank cell separating it from the grid, then one cell of the body background between the **Gutter** and the grid. Fixed for the whole **Document** — it does not shrink as you scroll.
+- The padding cell and the separator cell sit in the **Gutter**'s `lineNr` background, so the grey band reads as one column and stops one cell short of the grid.
 - An **MdRow**'s 1-based index sits on its first **ScreenRow**; its continuation **ScreenRows** are blank. Every **MdRow** consumes a number, blank rows included; frontmatter is stripped before the parse (§3.4), so numbering starts at the first body row.
 - One muted palette colour (`lineNr`, §15.2) for every number; no cursor-row emphasis.
 - Each virtual **Row** renders its Gutter cell (number or blank) beside its **Cells**, so numbers scroll with the rows they label.
@@ -555,9 +556,9 @@ light: base00 #ffffff  base01 #e0e0e0  base02 #c5c8c6  base03 #b4b7b4
 - `markup.link.url` — `base0C`.
 - `Cursor` — bg `base05`, fg `base00` (inverted block).
 - `StatusLine` — fg `base05`, bg `base01`.
-- `lineNr` — `base03` (the **Gutter**; a palette variable, not a **Highlight group**).
+- `lineNr` — fg `base03`, bg `base01` (the **Gutter**; a palette variable, not a **Highlight group**).
 
-One CSS-variable block per palette (`[data-theme="dark"]`, `[data-theme="light"]`), one declaration per **Highlight group** keyed by group name, plus the `lineNr` variable. `punctuation.special` and `markup.quote` share `base03` in both palettes, knowingly.
+One CSS-variable block per palette (`[data-theme="dark"]`, `[data-theme="light"]`), one declaration per **Highlight group** keyed by group name, plus the `lineNr` pair. `punctuation.special` and `markup.quote` share `base03` in both palettes, knowingly.
 
 ### 15.3 Toggle
 
