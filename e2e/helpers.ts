@@ -53,6 +53,11 @@ async function expectGridReady(page: Page) {
   ).toBeVisible();
 }
 
+export async function gotoRoute(page: Page, path: string) {
+  await page.goto(path);
+  await expectGridReady(page);
+}
+
 export async function boot(page: Page, options: BootOptions = {}) {
   if (options.colorScheme !== undefined) {
     await page.emulateMedia({ colorScheme: options.colorScheme });
@@ -62,8 +67,7 @@ export async function boot(page: Page, options: BootOptions = {}) {
   }
   await seedStoredState(page, options.stored ?? {});
 
-  await page.goto(options.path ?? "/");
-  await expectGridReady(page);
+  await gotoRoute(page, options.path ?? "/");
 }
 
 export async function reload(page: Page) {
@@ -77,6 +81,12 @@ export async function storedState(page: Page): Promise<StoredSnapshot> {
     helpSeen: localStorage.getItem("helpSeen"),
     cursor: localStorage.getItem("cursor"),
   }));
+}
+
+export async function expectHelpSeen(page: Page) {
+  await expect
+    .poll(async () => (await storedState(page)).helpSeen)
+    .toBe("true");
 }
 
 export async function expectStatus(page: Page, expected: string) {

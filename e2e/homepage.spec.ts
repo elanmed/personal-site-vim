@@ -2,8 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   boot,
   expectCursor,
+  expectHelpSeen,
   expectStatus,
+  gotoRoute,
   NARROW_WINDOW,
+  reload,
   rowCellTexts,
   TALL_WIDE_WINDOW,
 } from "#e2e/helpers.ts";
@@ -157,4 +160,24 @@ test("the keymap table wraps like any MdRow and the Cursor walks it (§3.2)", as
   await expect
     .poll(() => page.locator('[data-row][data-line="18"]').count())
     .toBeGreaterThan(1);
+});
+
+test("a fresh visit to / shows no dialog, records the keymaps as seen, and no later visit shows it (§16.1)", async ({
+  page,
+}) => {
+  await boot(page, { stored: { helpSeen: false } });
+  const dialog = page.locator("dialog[data-help]");
+  await expect(dialog).toBeHidden();
+  await expectHelpSeen(page);
+
+  await page.keyboard.press("?");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+
+  await reload(page);
+  await expect(dialog).toBeHidden();
+
+  await gotoRoute(page, "/long");
+  await expect(dialog).toBeHidden();
 });

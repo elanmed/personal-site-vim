@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   boot,
+  expectHelpSeen,
   expectScrolled,
   expectStatus,
   NARROW_WINDOW,
@@ -368,10 +369,10 @@ test("the help dialog shrinks to fit a small viewport without overflowing (§16.
   expect(box.y + box.height).toBeLessThanOrEqual(240);
 });
 
-test("the help dialog opens on a first visit and records the visit when it is first closed (§16.1)", async ({
+test("the help dialog opens on a first visit to another route and records the visit when it is first closed (§16.1)", async ({
   page,
 }) => {
-  await boot(page, { stored: { helpSeen: false } });
+  await boot(page, { path: "/long", stored: { helpSeen: false } });
   const dialog = page.locator("dialog[data-help]");
   await expect(dialog).toBeVisible();
   expect((await storedState(page)).helpSeen).toBeNull();
@@ -401,7 +402,7 @@ test.describe("on a coarse pointer", () => {
   test("the help dialog never opens: no first-visit auto-open and ? is inert (§12.4, §16.1)", async ({
     page,
   }) => {
-    await boot(page, { stored: { helpSeen: false } });
+    await boot(page, { path: "/long", stored: { helpSeen: false } });
     const dialog = page.locator("dialog[data-help]");
     await expect(dialog).toBeHidden();
     expect((await storedState(page)).helpSeen).toBeNull();
@@ -409,5 +410,13 @@ test.describe("on a coarse pointer", () => {
     await page.keyboard.press("?");
     await expect(dialog).toBeHidden();
     expect((await storedState(page)).helpSeen).toBeNull();
+  });
+
+  test("a fresh visit to / records the keymaps as seen and still never opens the dialog (§12.4, §16.1)", async ({
+    page,
+  }) => {
+    await boot(page, { stored: { helpSeen: false } });
+    await expect(page.locator("dialog[data-help]")).toBeHidden();
+    await expectHelpSeen(page);
   });
 });

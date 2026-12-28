@@ -5,6 +5,7 @@ import {
   loadHelpSeen,
   shouldAutoOpenHelp,
   storeHelpSeen,
+  storeKeymapsSeenOnHomepage,
 } from "#src/client/help.ts";
 
 describe("#storeHelpSeen", () => {
@@ -43,35 +44,82 @@ describe("#loadHelpSeen", () => {
   });
 });
 
+describe("#storeKeymapsSeenOnHomepage", () => {
+  it("marks the keymaps seen when loading the homepage", () => {
+    const storage = fakeStorage();
+
+    storeKeymapsSeenOnHomepage({ storage, route: "/" });
+
+    assert.deepEqual(storage.writes, [["helpSeen", "true"]]);
+  });
+
+  it("does not write on another route", () => {
+    const storage = fakeStorage();
+
+    storeKeymapsSeenOnHomepage({ storage, route: "/long" });
+
+    assert.deepEqual(storage.writes, []);
+  });
+});
+
 describe("#shouldAutoOpenHelp", () => {
-  it("opens on a first visit with a fine pointer", () => {
-    assert.equal(
-      shouldAutoOpenHelp({
-        storage: fakeStorage(),
-        matchMedia: fakeMatchMedia({ "(pointer: coarse)": false }),
-      }),
-      true,
-    );
+  describe("when on the homepage", () => {
+    it("does not open on a first visit", () => {
+      assert.equal(
+        shouldAutoOpenHelp({
+          storage: fakeStorage(),
+          matchMedia: fakeMatchMedia({ "(pointer: coarse)": false }),
+          route: "/",
+        }),
+        false,
+      );
+    });
+
+    it("does not open once the flag is stored", () => {
+      assert.equal(
+        shouldAutoOpenHelp({
+          storage: fakeStorage([["helpSeen", "true"]]),
+          matchMedia: fakeMatchMedia({ "(pointer: coarse)": false }),
+          route: "/",
+        }),
+        false,
+      );
+    });
   });
 
-  it("does not open once the flag is stored", () => {
-    assert.equal(
-      shouldAutoOpenHelp({
-        storage: fakeStorage([["helpSeen", "true"]]),
-        matchMedia: fakeMatchMedia({ "(pointer: coarse)": false }),
-      }),
-      false,
-    );
-  });
+  describe("when on another route", () => {
+    it("opens on a first visit with a fine pointer", () => {
+      assert.equal(
+        shouldAutoOpenHelp({
+          storage: fakeStorage(),
+          matchMedia: fakeMatchMedia({ "(pointer: coarse)": false }),
+          route: "/long",
+        }),
+        true,
+      );
+    });
 
-  it("does not open on a coarse pointer even on a first visit", () => {
-    assert.equal(
-      shouldAutoOpenHelp({
-        storage: fakeStorage(),
-        matchMedia: fakeMatchMedia({ "(pointer: coarse)": true }),
-      }),
-      false,
-    );
+    it("does not open once the flag is stored", () => {
+      assert.equal(
+        shouldAutoOpenHelp({
+          storage: fakeStorage([["helpSeen", "true"]]),
+          matchMedia: fakeMatchMedia({ "(pointer: coarse)": false }),
+          route: "/long",
+        }),
+        false,
+      );
+    });
+
+    it("does not open on a coarse pointer even on a first visit", () => {
+      assert.equal(
+        shouldAutoOpenHelp({
+          storage: fakeStorage(),
+          matchMedia: fakeMatchMedia({ "(pointer: coarse)": true }),
+          route: "/long",
+        }),
+        false,
+      );
+    });
   });
 });
 

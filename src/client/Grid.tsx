@@ -38,7 +38,11 @@ import {
 } from "#src/client/grid-state.ts";
 import { createGridStore } from "#src/client/grid-store.ts";
 import { loadMdCursor, storeMdCursor } from "#src/client/cursor-storage.ts";
-import { shouldAutoOpenHelp, storeHelpSeen } from "#src/client/help.ts";
+import {
+  shouldAutoOpenHelp,
+  storeHelpSeen,
+  storeKeymapsSeenOnHomepage,
+} from "#src/client/help.ts";
 import { createCoarsePointerStore } from "#src/client/pointer.ts";
 import { groupKeymap } from "#src/client/keys.ts";
 import {
@@ -191,6 +195,7 @@ export function Grid({ page }: GridProps) {
     coarsePointerStore.subscribe,
     coarsePointerStore.getSnapshot,
   );
+  const route = decodeRoute(window.location.pathname);
   const [store] = useState(() =>
     createGridStore({
       initialState: initialState({
@@ -202,6 +207,7 @@ export function Grid({ page }: GridProps) {
         helpOpen: shouldAutoOpenHelp({
           storage: window.localStorage,
           matchMedia: (query) => window.matchMedia(query),
+          route,
         }),
       }),
       listener: (action, previous, next) => {
@@ -214,6 +220,10 @@ export function Grid({ page }: GridProps) {
   const helpOpen = state.helpOpen;
   const [topRow, setTopRow] = useState(0);
   const [hoveredTarget, setHoveredTarget] = useState<string | null>(null);
+
+  useLayoutEffect(() => {
+    storeKeymapsSeenOnHomepage({ storage: window.localStorage, route });
+  }, [route]);
 
   useEffect(() => {
     store.dispatch({
@@ -372,7 +382,6 @@ export function Grid({ page }: GridProps) {
     containerRef.current?.focus();
   }, [helpOpen]);
 
-  const route = decodeRoute(window.location.pathname);
   const widths = useMemo(() => statusWidths(page.lines), [page.lines]);
 
   useLayoutEffect(() => {

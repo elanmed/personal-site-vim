@@ -33,6 +33,4 @@ The table is markdown, rendered raw: §3.2 puts tables out of v1 markdown scope,
 
 ## Current state
 
-Design agreed, nothing implemented: `content/index.md`, `src/client/help.ts` and the Playwright specs are untouched by this spec.
-
-Implementation tickets: [issues/](issues/) — 01 the homepage intro and keymap table, 02 `/` counts as the keymaps being seen.
+Implemented: `content/index.md` carries the intro and keymap table, and `/` records the keymaps as seen without auto-opening the help dialog.

@@ -1906,7 +1906,11 @@ test.describe("on a coarse pointer", () => {
   test("every key is inert: no motion, no theme toggle, no help dialog (§12.4)", async ({
     page,
   }) => {
-    await boot(page, { colorScheme: "dark", stored: { helpSeen: false } });
+    await boot(page, {
+      path: "/long",
+      colorScheme: "dark",
+      stored: { helpSeen: false },
+    });
 
     for (const key of ["j", "l", "t", "?", "w", "G", "g", "g", "Control+d"]) {
       await page.keyboard.press(key);
@@ -1914,7 +1918,7 @@ test.describe("on a coarse pointer", () => {
 
     await expect(page.locator("dialog[data-help]")).toBeHidden();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await expectStatus(page, "/");
+    await expectStatus(page, "/long");
     await expect(page.locator("[data-cursor]")).toHaveCount(0);
     expect(await storedState(page)).toEqual({
       theme: null,
