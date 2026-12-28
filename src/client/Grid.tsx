@@ -52,7 +52,7 @@ import type { Page, ScreenCell } from "#src/shared/types.ts";
 import { tryCatch } from "#src/shared/utils.ts";
 
 const PROBE_TEXT = "AAAAAAAAAA";
-const GRID_PADDING = 16;
+const GRID_PADDING = 8;
 const OVERSCAN = 4;
 const CELL_WIDTH_PADDING = 1;
 const CELL_HEIGHT_PADDING = 8;
@@ -432,7 +432,7 @@ export function Grid({ page }: GridProps) {
         flexDirection: "column",
         height: "100dvh",
         boxSizing: "border-box",
-        padding: GRID_PADDING,
+        paddingTop: GRID_PADDING,
         color: "inherit",
         fontFamily: '"Comic Mono", monospace',
         whiteSpace: "pre",
