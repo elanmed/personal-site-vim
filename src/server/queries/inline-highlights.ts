@@ -19,4 +19,8 @@ export const inlineHighlights = `(emphasis) @markup.italic
   (link_text) @markup.link.label)
 (inline_link
   (link_destination) @markup.link.url)
+
+(strong_emphasis
+  (inline_link
+    (link_text) @markup.strong))
 `;

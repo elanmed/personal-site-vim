@@ -271,6 +271,24 @@ describe("#parseDocument", () => {
     });
   });
 
+  describe("when a link label sits inside strong emphasis", () => {
+    it("paints it markup.strong, keeps the ** punctuation.delimiter and leaves a plain link's label markup.link.label (§4.5)", () => {
+      assert.deepEqual(painted("**[elanmed.dev](/)** · [blog](/blog)\n"), [
+        "punctuation.delimiter[**[] markup.strong[elanmed.dev] punctuation.delimiter[](] markup.link.url[/] punctuation.delimiter[)**] text[ · ] punctuation.delimiter[[] markup.link.label[blog] punctuation.delimiter[](] markup.link.url[/blog] punctuation.delimiter[)]",
+      ]);
+    });
+  });
+
+  it("paints a thematic break's dashes punctuation.special (§4.4)", () => {
+    assert.deepEqual(painted("above\n\n---\n\nbelow\n"), [
+      "text[above]",
+      "",
+      "punctuation.special[---]",
+      "",
+      "text[below]",
+    ]);
+  });
+
   describe("when the source has out-of-scope constructs", () => {
     it("leaves tables, strikethrough and images in the text group", () => {
       assert.deepEqual(
@@ -284,19 +302,15 @@ describe("#parseDocument", () => {
       );
     });
 
-    it("leaves raw HTML, autolinks, entities, reference links and thematic breaks in text", () => {
+    it("leaves raw HTML, autolinks, entities and reference links in text", () => {
       assert.deepEqual(
-        painted(
-          "<div>raw</div>\n\n<https://x.com> &amp; &#35;\n\n[ref][x]\n\n---\n",
-        ),
+        painted("<div>raw</div>\n\n<https://x.com> &amp; &#35;\n\n[ref][x]\n"),
         [
           "text[<div>raw</div>]",
           "",
           "text[<https://x.com> &amp; &#35;]",
           "",
           "text[[ref][x]]",
-          "",
-          "text[---]",
         ],
       );
     });

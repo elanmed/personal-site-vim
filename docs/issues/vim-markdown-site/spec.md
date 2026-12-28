@@ -61,9 +61,9 @@ Every `content/**/*.md` starts with `---` on line 1, a YAML block, and a closing
 
 ### 3.2 Markdown scope (v1)
 
-In: ATX and setext headings (levels 1–6), paragraphs, emphasis, strong, inline code, inline links `[label](dest)`, bullet and ordered lists, blockquotes, fenced code blocks.
+In: ATX and setext headings (levels 1–6), paragraphs, emphasis, strong, inline code, inline links `[label](dest)`, bullet and ordered lists, blockquotes, fenced code blocks, thematic breaks.
 
-Out: tables, footnotes, strikethrough, images, raw HTML, thematic breaks, reference links, autolinks, entity and numeric character references. Out-of-scope nodes get no capture and render plain (`text`), their source characters included (§4.4).
+Out: tables, footnotes, strikethrough, images, raw HTML, reference links, autolinks, entity and numeric character references. Out-of-scope nodes get no capture and render plain (`text`), their source characters included (§4.4).
 
 ### 3.3 Authoring convention
 
@@ -105,11 +105,11 @@ The JS binding gives `query.matches(root)` → `{ pattern, captures: [{ name, no
 
 - `text` — the default for every char no capture claims: paragraph prose, spaces, blank lines, escapes, hard line breaks, and out-of-scope nodes.
 - `markup.heading.1` … `markup.heading.6` — heading content; the level rides in the capture name (`(atx_heading (atx_h1_marker) (inline) @markup.heading.1)`; setext through `(setext_heading (paragraph (inline) @markup.heading.1))`).
-- `punctuation.special` — heading `#` markers, setext `===`/`---` underlines, container indentation (`block_continuation` that is not a `>`).
+- `punctuation.special` — heading `#` markers, setext `===`/`---` underlines, thematic-break `---`, container indentation (`block_continuation` that is not a `>`).
 - `markup.quote` — `>` quote markers.
 - `markup.list` — list markers (`-`, `*`, `+`, `1.`, `1)`).
 - `punctuation.delimiter` — emphasis `*`/`_` delimiters, code-span backticks, link `[ ] ( )` brackets, link-title quotes, code-fence fences (three backticks, `~~~`), autolink `< >`.
-- `markup.strong` — bold text.
+- `markup.strong` — bold text, and a link label inside bold: the narrow-span rule of §4.5 would hand it to `markup.link.label`, so the inline query captures it after the link rules and the equal-span tie-break gives it `markup.strong`.
 - `markup.italic` — italic text.
 - `markup.raw` — inline code content, fenced code content, and the fence info string.
 - `markup.link.label` — link label text.

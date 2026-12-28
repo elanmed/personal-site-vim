@@ -53,4 +53,4 @@ Dropped during grilling: a rule requiring every content `.md` to end with two ne
 
 ## Current state
 
-Ticket 01 is done: `src/server/links.ts` resolves root-absolute destinations against the route table. The highlight queries, the build checks and `content/` are untouched by this spec.
+Tickets 01 and 02 are done: `src/server/links.ts` resolves root-absolute destinations against the route table, and the highlight queries paint the `---` divider and the bold brand label. The build checks and `content/` are untouched by this spec.

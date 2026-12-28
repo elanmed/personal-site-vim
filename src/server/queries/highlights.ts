@@ -37,6 +37,7 @@ export const blockHighlights = `(atx_heading
   (setext_h1_underline)
   (setext_h2_underline)
   (block_continuation)
+  (thematic_break)
 ] @punctuation.special
 
 (block_quote_marker) @markup.quote
