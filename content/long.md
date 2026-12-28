@@ -3,6 +3,10 @@ title: A long document
 description: A long markdown document for scrolling, wrapping and geometry work.
 ---
 
+**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+
+---
+
 # A long document
 
 This page exists so there is something tall to scroll. It has enough paragraphs, headings, lists, quotes and code blocks that the wrapped grid runs well past a single screen at any sensible font size, which makes it useful for checking the virtualizer, the scroll container and the status row against a real document.

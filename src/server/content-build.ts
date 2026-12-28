@@ -9,6 +9,13 @@ import {
 import { CONTENT_DIR } from "#src/server/paths.ts";
 import type { Page } from "#src/shared/types.ts";
 
+const HEADER = [
+  "**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)",
+  "",
+  "---",
+  "",
+];
+
 interface ContentFile {
   absPath: string;
   relPath: string;
@@ -67,6 +74,7 @@ function parsePage(
     assertNoTabs(raw);
 
     const { frontmatter, body } = splitFrontmatter(raw);
+    assertHeader(body);
     const document = parseDocument(body, { relPath, routeTable });
 
     return {
@@ -77,5 +85,13 @@ function parsePage(
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`${relPath}: ${message}`, { cause: error });
+  }
+}
+
+function assertHeader(body: string): void {
+  const rows = body.split("\n").slice(0, HEADER.length);
+
+  if (rows.join("\n") !== HEADER.join("\n")) {
+    throw new Error("missing header");
   }
 }

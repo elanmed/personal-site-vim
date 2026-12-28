@@ -9,57 +9,111 @@ import {
   writtenFile,
   writtenPage,
 } from "#src/server/test-helpers.ts";
+import type { MdRow } from "#src/shared/types.ts";
+
+const HEADER = [
+  "**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)",
+  "",
+  "---",
+  "",
+] as const;
 
 const INDEX = [
   "---",
   "title: Personal site",
   "description: A site",
   "---",
+  ...HEADER,
   "# Hi",
   "",
   "body",
   "",
 ].join("\n");
 
+function rowText(rows: MdRow[]): string[] {
+  return rows.map((row) => row.map((cell) => cell.ch).join(""));
+}
+
 describe("#buildContent", () => {
   beforeEach(() => {
     setupTestContext();
     testFs._dirs.add(CONTENT_DIR);
+    testFs._dirs.add(join(CONTENT_DIR, "blog"));
     testFs._files.set(join(CONTENT_DIR, "index.md"), INDEX);
+    testFs._files.set(join(CONTENT_DIR, "resume.md"), INDEX);
+    testFs._files.set(join(CONTENT_DIR, "blog/index.md"), INDEX);
   });
 
   afterEach(() => {
     mock.restoreAll();
   });
 
-  it("writes the page artifact with highlighted lines and the raw markdown copy", () => {
-    buildContent();
+  it("fails naming the file when the header block is missing", () => {
+    testFs._files.set(
+      join(CONTENT_DIR, "index.md"),
+      [
+        "---",
+        "title: Personal site",
+        "description: A site",
+        "---",
+        "# Hi",
+        "",
+      ].join("\n"),
+    );
 
-    assert.deepEqual(writtenPage(join(PAGES_DIR, "index.json")), {
-      title: "Personal site",
-      description: "A site",
-      lines: [
-        [
-          { ch: "#", group: "punctuation.special" },
-          { ch: " ", group: "text" },
-          { ch: "H", group: "markup.heading.1" },
-          { ch: "i", group: "markup.heading.1" },
-        ],
-        [],
-        [
-          { ch: "b", group: "text" },
-          { ch: "o", group: "text" },
-          { ch: "d", group: "text" },
-          { ch: "y", group: "text" },
-        ],
-      ],
+    assert.throws(() => buildContent(), {
+      message: "index.md: missing header",
     });
-    assert.equal(writtenFile(join(MARKDOWN_DIR, "index.md")), INDEX);
   });
 
-  it("stamps a resolved link target on every char of the link span (§14.1)", () => {
-    testFs._files.set(join(CONTENT_DIR, "about.md"), INDEX);
-    testFs._dirs.add(join(CONTENT_DIR, "blog"));
+  it("fails naming the file when the header rows are out of order", () => {
+    const [linkLine, blank, divider] = HEADER;
+
+    testFs._files.set(
+      join(CONTENT_DIR, "index.md"),
+      [
+        "---",
+        "title: Personal site",
+        "description: A site",
+        "---",
+        blank,
+        linkLine,
+        divider,
+        blank,
+        "# Hi",
+        "",
+        "body",
+        "",
+      ].join("\n"),
+    );
+
+    assert.throws(() => buildContent(), {
+      message: "index.md: missing header",
+    });
+  });
+
+  it("fails naming the file when an extra blank row separates the fence from the header", () => {
+    testFs._files.set(
+      join(CONTENT_DIR, "index.md"),
+      [
+        "---",
+        "title: Personal site",
+        "description: A site",
+        "---",
+        "",
+        "",
+        ...HEADER,
+        "# Hi",
+        "",
+      ].join("\n"),
+    );
+
+    assert.throws(() => buildContent(), {
+      message: "index.md: missing header",
+    });
+  });
+
+  it("fails naming the nested file when its header block is missing", () => {
     testFs._files.set(
       join(CONTENT_DIR, "blog/post.md"),
       [
@@ -67,6 +121,65 @@ describe("#buildContent", () => {
         "title: Personal site",
         "description: A site",
         "---",
+        "# No header",
+        "",
+      ].join("\n"),
+    );
+
+    assert.throws(() => buildContent(), {
+      message: "blog/post.md: missing header",
+    });
+  });
+
+  it("writes the page artifact with highlighted lines and the raw markdown copy", () => {
+    buildContent();
+
+    const page = writtenPage(join(PAGES_DIR, "index.json"));
+    assert.deepEqual(rowText(page.lines.slice(0, HEADER.length)), [
+      "**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)",
+      "",
+      "---",
+      "",
+    ]);
+    assert.deepEqual(
+      {
+        title: page.title,
+        description: page.description,
+        lines: page.lines.slice(HEADER.length),
+      },
+      {
+        title: "Personal site",
+        description: "A site",
+        lines: [
+          [
+            { ch: "#", group: "punctuation.special" },
+            { ch: " ", group: "text" },
+            { ch: "H", group: "markup.heading.1" },
+            { ch: "i", group: "markup.heading.1" },
+          ],
+          [],
+          [
+            { ch: "b", group: "text" },
+            { ch: "o", group: "text" },
+            { ch: "d", group: "text" },
+            { ch: "y", group: "text" },
+          ],
+        ],
+      },
+    );
+    assert.equal(writtenFile(join(MARKDOWN_DIR, "index.md")), INDEX);
+  });
+
+  it("stamps a resolved link target on every char of the link span (§14.1)", () => {
+    testFs._files.set(join(CONTENT_DIR, "about.md"), INDEX);
+    testFs._files.set(
+      join(CONTENT_DIR, "blog/post.md"),
+      [
+        "---",
+        "title: Personal site",
+        "description: A site",
+        "---",
+        ...HEADER,
         "[about](../about.md)",
         "",
       ].join("\n"),
@@ -75,7 +188,7 @@ describe("#buildContent", () => {
     buildContent();
 
     const page = writtenPage(join(PAGES_DIR, "blog/post.json"));
-    assert.deepEqual(page.lines, [
+    assert.deepEqual(page.lines.slice(HEADER.length), [
       [
         { ch: "[", group: "punctuation.delimiter", link: "/about" },
         { ch: "a", group: "markup.link.label", link: "/about" },
@@ -109,6 +222,7 @@ describe("#buildContent", () => {
         "title: Personal site",
         "description: A site",
         "---",
+        ...HEADER,
         "see [gone](missing.md)",
         "",
       ].join("\n"),
@@ -130,6 +244,7 @@ describe("#buildContent", () => {
         "title: Personal site",
         "description: A site",
         "---",
+        ...HEADER,
         "see [gone](/missing)",
         "",
       ].join("\n"),
@@ -141,9 +256,6 @@ describe("#buildContent", () => {
   });
 
   it("mirrors a nested directory and maps its index.md to the directory route", () => {
-    testFs._dirs.add(join(CONTENT_DIR, "blog"));
-    testFs._files.set(join(CONTENT_DIR, "blog/index.md"), INDEX);
-
     buildContent();
 
     assert.equal(
@@ -161,7 +273,7 @@ describe("#buildContent", () => {
 
     assert.throws(
       () => buildContent(),
-      new RegExp("index\\.md: source contains a tab on line 5"),
+      new RegExp("index\\.md: source contains a tab on line 9"),
     );
   });
 
@@ -199,8 +311,6 @@ describe("#buildContent", () => {
 
   it("fails naming both files when two content files map to one route", () => {
     testFs._files.set(join(CONTENT_DIR, "blog.md"), INDEX);
-    testFs._dirs.add(join(CONTENT_DIR, "blog"));
-    testFs._files.set(join(CONTENT_DIR, "blog/index.md"), INDEX);
 
     assert.throws(
       () => buildContent(),

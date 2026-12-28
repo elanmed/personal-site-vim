@@ -44,7 +44,6 @@ The content build checks the list against the directory: every `content/blog/*.m
 
 ## Pending
 
-- **The canonical-header build check** — not implemented yet.
 - **The blog-list check** — not implemented yet.
 
 Implementation tickets: [issues/](issues/) — 01 root-absolute links, 02 header highlights, 03 header build check, 04 author the header in content, 05 blog list check.
@@ -53,4 +52,4 @@ Dropped during grilling: a rule requiring every content `.md` to end with two ne
 
 ## Current state
 
-Tickets 01 and 02 are done: `src/server/links.ts` resolves root-absolute destinations against the route table, and the highlight queries paint the `---` divider and the bold brand label. The build checks and `content/` are untouched by this spec.
+Tickets 01–04 are done: `src/server/links.ts` resolves root-absolute destinations against the route table, the highlight queries paint the `---` divider and the bold brand label, `buildContent` fails with `<file>: missing header` when a content file does not open with the canonical block, and every `content/**/*.md` (including `resume.md` and `blog/index.md`) opens with the header. The blog-list check is untouched by this spec.
