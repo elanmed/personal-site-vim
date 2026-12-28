@@ -57,9 +57,17 @@ _Avoid_: curswant, virtual column
 A maximal run of **MdCells** of one class: a **keyword** (any Unicode letter or digit, or `_`), **punctuation** (any other non-blank character), or blank. `w`, `b`, `e` and `ge` step across **Words**.
 _Avoid_: token, chunk
 
+**WORD**:
+A maximal run of non-blank **MdCells** within an **MdRow**: every non-blank cell belongs to exactly one **WORD**, whatever its class, and blanks alone separate them. `W`, `B`, `E` and `gE` step across **WORDs**.
+_Avoid_: big word, vim WORD
+
 **Paragraph**:
 A run of non-blank **MdRows** bounded by blank ones. `{` and `}` step across **Paragraphs**, landing on the blank **MdRow** that bounds them.
 _Avoid_: block, section
+
+**Sentence**:
+A run of **MdCells** ended by a terminator (`.`/`!`/`?`) followed, after any closing cells, by a blank cell or the end of the **MdRow**; a blank MdRow bounds one too. `(` and `)` step across **Sentences**.
+_Avoid_: clause, phrase
 
 **Find**:
 A character search within one **MdRow**, landing on the **MdCell** whose `ch` is the target: `f`/`t` search forward and `F`/`T` back, `t`/`T` stopping just short of the target. `;` repeats the last **Find**, `,` repeats it backwards.

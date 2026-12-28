@@ -32,8 +32,22 @@ The grid's normal-mode keymap gains the character-find family (`f`/`t`/`F`/`T` p
 - [Find highlight lifecycle](decisions/16-find-highlight-lifecycle-RESOLVED.md): derived from the pending sequence, shown while a find awaits its character and gone the instant it resolves — no stored state, no lingering.
 - [Where the highlight record lands](decisions/17-where-the-highlight-record-lands-RESOLVED.md): decisions 13–16 here, a new ticket `08`, and a **Find highlight** term in the glossary.
 - [Cursor glide](decisions/18-cursor-glide-RESOLVED.md): every key-driven motion glides paint only — one overlay cursor start to destination, the destination already the Cursor, `min(240 ms, 8 ms × d)` eased out, never retargeted, skipped under reduced motion, via a `glide-cursor` Grid effect.
+- [Scope of this batch](decisions/19-scope-of-this-batch-RESOLVED.md): `W`/`B`/`E`/`gE` and `H`/`M`/`L`; the rest stays parked.
+- [The WORD unit](decisions/20-word-unit-RESOLVED.md): a **WORD** is a maximal run of non-blank **MdCells** — markup and punctuation included — and `W`/`B`/`E`/`gE` reuse `w`/`b`/`e`/`ge`'s stepping over it.
+- [Viewport motion landing](decisions/21-viewport-motion-landing-RESOLVED.md): `H`/`L` on the viewport's first/last ScreenRow clamped to the Document, `M` on `top + floor(rows / 2)`, each on the row's first non-blank cell, desired column reset.
+- [Counts](decisions/22-counts-RESOLVED.md): `W`/`B`/`E`/`gE` countable, repeating the single step; `H`/`M`/`L` uncountable, count dropped.
+- [Keymap groups](decisions/23-keymap-groups-RESOLVED.md): `W`/`B`/`E`/`gE` in Word after `ge`, `H`/`M`/`L` in Move after `{`/`}`.
+- [Where this batch's record lands](decisions/24-where-the-record-lands-RESOLVED.md): decisions 19–24 here, tickets `10` and `11`, spec §12.2 and §16.2 amended, **WORD** in the glossary, no ADR.
+- [Scope of the expansion](decisions/25-scope-of-the-expansion-RESOLVED.md): `(`/`)`, `+`/`-`/`Enter`, `g_`, the scroll family and the alias keys; `%`, `|`, `Ctrl-E`/`Ctrl-Y` stay parked, the stateful group stays out.
+- [The Sentence](decisions/26-the-sentence-RESOLVED.md): a terminator followed by closing cells then a blank or the row's end, with a blank MdRow a boundary too; `)` to the next sentence's first non-blank, `(` to the current one's unless already there.
+- [Row addresses](decisions/27-row-addresses-RESOLVED.md): `+`/`-`/`Enter` one MdRow with `^`'s landing, countable; `g_` the row's last non-blank, dropping a count; `|` dropped.
+- [Alias keys](decisions/28-alias-keys-RESOLVED.md): `gj`/`gk` bind as listed aliases of `j`/`k` and `g0`/`g$` of `0`/`$`, rather than flipping `0`/`$` to logical-line ends.
+- [The `z` family and page aliases](decisions/29-the-z-family-RESOLVED.md): `zt`/`zz`/`zb` scroll the Cursor's ScreenRow to top/centre/bottom, `z<CR>`/`z.`/`z-` also land on the row's first non-blank; `Space`/`Backspace` alias `Ctrl-F`/`Ctrl-B`; none takes a count.
+- [Keymap groups for the expansion](decisions/30-keymap-groups-for-the-expansion-RESOLVED.md): `(`/`)` and `+`/`-`/`Enter` in Move, `g_`/`g0`/`g$` in Line, the `z` family and `Space`/`Backspace` in Scroll.
+- [Where this expansion's record lands](decisions/31-where-the-expansions-record-lands-RESOLVED.md): decisions 25–31 here, tickets `12`–`14`, spec §12.2 and §16.2 amended, **Sentence** in the glossary, no ADR.
 
 ## Not yet specified
 
-- **Parked motions** — `%`, `(`/`)`, `W`/`B`/`E`, `H`/`M`/`L`, `+`/`-`/`Enter`, `|`, `zt`/`zz`/`zb`: each is cheap, none is needed now.
+- **Parked motions** — `%`, `|`, `Ctrl-E`/`Ctrl-Y`: each is cheap, none is needed now.
+- **Stateful motions** — marks, the jump list and `g;`/`g,`: they need stored state the model has none of.
 - **Search** — `/pattern`, `n`/`N`, `*`/`#`, a match highlight group: still fog (site map).
