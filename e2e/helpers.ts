@@ -7,6 +7,8 @@ interface WindowSize {
 
 export const NARROW_WINDOW: WindowSize = { width: 360, height: 240 };
 export const WIDE_WINDOW: WindowSize = { width: 720, height: 480 };
+export const TALL_NARROW_WINDOW: WindowSize = { width: 360, height: 480 };
+export const TALL_WIDE_WINDOW: WindowSize = { width: 1280, height: 1200 };
 
 interface StoredSeed {
   theme?: string;
@@ -152,6 +154,22 @@ export async function expectScrolled(page: Page): Promise<void> {
   await expect
     .poll(async () => (await viewport(page)).topRow)
     .toBeGreaterThan(0);
+}
+
+export async function rowCellTexts(
+  page: Page,
+  selector: string,
+): Promise<string[]> {
+  return page
+    .locator(selector)
+    .evaluateAll((els) =>
+      els.map((el) =>
+        Array.from(
+          el.querySelectorAll("span[data-group]"),
+          (cell) => cell.textContent,
+        ).join(""),
+      ),
+    );
 }
 
 export async function rowHeight(page: Page): Promise<number> {

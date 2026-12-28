@@ -6,10 +6,9 @@ test("gf follows an internal link in the same tab (§14.3)", async ({
   context,
 }) => {
   await boot(page, { path: "/links" });
-  await page.keyboard.press("j");
-  await page.keyboard.press("j");
-  await page.keyboard.press("l");
-  await expectStatus(page, "/links  3:2   NORMAL");
+  await page.keyboard.press("7");
+  await page.keyboard.press("G");
+  await expectStatus(page, "/links  7:1   NORMAL");
 
   const navigated = page.waitForURL((url) => url.pathname === "/");
   await page.keyboard.press("g");
@@ -30,7 +29,7 @@ test("gf opens an external link in a new tab without an opener and leaves the Cu
   await boot(page, { path: "/links" });
   await page.keyboard.press("G");
   await page.keyboard.press("$");
-  await expectStatus(page, "/links  5:30  NORMAL");
+  await expectStatus(page, "/links  9:30  NORMAL");
 
   const popupPromise = page.waitForEvent("popup");
   await page.keyboard.press("g");
@@ -40,9 +39,9 @@ test("gf opens an external link in a new tab without an opener and leaves the Cu
   expect(popup.url()).toBe("https://example.com/");
   expect(await popup.evaluate(() => window.opener === null)).toBe(true);
   expect(new URL(page.url()).pathname).toBe("/links");
-  await expectCursor(page, { screenRow: 4, screenCol: 29, ch: ")" });
+  await expectCursor(page, { screenRow: 8, screenCol: 29, ch: ")" });
   expect((await viewport(page)).topRow).toBe(0);
-  await expectStatus(page, "/links  5:30  NORMAL");
+  await expectStatus(page, "/links  9:30  NORMAL");
 });
 
 test("gf on a Cell with no target shows no link under cursor (§14.4, §13.2)", async ({

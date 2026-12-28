@@ -1,0 +1,160 @@
+import { expect, test, type Page } from "@playwright/test";
+import {
+  boot,
+  expectCursor,
+  expectStatus,
+  NARROW_WINDOW,
+  rowCellTexts,
+  TALL_WIDE_WINDOW,
+} from "#e2e/helpers.ts";
+
+async function mdRowLines(page: Page, mdRow: number): Promise<string[]> {
+  const rows = await rowCellTexts(
+    page,
+    `[data-grid-scroll] [data-row][data-line="${String(mdRow)}"]`,
+  );
+
+  return rows.map((row) => row.trimEnd());
+}
+
+const INTRO = [
+  [4, "# Hey there"],
+  [
+    6,
+    "I'm Elan Medoff, a software engineer specializing in web and fullstack development.",
+  ],
+  [
+    8,
+    "These days, I spend most of my free time writing my own implementations of popular Neovim plugins: fuzzy finders, file trees, find-and-replace tools, and more.",
+  ],
+  [10, "I currently work at Wealthfront as a web engineer!"],
+] as const;
+
+const KEYMAP_TABLE = [
+  [
+    18,
+    "| Keys         | Action                                                     |",
+  ],
+  [
+    19,
+    "| ------------ | ---------------------------------------------------------- |",
+  ],
+  [
+    20,
+    "| Esc          | close the help dialog                                      |",
+  ],
+  [
+    21,
+    "| t            | toggle the light and dark theme                            |",
+  ],
+  [
+    22,
+    "| ?            | toggle the help dialog                                     |",
+  ],
+  [
+    23,
+    "| h/ArrowLeft  | move left one character                                    |",
+  ],
+  [
+    24,
+    "| j/ArrowDown  | move down one screen line                                  |",
+  ],
+  [
+    25,
+    "| k/ArrowUp    | move up one screen line                                    |",
+  ],
+  [
+    26,
+    "| l/ArrowRight | move right one character                                   |",
+  ],
+  [
+    27,
+    "| w            | to the start of the next word                              |",
+  ],
+  [
+    28,
+    "| b            | to the start of the previous word                          |",
+  ],
+  [
+    29,
+    "| e            | to the end of the word                                     |",
+  ],
+  [
+    30,
+    "| 0            | to the start of the screen line                            |",
+  ],
+  [
+    31,
+    "| ^            | to the first non-blank character of the line               |",
+  ],
+  [
+    32,
+    "| $            | to the end of the screen line                              |",
+  ],
+  [
+    33,
+    "| gg           | to the first line                                          |",
+  ],
+  [
+    34,
+    "| G            | to the last line                                           |",
+  ],
+  [
+    35,
+    "| [count]      | repeat a motion; [count]gg and [count]G go to line [count] |",
+  ],
+  [
+    36,
+    "| Ctrl-D       | scroll half a screen down                                  |",
+  ],
+  [
+    37,
+    "| Ctrl-U       | scroll half a screen up                                    |",
+  ],
+  [
+    38,
+    "| gf           | follow the link under the cursor                           |",
+  ],
+] as const;
+
+test("the homepage intro renders at its own MdRows", async ({ page }) => {
+  await boot(page, { viewport: TALL_WIDE_WINDOW });
+
+  for (const [mdRow, text] of INTRO) {
+    expect((await mdRowLines(page, mdRow)).join(" ")).toBe(text);
+  }
+});
+
+test("the keymap table renders raw, one MdRow per source line of plain text (§3.2)", async ({
+  page,
+}) => {
+  await boot(page, { viewport: TALL_WIDE_WINDOW });
+
+  for (const [mdRow, text] of KEYMAP_TABLE) {
+    expect(await mdRowLines(page, mdRow)).toEqual([text]);
+  }
+
+  const groups = await page
+    .locator('[data-grid-scroll] [data-row][data-line="18"] span[data-group]')
+    .evaluateAll((els) => [
+      ...new Set(els.map((el) => el.getAttribute("data-group"))),
+    ]);
+
+  expect(groups).toEqual(["text"]);
+});
+
+test("the keymap table wraps like any MdRow and the Cursor walks it (§3.2)", async ({
+  page,
+}) => {
+  await boot(page, { viewport: NARROW_WINDOW });
+
+  await page.keyboard.press("2");
+  await page.keyboard.press("0");
+  await page.keyboard.press("G");
+  await expectCursor(page, { screenRow: 42, screenCol: 0, ch: "|" });
+  await expectStatus(page, "/  20:1    NORMAL");
+
+  await expect
+    .poll(() => page.locator('[data-row][data-line="18"]').count())
+    .toBeGreaterThan(1);
+});

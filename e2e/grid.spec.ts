@@ -7,8 +7,10 @@ import {
   expectStatus,
   expectViewport,
   NARROW_WINDOW,
+  TALL_NARROW_WINDOW,
   reload,
   pixelsForRows,
+  rowCellTexts,
   rowHeight,
   storedState,
   viewport,
@@ -33,19 +35,6 @@ function withoutFontPreloads(html: string): string {
       return isFontPreload ? chunk.slice(tagEnd + 1) : prefix + chunk;
     })
     .join("");
-}
-
-async function rowCellTexts(page: Page, selector: string): Promise<string[]> {
-  return page
-    .locator(selector)
-    .evaluateAll((els) =>
-      els.map((el) =>
-        Array.from(
-          el.querySelectorAll("span[data-group]"),
-          (cell) => cell.textContent,
-        ).join(""),
-      ),
-    );
 }
 
 interface BoxMetrics {
@@ -87,7 +76,7 @@ function expectCellMatchesProbe(cell: BoxMetrics, probe: BoxMetrics): void {
 }
 
 const PARAGRAPH =
-  "A markdown-backed personal site that renders each document as a grid of character cells, navigated with vim normal-mode keys.";
+  "I'm Elan Medoff, a software engineer specializing in web and fullstack development.";
 
 test("paints each MdRow as ScreenRows of ScreenCells, every ScreenRow exactly cols ScreenCells (§10.1–10.2, §11.1)", async ({
   page,
@@ -96,13 +85,13 @@ test("paints each MdRow as ScreenRows of ScreenCells, every ScreenRow exactly co
 
   const { cols } = await viewport(page);
 
-  expect(cols).toBe(21);
-  await expectRowWidths(page, 21);
+  expect(cols).toBe(23);
+  await expectRowWidths(page, 23);
 
-  const heading = page.locator('[data-row][data-line="0"]');
+  const heading = page.locator('[data-row][data-line="4"]');
   await expect(heading).toHaveCount(1);
-  expect(await rowCellTexts(page, '[data-row][data-line="0"]')).toEqual([
-    "# Personal site".padEnd(cols, " "),
+  expect(await rowCellTexts(page, '[data-row][data-line="4"]')).toEqual([
+    "# Hey there".padEnd(cols, " "),
   ]);
 });
 
@@ -122,13 +111,13 @@ test("an empty MdRow is one blank MdRow (§10.2)", async ({ page }) => {
 test("a paragraph wraps greedily with no prefix and loses no chars (§10.2)", async ({
   page,
 }) => {
-  await boot(page);
+  await boot(page, { viewport: TALL_NARROW_WINDOW });
 
-  const wrapped = page.locator('[data-row][data-line="2"]');
+  const wrapped = page.locator('[data-row][data-line="6"]');
 
   await expect.poll(async () => wrapped.count()).toBeGreaterThan(1);
 
-  const texts = await rowCellTexts(page, '[data-row][data-line="2"]');
+  const texts = await rowCellTexts(page, '[data-row][data-line="6"]');
 
   for (const text of texts.slice(1)) {
     expect(text.startsWith(" ")).toBe(false);
@@ -241,13 +230,14 @@ test("numbers each MdRow in the Gutter on its first ScreenRow, blank on continua
 
   expect(texts).toEqual([
     "  1 ",
+    "    ",
+    "    ",
     "  2 ",
     "  3 ",
-    "    ",
-    "    ",
-    "    ",
-    "    ",
-    "    ",
+    "  4 ",
+    "  5 ",
+    "  6 ",
+    "  7 ",
     "    ",
   ]);
 
@@ -311,15 +301,15 @@ test("the Gutter keeps its width down the document and its numbers scroll with t
   await page.mouse.wheel(0, 100000);
   await expect
     .poll(async () => (await renderedRowIndices(page)).at(-1))
-    .toBe(267);
+    .toBe(261);
 
-  const mdRow = page.locator('[data-grid-scroll] [data-row][data-line="104"]');
+  const mdRow = page.locator('[data-grid-scroll] [data-row][data-line="108"]');
   const gutters = await mdRow
     .locator("[data-gutter]")
     .evaluateAll((els) => els.map((el) => el.textContent));
 
   expect(gutters).toEqual([
-    " 105 ",
+    " 109 ",
     "     ",
     "     ",
     "     ",
@@ -457,7 +447,7 @@ test("a click on the Gutter does nothing (§10.6, §17)", async ({ page }) => {
   if (box === null) return;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 
-  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: " " });
+  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: "*" });
   await expectStatus(page, "/   1:2    NORMAL");
 });
 
@@ -535,26 +525,26 @@ test("the status row tracks the Cursor's logical position as it moves (§13.1)",
   await expectStatus(page, "/   1:2    NORMAL");
 
   await page.keyboard.press("$");
-  await expectStatus(page, "/   1:15   NORMAL");
+  await expectStatus(page, "/   1:23   NORMAL");
 
   await page.keyboard.press("h");
-  await expectStatus(page, "/   1:14   NORMAL");
+  await expectStatus(page, "/   1:22   NORMAL");
 
   await page.keyboard.press("^");
   await expectStatus(page, "/   1:1    NORMAL");
 
   await page.keyboard.press("w");
-  await expectStatus(page, "/   1:3    NORMAL");
+  await expectStatus(page, "/   1:4    NORMAL");
 
   await page.keyboard.press("j");
-  await expectStatus(page, "/   2:1    NORMAL");
+  await expectStatus(page, "/   1:27   NORMAL");
 
   await page.keyboard.press("k");
-  await expectStatus(page, "/   1:3    NORMAL");
+  await expectStatus(page, "/   1:4    NORMAL");
 
   await page.keyboard.press("j");
   await page.keyboard.press("j");
-  await expectStatus(page, "/   3:3    NORMAL");
+  await expectStatus(page, "/   1:47   NORMAL");
 });
 
 test("the status row shows the route of the current document (§13.1)", async ({
@@ -572,7 +562,7 @@ test("paints Cells from the dark palette variables keyed by group name (§4.4, �
 }) => {
   await boot(page, { colorScheme: "dark", viewport: WIDE_WINDOW });
 
-  const line = page.locator('[data-row][data-line="0"]');
+  const line = page.locator('[data-row][data-line="4"]');
   const marker = page
     .locator('[data-group="punctuation.special"]:not([data-cursor])')
     .first();
@@ -601,17 +591,15 @@ test("paints the Cursor group over the Cursor's Cell while its span keeps its ow
   const painted = page.locator("[data-cursor]");
 
   await expect(painted).toHaveCount(1);
-  expect(await painted.textContent()).toBe("#");
+  expect(await painted.textContent()).toBe("*");
 
   const row = page.locator('[data-row="0"]');
   const cells = row.locator("span[data-group]");
 
   expect(await cells.nth(0).getAttribute("data-group")).toBe(
-    "punctuation.special",
+    "punctuation.delimiter",
   );
-  expect(await cells.nth(2).getAttribute("data-group")).toBe(
-    "markup.heading.1",
-  );
+  expect(await cells.nth(3).getAttribute("data-group")).toBe("markup.strong");
   expect(
     await painted.evaluate((el) => getComputedStyle(el).backgroundColor),
   ).toBe("rgb(197, 200, 198)");
@@ -625,38 +613,38 @@ test("the keymap moves the Cursor across Rows and along the Line (§12.2)", asyn
 }) => {
   await boot(page);
 
-  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "*" });
 
   await page.keyboard.press("l");
-  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: " " });
+  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: "*" });
 
   await page.keyboard.press("$");
-  await expectCursor(page, { screenRow: 0, screenCol: 14, ch: "e" });
+  await expectCursor(page, { screenRow: 0, screenCol: 22, ch: " " });
 
   await page.keyboard.press("0");
-  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "*" });
 
   await page.keyboard.press("j");
-  await expectCursor(page, { screenRow: 1, screenCol: 0, ch: " " });
+  await expectCursor(page, { screenRow: 1, screenCol: 0, ch: "[" });
 
   await page.keyboard.press("k");
-  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "*" });
 });
 
 test("the arrow keys move the Cursor as h j k l (§12.2)", async ({ page }) => {
   await boot(page);
 
   await page.keyboard.press("ArrowRight");
-  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: " " });
+  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: "*" });
 
   await page.keyboard.press("ArrowDown");
-  await expectCursor(page, { screenRow: 1, screenCol: 0, ch: " " });
+  await expectCursor(page, { screenRow: 1, screenCol: 1, ch: "r" });
 
   await page.keyboard.press("ArrowUp");
-  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: " " });
+  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: "*" });
 
   await page.keyboard.press("ArrowLeft");
-  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "*" });
 });
 
 test("e repeats from one word's last Cell to the next word's last Cell (§12.2)", async ({
@@ -665,13 +653,13 @@ test("e repeats from one word's last Cell to the next word's last Cell (§12.2)"
   await boot(page);
 
   await page.keyboard.press("e");
-  await expectCursor(page, { screenRow: 0, screenCol: 9, ch: "l" });
+  await expectCursor(page, { screenRow: 0, screenCol: 2, ch: "[" });
 
   await page.keyboard.press("e");
-  await expectCursor(page, { screenRow: 0, screenCol: 14, ch: "e" });
+  await expectCursor(page, { screenRow: 0, screenCol: 9, ch: "d" });
 
   await page.keyboard.press("e");
-  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "A" });
+  await expectCursor(page, { screenRow: 0, screenCol: 10, ch: "." });
 });
 
 test("the Cursor Cell pulses (§12.3)", async ({ page }) => {
@@ -697,7 +685,15 @@ async function paintedCursorStyle(page: Page) {
 test("the Cursor's Cell drops the Char's own weight and slant (§12.3)", async ({
   page,
 }) => {
-  await boot(page, { colorScheme: "dark", viewport: WIDE_WINDOW });
+  await boot(page, {
+    path: "/long",
+    colorScheme: "dark",
+    viewport: WIDE_WINDOW,
+  });
+  await page.keyboard.press("1");
+  await page.keyboard.press("9");
+  await page.keyboard.press("G");
+  await expectCursor(page, { screenRow: 31, screenCol: 0, ch: "S" });
 
   const painted = {
     fontWeight: "400",
@@ -741,7 +737,7 @@ test("$ stops at the current ScreenRow's last Cell (§12.2)", async ({
   await page.keyboard.press("j");
   await page.keyboard.press("$");
 
-  await expectCursor(page, { screenRow: 2, screenCol: 17, ch: " " });
+  await expectCursor(page, { screenRow: 2, screenCol: 12, ch: ")" });
 });
 
 test("0 stops at the current ScreenRow's first Cell (§12.2)", async ({
@@ -755,10 +751,10 @@ test("0 stops at the current ScreenRow's first Cell (§12.2)", async ({
   await page.keyboard.press("l");
   await page.keyboard.press("l");
 
-  await expectCursor(page, { screenRow: 3, screenCol: 1, ch: "e" });
+  await expectCursor(page, { screenRow: 2, screenCol: 12, ch: ")" });
 
   await page.keyboard.press("0");
-  await expectCursor(page, { screenRow: 3, screenCol: 0, ch: "p" });
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "[" });
 });
 
 test("the Cursor is stored in localStorage and restored on refresh (§12.1)", async ({
@@ -775,7 +771,7 @@ test("the Cursor is stored in localStorage and restored on refresh (§12.1)", as
 
   await reload(page);
 
-  await expectCursor(page, { screenRow: 0, screenCol: 2, ch: "P" });
+  await expectCursor(page, { screenRow: 0, screenCol: 2, ch: "[" });
 });
 
 async function keydownPrevented(
@@ -808,10 +804,10 @@ test("gg moves only once the second g arrives (§12.2)", async ({ page }) => {
 
   await page.keyboard.press("$");
   await page.keyboard.press("g");
-  await expectCursor(page, { screenRow: 0, screenCol: 14, ch: "e" });
+  await expectCursor(page, { screenRow: 0, screenCol: 22, ch: " " });
 
   await page.keyboard.press("g");
-  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "*" });
 });
 
 test("an unmatched key leaves the Cursor put and drops the pending sequence (§12.2, §13.2)", async ({
@@ -822,11 +818,11 @@ test("an unmatched key leaves the Cursor put and drops the pending sequence (§1
   await page.keyboard.press("l");
   await page.keyboard.press("3");
   await page.keyboard.press("x");
-  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: " " });
+  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: "*" });
   await expectStatus(page, "unknown key: x");
 
   await page.keyboard.press("l");
-  await expectCursor(page, { screenRow: 0, screenCol: 2, ch: "P" });
+  await expectCursor(page, { screenRow: 0, screenCol: 2, ch: "[" });
 });
 
 test("a count repeats a horizontal and a word motion (§12.2)", async ({
@@ -841,8 +837,8 @@ test("a count repeats a horizontal and a word motion (§12.2)", async ({
 
   await page.keyboard.press("2");
   await page.keyboard.press("w");
-  await expectCursor(page, { screenRow: 1, screenCol: 0, ch: " " });
-  await expectStatus(page, "/   2:1    NORMAL");
+  await expectCursor(page, { screenRow: 0, screenCol: 11, ch: "d" });
+  await expectStatus(page, "/   1:12   NORMAL");
 });
 
 test("a count repeats a vertical motion (§12.2)", async ({ page }) => {
@@ -850,21 +846,21 @@ test("a count repeats a vertical motion (§12.2)", async ({ page }) => {
 
   await page.keyboard.press("3");
   await page.keyboard.press("j");
-  await expectCursor(page, { screenRow: 3, screenCol: 0, ch: " " });
-  await expectStatus(page, "/links  4:1   NORMAL");
+  await expectCursor(page, { screenRow: 3, screenCol: 0, ch: "-" });
+  await expectStatus(page, "/links  3:1   NORMAL");
 });
 
 test("a count repeats Ctrl-D (§12.2)", async ({ page }) => {
   await boot(page, { path: "/long", viewport: WIDE_WINDOW });
 
   await page.keyboard.press("Control+d");
-  await expect.poll(async () => (await cursorPosition(page)).screenRow).toBe(6);
+  await expect.poll(async () => (await cursorPosition(page)).screenRow).toBe(7);
 
   await page.keyboard.press("2");
   await page.keyboard.press("Control+d");
   await expect
     .poll(async () => (await cursorPosition(page)).screenRow)
-    .toBe(18);
+    .toBe(21);
 });
 
 test("a count addresses an MdRow with gg and G, clamping past the last row (§12.2)", async ({
@@ -874,9 +870,9 @@ test("a count addresses an MdRow with gg and G, clamping past the last row (§12
 
   await page.keyboard.press("3");
   await page.keyboard.press("g");
-  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "*" });
   await page.keyboard.press("g");
-  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "A" });
+  await expectCursor(page, { screenRow: 4, screenCol: 0, ch: "-" });
   await expectStatus(page, "/   3:1    NORMAL");
 
   await page.keyboard.press("5");
@@ -890,10 +886,10 @@ test("a count addresses an MdRow with gg and G, clamping past the last row (§12
   await page.keyboard.press("9");
   await page.keyboard.press("9");
   await page.keyboard.press("G");
-  await expectStatus(page, "/  21:1    NORMAL");
+  await expectStatus(page, "/  39:1    NORMAL");
   expect(await cursorPosition(page)).toMatchObject({
     screenCol: 0,
-    ch: "`",
+    ch: "|",
   });
 });
 
@@ -904,14 +900,14 @@ test("0 alone stays line-start and absolute targets drop a count (§12.2)", asyn
 
   await page.keyboard.press("3");
   await page.keyboard.press("$");
-  await expectStatus(page, "/   1:15   NORMAL");
+  await expectStatus(page, "/   1:23   NORMAL");
 
   await page.keyboard.press("0");
   await expect(page.locator("[data-status-pending]")).toHaveText("");
   await expectStatus(page, "/   1:1    NORMAL");
 
   await page.keyboard.press("G");
-  await expectStatus(page, "/  21:1    NORMAL");
+  await expectStatus(page, "/  39:1    NORMAL");
 
   await page.keyboard.press("0");
   await page.keyboard.press("g");
@@ -987,7 +983,7 @@ test("the next keypress clears the message and is still processed (§13.3)", asy
 
   await page.keyboard.press("l");
   await expectStatus(page, "/   1:2    NORMAL");
-  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: " " });
+  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: "*" });
 
   await page.keyboard.press("g");
   await page.keyboard.press("x");
@@ -1012,14 +1008,14 @@ test("windows Rows: the visible ones plus an overscan of 4 (§11.2)", async ({
 
   expect(await viewport(page)).toEqual({
     topRow: 0,
-    visibleRows: 5,
-    totalRows: 42,
-    cols: 21,
+    visibleRows: 6,
+    totalRows: 122,
+    cols: 23,
   });
   const indices = await renderedRowIndices(page);
 
   expect(indices).toEqual(
-    Array.from({ length: 5 + OVERSCAN }, (_, index) => index),
+    Array.from({ length: 6 + OVERSCAN }, (_, index) => index),
   );
 });
 
@@ -1030,21 +1026,21 @@ test("the wheel reaches the last Row of a long document, still windowed (§11.2)
 
   expect(await viewport(page)).toEqual({
     topRow: 0,
-    visibleRows: 5,
-    totalRows: 268,
-    cols: 20,
+    visibleRows: 6,
+    totalRows: 262,
+    cols: 22,
   });
   await page.mouse.move(180, 100);
   await page.mouse.wheel(0, 100000);
 
-  await expectViewport(page, { topRow: 263 });
+  await expectViewport(page, { topRow: 256 });
   await expect
     .poll(async () => (await renderedRowIndices(page)).at(-1))
-    .toBe(267);
-  await expect(page.locator('[data-row="267"]')).toBeVisible();
+    .toBe(261);
+  await expect(page.locator('[data-row="261"]')).toBeVisible();
 
   const indices = await renderedRowIndices(page);
-  expect(indices.length).toBeLessThanOrEqual(5 + OVERSCAN * 2 + 1);
+  expect(indices.length).toBeLessThanOrEqual(6 + OVERSCAN * 2 + 1);
 });
 
 async function expectCursorRowVisible(page: Page) {
@@ -1186,12 +1182,12 @@ test("a scroll that ends between Rows snaps to one and clamps the Cursor into th
 
   const { totalRows, visibleRows } = await viewport(page);
   expect(totalRows).toBeGreaterThan(visibleRows + 1);
-  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "*" });
 
   await wheelRows(page, 2.25);
 
   await expectViewport(page, { topRow: 2 });
-  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "[" });
 });
 
 test("a settled scroll leaves the Cursor where it is while it stays visible (§11.3)", async ({
@@ -1201,17 +1197,17 @@ test("a settled scroll leaves the Cursor where it is while it stays visible (§1
 
   await page.keyboard.press("j");
   await page.keyboard.press("j");
-  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "[" });
 
   await wheelRows(page, 1.25);
 
   await expectViewport(page, { topRow: 1 });
-  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "[" });
 
   await wheelRows(page, -1.25);
 
   await expectViewport(page, { topRow: 0 });
-  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "[" });
 });
 
 test("a settled scroll clamps the Cursor to the bottom visible Row when it scrolls past it (§11.3)", async ({
@@ -1222,7 +1218,7 @@ test("a settled scroll clamps the Cursor to the bottom visible Row when it scrol
   const { visibleRows } = await viewport(page);
 
   await wheelRows(page, 2.25);
-  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "[" });
 
   for (let index = 0; index < visibleRows - 1; index++) {
     await page.keyboard.press("j");
@@ -1245,15 +1241,15 @@ test("a settled scroll clamps the Cursor into the viewport at its desired column
   await boot(page, { path: "/long" });
 
   await page.keyboard.press("$");
-  await expectCursor(page, { screenRow: 0, screenCol: 16, ch: "t" });
+  await expectCursor(page, { screenRow: 0, screenCol: 20, ch: " " });
 
   await wheelRows(page, 1.25);
 
   await expectViewport(page, { topRow: 1 });
-  await expectCursor(page, { screenRow: 1, screenCol: 0, ch: " " });
+  await expectCursor(page, { screenRow: 1, screenCol: 20, ch: "·" });
 
   await page.keyboard.press("k");
-  await expectCursor(page, { screenRow: 0, screenCol: 16, ch: "t" });
+  await expectCursor(page, { screenRow: 0, screenCol: 20, ch: " " });
 });
 
 async function scrollRows(page: Page, rows: number) {
@@ -1285,7 +1281,7 @@ test("the idle debounce settles a scroll whose scrollend never reaches the conta
   await scrollRows(page, 2.25);
 
   await expectViewport(page, { topRow: 2 });
-  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "[" });
 });
 
 async function keyMidScroll(
@@ -1320,12 +1316,12 @@ test("a key pressed mid-scroll settles first, then the motion applies (§11.3)",
 
   await keyMidScroll(page, { rows: 1.4, key: "j" });
 
-  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "[" });
   await expectViewport(page, { topRow: 1 });
 });
 
 async function paragraphRows(page: Page) {
-  return rowCellTexts(page, '[data-grid-scroll] [data-row][data-line="2"]');
+  return rowCellTexts(page, '[data-grid-scroll] [data-row][data-line="6"]');
 }
 
 async function paragraphText(page: Page) {
@@ -1345,34 +1341,34 @@ async function expectRowWidths(page: Page, cols: number) {
 test("a viewport width change re-wraps every ScreenRow, and widening wraps back (§10.3, §10.4)", async ({
   page,
 }) => {
-  await boot(page);
+  await boot(page, { viewport: TALL_NARROW_WINDOW });
 
   const narrowRows = await paragraphRows(page);
 
   await page.setViewportSize(WIDE_WINDOW);
   await expect
     .poll(async () => (await viewport(page)).cols)
-    .toBeGreaterThan(21);
+    .toBeGreaterThan(23);
 
   const { cols: wideCols } = await viewport(page);
   const wideRows = await paragraphRows(page);
 
-  expect(wideCols).toBe(51);
+  expect(wideCols).toBe(53);
   expect(wideRows.length).toBeLessThan(narrowRows.length);
   expect(await paragraphText(page)).toBe(PARAGRAPH);
-  await expectRowWidths(page, 51);
+  await expectRowWidths(page, 53);
 
-  const heading = page.locator('[data-row][data-line="0"]');
+  const heading = page.locator('[data-row][data-line="4"]');
   expect(await heading.count()).toBe(1);
-  expect(await rowCellTexts(page, '[data-row][data-line="0"]')).toEqual([
-    "# Personal site".padEnd(51, " "),
+  expect(await rowCellTexts(page, '[data-row][data-line="4"]')).toEqual([
+    "# Hey there".padEnd(53, " "),
   ]);
 
-  await page.setViewportSize(NARROW_WINDOW);
-  await expectViewport(page, { cols: 21 });
+  await page.setViewportSize(TALL_NARROW_WINDOW);
+  await expectViewport(page, { cols: 23 });
 
   expect(await paragraphRows(page)).toEqual(narrowRows);
-  await expectRowWidths(page, 21);
+  await expectRowWidths(page, 23);
 });
 
 test("a shorter viewport resizes the window without re-wrapping (§10.3)", async ({
@@ -1408,29 +1404,29 @@ test("rapid resizes settle on the last viewport size (§10.4)", async ({
     await page.setViewportSize({ width, height: 480 });
   }
 
-  await expectViewport(page, { cols: 17 });
+  await expectViewport(page, { cols: 20 });
 
-  await expectRowWidths(page, 17);
+  await expectRowWidths(page, 20);
   expect(await paragraphText(page)).toBe(PARAGRAPH);
 });
 
 async function expectCursorAnchoredAcrossResize(page: Page) {
   await page.keyboard.press("G");
-  await expectCursor(page, { screenRow: 156, screenCol: 0, ch: "T" });
-  await expectViewport(page, { cols: 50, topRow: 144, totalRows: 159 });
-  await expectStatus(page, "/long  105:1    NORMAL");
+  await expectCursor(page, { screenRow: 158, screenCol: 0, ch: "T" });
+  await expectViewport(page, { cols: 52, topRow: 145, totalRows: 161 });
+  await expectStatus(page, "/long  109:1    NORMAL");
 
   await page.setViewportSize(NARROW_WINDOW);
 
-  // 260 is the Cursor's new Row, so 256 is the least the view can scroll.
+  // 254 is the Cursor's new Row, so 249 is the least the view can scroll.
   await expectViewport(page, {
-    cols: 20,
-    visibleRows: 5,
-    totalRows: 268,
-    topRow: 256,
+    cols: 22,
+    visibleRows: 6,
+    totalRows: 262,
+    topRow: 249,
   });
-  await expectCursor(page, { screenRow: 260, screenCol: 0, ch: "T" });
-  await expectStatus(page, "/long  105:1    NORMAL");
+  await expectCursor(page, { screenRow: 254, screenCol: 0, ch: "T" });
+  await expectStatus(page, "/long  109:1    NORMAL");
 }
 
 test("a reflow keeps the Cursor's logical position and scrolls its new Row minimally back into view (§10.5)", async ({
@@ -1446,22 +1442,22 @@ test("a reflow gives the Cursor its new screen column as the desired column (§1
 }) => {
   await boot(page, { viewport: WIDE_WINDOW });
 
-  await page.keyboard.press("j");
-  await page.keyboard.press("j");
+  await page.keyboard.press("7");
+  await page.keyboard.press("G");
   await page.keyboard.press("$");
-  await expectCursor(page, { screenRow: 2, screenCol: 49, ch: " " });
+  await expectCursor(page, { screenRow: 7, screenCol: 52, ch: " " });
 
   await page.setViewportSize(NARROW_WINDOW);
 
-  await expectCursor(page, { screenRow: 4, screenCol: 12, ch: " " });
-  await expectStatus(page, "/   3:50   NORMAL");
+  await expectCursor(page, { screenRow: 10, screenCol: 15, ch: " " });
+  await expectStatus(page, "/   7:53   NORMAL");
   expect((await storedState(page)).cursor).toBe(
-    '{"mdRow":2,"mdCol":49,"desiredColumn":12}',
+    '{"mdRow":6,"mdCol":52,"desiredColumn":15}',
   );
 
   await page.keyboard.press("j");
-  await expectCursor(page, { screenRow: 5, screenCol: 12, ch: "a" });
-  await expectStatus(page, "/   3:63   NORMAL");
+  await expectCursor(page, { screenRow: 11, screenCol: 13, ch: " " });
+  await expectStatus(page, "/   7:71   NORMAL");
 });
 
 test("a reflow keeps the Cursor anchored in a deviceScaleFactor 2 context (§10.1, §10.5, §19.2)", async ({
@@ -1623,17 +1619,16 @@ test("a click on a Cell moves the Cursor there and sets the desired column (§17
 }) => {
   await boot(page, { viewport: WIDE_WINDOW });
 
-  await clickCellAt(page, { row: 0, col: 2 });
-  await expectCursor(page, { screenRow: 0, screenCol: 2, ch: "P" });
-  await expectStatus(page, "/   1:3    NORMAL");
+  await clickCellAt(page, { row: 0, col: 21 });
+  await expectCursor(page, { screenRow: 0, screenCol: 21, ch: "·" });
+  await expectStatus(page, "/   1:22   NORMAL");
 
   await page.keyboard.press("j");
-  await page.keyboard.press("j");
-  await expectCursor(page, { screenRow: 2, screenCol: 2, ch: "m" });
+  await expectCursor(page, { screenRow: 1, screenCol: 12, ch: ")" });
 
-  await clickCellAt(page, { row: 2, col: 5 });
-  await expectCursor(page, { screenRow: 2, screenCol: 5, ch: "k" });
-  await expectStatus(page, "/   3:6    NORMAL");
+  await clickCellAt(page, { row: 0, col: 41 });
+  await expectCursor(page, { screenRow: 0, screenCol: 41, ch: "·" });
+  await expectStatus(page, "/   1:42   NORMAL");
 });
 
 test("a click on a filler Cell clamps to the Row's last Char and sets the desired column to the clicked screen column (§17)", async ({
@@ -1641,16 +1636,18 @@ test("a click on a filler Cell clamps to the Row's last Char and sets the desire
 }) => {
   await boot(page, { viewport: WIDE_WINDOW });
 
-  await clickCellAt(page, { row: 0, col: 20 });
+  await clickCellAt(page, { row: 0, col: 50 });
 
-  await expectCursor(page, { screenRow: 0, screenCol: 14, ch: "e" });
-  await expectStatus(page, "/   1:15   NORMAL");
+  await expectCursor(page, { screenRow: 0, screenCol: 42, ch: " " });
+  await expectStatus(page, "/   1:43   NORMAL");
 
   await page.keyboard.press("j");
+  await expectCursor(page, { screenRow: 1, screenCol: 12, ch: ")" });
+
   await page.keyboard.press("j");
   expect(await cursorPosition(page)).toMatchObject({
     screenRow: 2,
-    screenCol: 20,
+    screenCol: 0,
   });
 });
 
@@ -1661,7 +1658,7 @@ test("a click on an internal link Cell follows the link in the same tab (§17, �
   await boot(page, { path: "/links", viewport: WIDE_WINDOW });
 
   const navigated = page.waitForURL((url) => url.pathname === "/");
-  await clickCellAt(page, { row: 2, col: 1 });
+  await clickCellAt(page, { row: 7, col: 1 });
   await navigated;
 
   expect(new URL(page.url()).pathname).toBe("/");
@@ -1678,18 +1675,18 @@ test("a click on an external link Cell opens a new tab without an opener and lea
   await boot(page, { path: "/links", viewport: WIDE_WINDOW });
 
   const popupPromise = page.waitForEvent("popup");
-  await clickCellAt(page, { row: 4, col: 5 });
+  await clickCellAt(page, { row: 9, col: 5 });
   const popup = await popupPromise;
 
   expect(popup.url()).toBe("https://example.com/");
   expect(await popup.evaluate(() => window.opener === null)).toBe(true);
   expect(new URL(page.url()).pathname).toBe("/links");
-  await expectCursor(page, { screenRow: 4, screenCol: 5, ch: "p" });
-  await expectStatus(page, "/links  5:6   NORMAL");
+  await expectCursor(page, { screenRow: 9, screenCol: 5, ch: "p" });
+  await expectStatus(page, "/links  9:6   NORMAL");
 
   await page.keyboard.press("k");
   await page.keyboard.press("j");
-  await expectCursor(page, { screenRow: 4, screenCol: 5, ch: "p" });
+  await expectCursor(page, { screenRow: 9, screenCol: 5, ch: "p" });
 });
 
 test("a click on a filler Cell of a link Row clamps to its last Char instead of following the link (§17)", async ({
@@ -1697,9 +1694,9 @@ test("a click on a filler Cell of a link Row clamps to its last Char instead of 
 }) => {
   await boot(page, { path: "/links", viewport: WIDE_WINDOW });
 
-  await clickCellAt(page, { row: 2, col: 20 });
+  await clickCellAt(page, { row: 7, col: 20 });
 
-  await expectCursor(page, { screenRow: 2, screenCol: 15, ch: ")" });
+  await expectCursor(page, { screenRow: 7, screenCol: 15, ch: ")" });
 });
 
 test("a click on the status row or outside the grid does nothing (§17)", async ({
@@ -1713,7 +1710,7 @@ test("a click on the status row or outside the grid does nothing (§17)", async 
   await page.locator("[data-status]").click();
   await page.mouse.click(5, 5);
 
-  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: " " });
+  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: "*" });
   await expectStatus(page, "/   1:2    NORMAL");
 });
 
@@ -1725,7 +1722,7 @@ test("a click that arrives mid-scroll settles the scroll first, then applies to 
   await clickMidScroll(page, { rows: 2.4, col: 0 });
 
   await expectViewport(page, { topRow: 2 });
-  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "T" });
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "[" });
 });
 
 test("a click clears a pending key sequence (§17)", async ({ page }) => {
@@ -1734,13 +1731,13 @@ test("a click clears a pending key sequence (§17)", async ({ page }) => {
   await page.keyboard.press("l");
   await page.keyboard.press("g");
 
-  await clickCellAt(page, { row: 0, col: 2 });
+  await clickCellAt(page, { row: 0, col: 21 });
   await page.keyboard.press("g");
 
-  await expectCursor(page, { screenRow: 0, screenCol: 2, ch: "P" });
+  await expectCursor(page, { screenRow: 0, screenCol: 21, ch: "·" });
 
   await page.keyboard.press("g");
-  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "*" });
 });
 
 test("text selection is disabled and drag, right click and middle click do not move the Cursor (§17)", async ({
@@ -1764,7 +1761,7 @@ test("text selection is disabled and drag, right click and middle click do not m
   await page.mouse.up();
 
   expect(await page.evaluate(() => window.getSelection()?.toString())).toBe("");
-  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "*" });
 
   const target = await cellBox(page, { row: 2, col: 5 });
   if (target === null) return;
@@ -1776,7 +1773,7 @@ test("text selection is disabled and drag, right click and middle click do not m
       button: "right",
     },
   );
-  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "*" });
 
   await page.mouse.click(
     target.x + target.width / 2,
@@ -1785,7 +1782,7 @@ test("text selection is disabled and drag, right click and middle click do not m
       button: "middle",
     },
   );
-  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "*" });
 });
 
 test("hovering a Link run underlines the whole run and shows cursor: pointer (§17)", async ({
@@ -1793,29 +1790,32 @@ test("hovering a Link run underlines the whole run and shows cursor: pointer (§
 }) => {
   await boot(page, { path: "/links", viewport: WIDE_WINDOW });
 
-  await pointAtCell(page, { row: 2, col: 3 });
+  await pointAtCell(page, { row: 9, col: 3 });
 
   await expect
-    .poll(() => underlinedCols(page, 2))
-    .toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+    .poll(() => underlinedCols(page, 9))
+    .toEqual([
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+      21, 22, 23, 24, 25, 26, 27, 28, 29,
+    ]);
   await expect
-    .poll(() => cellStyle(page, { row: 2, col: 3 }))
+    .poll(() => cellStyle(page, { row: 9, col: 3 }))
     .toEqual({ textDecorationLine: "underline", cursor: "pointer" });
   await expect
-    .poll(() => cellStyle(page, { row: 0, col: 0 }))
+    .poll(() => cellStyle(page, { row: 5, col: 0 }))
     .toEqual({ textDecorationLine: "none", cursor: "auto" });
-  await expect.poll(() => underlinedCols(page, 4)).toEqual([]);
+  await expect.poll(() => underlinedCols(page, 5)).toEqual([]);
 
   await recordLinkMutations(page);
-  await pointAtCell(page, { row: 2, col: 10 });
+  await pointAtCell(page, { row: 9, col: 10 });
   expect(await linkMutations(page)).toBe(0);
 
-  await pointAtCell(page, { row: 0, col: 2 });
+  await pointAtCell(page, { row: 5, col: 0 });
   expect(await linkMutations(page)).toBeGreaterThan(0);
 
-  await expect.poll(() => underlinedCols(page, 2)).toEqual([]);
+  await expect.poll(() => underlinedCols(page, 9)).toEqual([]);
   await expect
-    .poll(() => cellStyle(page, { row: 2, col: 3 }))
+    .poll(() => cellStyle(page, { row: 9, col: 3 }))
     .toEqual({ textDecorationLine: "none", cursor: "auto" });
 });
 
@@ -1824,24 +1824,24 @@ test("the Cursor sitting in a Link run underlines the whole run and shows cursor
 }) => {
   await boot(page, { path: "/links", viewport: WIDE_WINDOW });
 
-  await page.keyboard.press("j");
-  await page.keyboard.press("j");
-  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "[" });
+  await page.keyboard.press("7");
+  await page.keyboard.press("G");
+  await expectCursor(page, { screenRow: 7, screenCol: 0, ch: "[" });
 
   await expect
-    .poll(() => underlinedCols(page, 2))
+    .poll(() => underlinedCols(page, 7))
     .toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
   await expect
-    .poll(() => cellStyle(page, { row: 2, col: 0 }))
+    .poll(() => cellStyle(page, { row: 7, col: 0 }))
     .toEqual({ textDecorationLine: "underline", cursor: "pointer" });
   await expect
-    .poll(() => cellStyle(page, { row: 0, col: 0 }))
+    .poll(() => cellStyle(page, { row: 5, col: 0 }))
     .toEqual({ textDecorationLine: "none", cursor: "auto" });
 
   await page.keyboard.press("k");
-  await expectCursor(page, { screenRow: 1, screenCol: 0, ch: " " });
+  await expectCursor(page, { screenRow: 6, screenCol: 0, ch: " " });
 
-  await expect.poll(() => underlinedCols(page, 2)).toEqual([]);
+  await expect.poll(() => underlinedCols(page, 7)).toEqual([]);
 });
 
 test("the Cursor's Link run and the hovered Link run both underline (§17)", async ({
@@ -1849,40 +1849,38 @@ test("the Cursor's Link run and the hovered Link run both underline (§17)", asy
 }) => {
   await boot(page, { path: "/links", viewport: WIDE_WINDOW });
 
-  await page.keyboard.press("j");
-  await page.keyboard.press("j");
-  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "[" });
+  await page.keyboard.press("7");
+  await page.keyboard.press("G");
+  await expectCursor(page, { screenRow: 7, screenCol: 0, ch: "[" });
 
-  await pointAtCell(page, { row: 4, col: 5 });
+  await pointAtCell(page, { row: 9, col: 5 });
 
   await expect
-    .poll(() => underlinedCols(page, 4))
+    .poll(() => underlinedCols(page, 9))
     .toEqual([
       0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
       21, 22, 23, 24, 25, 26, 27, 28, 29,
     ]);
   await expect
-    .poll(() => underlinedCols(page, 2))
+    .poll(() => underlinedCols(page, 7))
     .toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
 });
 
 test("a Link run underlines on every ScreenRow it wrapped onto (§17)", async ({
   page,
 }) => {
-  await boot(page, { path: "/links", viewport: { width: 360, height: 400 } });
+  await boot(page, { path: "/links", viewport: { width: 360, height: 600 } });
 
-  await pointAtCell(page, { row: 5, col: 2 });
+  await pointAtCell(page, { row: 11, col: 2 });
 
+  await expect.poll(() => underlinedCols(page, 11)).toEqual([0, 1, 2, 3, 4, 5]);
   await expect
-    .poll(() => underlinedCols(page, 5))
-    .toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
-  await expect
-    .poll(() => underlinedCols(page, 4))
+    .poll(() => underlinedCols(page, 10))
     .toEqual([
       0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-      21,
+      21, 22, 23,
     ]);
-  await expect.poll(() => underlinedCols(page, 2)).toEqual([]);
+  await expect.poll(() => underlinedCols(page, 5)).toEqual([]);
 });
 
 test.describe("on a coarse pointer", () => {
@@ -1930,12 +1928,12 @@ test.describe("on a coarse pointer", () => {
   }) => {
     await boot(page, { path: "/links", viewport: WIDE_WINDOW });
 
-    await tapCellAt(page, { row: 0, col: 2 });
+    await tapCellAt(page, { row: 5, col: 2 });
     await expectStatus(page, "/links");
     await expect(page.locator("[data-cursor]")).toHaveCount(0);
 
     const navigated = page.waitForURL((url) => url.pathname === "/");
-    await tapCellAt(page, { row: 2, col: 1 });
+    await tapCellAt(page, { row: 7, col: 1 });
     await navigated;
 
     expect(new URL(page.url()).pathname).toBe("/");
@@ -1966,7 +1964,7 @@ test.describe("on a coarse pointer", () => {
     await boot(page, { path: "/links", viewport: WIDE_WINDOW });
 
     const navigated = page.waitForURL((url) => url.pathname === "/");
-    await tapCellAt(page, { row: 2, col: 1 });
+    await tapCellAt(page, { row: 7, col: 1 });
     await navigated;
     await expect(page.locator("[data-app-ready]")).toBeVisible();
 
