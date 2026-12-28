@@ -61,6 +61,10 @@ _Avoid_: token, chunk
 A number typed before a **Motion** in normal mode, either an address (**MdRow**'s 1-based Gutter number for `gg`/`G`) or a repetition of the motion.
 _Avoid_: Number, digit, prefix
 
+**Keymaps**:
+The site's normal-mode bindings as a reader sees them: each entry a keys label, the action it performs and a one-line description, grouped App, Move, Word, Line, Scroll, Links — what the help dialog shows and the homepage repeats as markdown.
+_Avoid_: help text, cheatsheet, keybindings
+
 **Grid state**:
 The grid's interaction state — **MdCursor**, pending key sequence, message, help open, pointer down — with the actions that change it and the reducer that returns the next state from an action and the current **ScreenRows**. A listener beside the reducer turns `(action, previous, next)` into a list of **Grid effects**; the store's `dispatch` reduces, notifies and runs the listener. The state owns no layout and touches no DOM.
 _Avoid_: slice, session, app state
