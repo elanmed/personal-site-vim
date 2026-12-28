@@ -33,6 +33,10 @@ export const MOTIONS = [
   "word-back",
   "word-end",
   "word-end-back",
+  "WORD-forward",
+  "WORD-back",
+  "WORD-end",
+  "WORD-end-back",
   "paragraph-forward",
   "paragraph-back",
   "document-start",
@@ -99,6 +103,10 @@ export const COUNTED_MOTIONS: ReadonlySet<Motion> = new Set<Motion>([
   "word-back",
   "word-end",
   "word-end-back",
+  "WORD-forward",
+  "WORD-back",
+  "WORD-end",
+  "WORD-end-back",
   "paragraph-forward",
   "paragraph-back",
   "half-page-down",
@@ -326,13 +334,45 @@ function moveOnce(
       return placeCursor(screenRows, { mdRow: cell.mdRow, mdCol: cell.mdCol });
     }
     case "word-forward":
-      return placeCursor(screenRows, wordForward(mdRows, mdCursor));
+      return placeCursor(
+        screenRows,
+        wordForward(mdRows, { from: mdCursor, cellClass: cellWordClass }),
+      );
     case "word-back":
-      return placeCursor(screenRows, wordBack(mdRows, mdCursor));
+      return placeCursor(
+        screenRows,
+        wordBack(mdRows, { from: mdCursor, cellClass: cellWordClass }),
+      );
     case "word-end":
-      return placeCursor(screenRows, wordEnd(mdRows, mdCursor));
+      return placeCursor(
+        screenRows,
+        wordEnd(mdRows, { from: mdCursor, cellClass: cellWordClass }),
+      );
     case "word-end-back":
-      return placeCursor(screenRows, wordEndBack(mdRows, mdCursor));
+      return placeCursor(
+        screenRows,
+        wordEndBack(mdRows, { from: mdCursor, cellClass: cellWordClass }),
+      );
+    case "WORD-forward":
+      return placeCursor(
+        screenRows,
+        wordForward(mdRows, { from: mdCursor, cellClass: cellBlankClass }),
+      );
+    case "WORD-back":
+      return placeCursor(
+        screenRows,
+        wordBack(mdRows, { from: mdCursor, cellClass: cellBlankClass }),
+      );
+    case "WORD-end":
+      return placeCursor(
+        screenRows,
+        wordEnd(mdRows, { from: mdCursor, cellClass: cellBlankClass }),
+      );
+    case "WORD-end-back":
+      return placeCursor(
+        screenRows,
+        wordEndBack(mdRows, { from: mdCursor, cellClass: cellBlankClass }),
+      );
     case "paragraph-forward":
       return placeCursor(screenRows, paragraphForward(mdRows, mdCursor));
     case "paragraph-back":
@@ -553,6 +593,22 @@ function firstNonBlank(mdRow: MdRow): number {
 
 type WordClass = "keyword" | "punctuation" | "blank";
 
+type BlankClass = "blank" | "non-blank";
+
+type CellClass = WordClass | BlankClass;
+
+type CellClassOf = (mdRow: MdRow, mdCol: number) => CellClass;
+
+interface WordStepOptions {
+  from: MdPosition;
+  cellClass: CellClassOf;
+}
+
+interface CellRunOptions {
+  mdCol: number;
+  cellClass: CellClassOf;
+}
+
 const KEYWORD_CHAR = /[\p{L}\p{Nd}_]/u;
 
 function cellWordClass(mdRow: MdRow, mdCol: number): WordClass {
@@ -560,6 +616,10 @@ function cellWordClass(mdRow: MdRow, mdCol: number): WordClass {
   assertAtRuntime(cell !== undefined);
   if (cell.ch === " ") return "blank";
   return KEYWORD_CHAR.test(cell.ch) ? "keyword" : "punctuation";
+}
+
+function cellBlankClass(mdRow: MdRow, mdCol: number): BlankClass {
+  return cellIsBlank(mdRow, mdCol) ? "blank" : "non-blank";
 }
 
 function cellIsBlank(mdRow: MdRow, mdCol: number): boolean {
@@ -599,12 +659,13 @@ function clampToDocumentStart(mdRows: MdRow[], from: MdPosition): MdPosition {
   return comesBefore(first, from) ? first : from;
 }
 
-function wordForward(mdRows: MdRow[], from: MdPosition): MdPosition {
+function wordForward(mdRows: MdRow[], options: WordStepOptions): MdPosition {
+  const { from, cellClass } = options;
   const fromRow = mdRowAt(mdRows, from.mdRow);
   let mdCol = from.mdCol;
 
   if (cellIsNonBlank(fromRow, mdCol)) {
-    mdCol = runEnd(fromRow, mdCol) + 1;
+    mdCol = runEnd(fromRow, { mdCol, cellClass }) + 1;
   }
 
   for (let mdRow = from.mdRow; mdRow < mdRows.length; mdRow++) {
@@ -621,24 +682,27 @@ function wordForward(mdRows: MdRow[], from: MdPosition): MdPosition {
   return clampToDocumentEnd(mdRows, from);
 }
 
-function wordBack(mdRows: MdRow[], from: MdPosition): MdPosition {
+function wordBack(mdRows: MdRow[], options: WordStepOptions): MdPosition {
+  const { from, cellClass } = options;
+
   return scanBack(mdRows, {
     from,
     startMdCol: from.mdCol - 1,
-    land: runStart,
+    land: (mdRow, mdCol) => runStart(mdRow, { mdCol, cellClass }),
   });
 }
 
-function wordEndBack(mdRows: MdRow[], from: MdPosition): MdPosition {
+function wordEndBack(mdRows: MdRow[], options: WordStepOptions): MdPosition {
+  const { from, cellClass } = options;
   const fromRow = mdRowAt(mdRows, from.mdRow);
   const startMdCol = cellIsNonBlank(fromRow, from.mdCol)
-    ? runStart(fromRow, from.mdCol) - 1
+    ? runStart(fromRow, { mdCol: from.mdCol, cellClass }) - 1
     : from.mdCol - 1;
 
   return scanBack(mdRows, {
     from,
     startMdCol,
-    land: runEnd,
+    land: (mdRow, mdCol) => runEnd(mdRow, { mdCol, cellClass }),
   });
 }
 
@@ -663,14 +727,17 @@ function scanBack(
   return clampToDocumentStart(mdRows, from);
 }
 
-function wordEnd(mdRows: MdRow[], from: MdPosition): MdPosition {
+function wordEnd(mdRows: MdRow[], options: WordStepOptions): MdPosition {
+  const { from, cellClass } = options;
   let mdRow = from.mdRow;
   let mdCol = from.mdCol + 1;
 
   while (mdRow < mdRows.length) {
     const row = mdRowAt(mdRows, mdRow);
     mdCol = skipBlanks(row, mdCol);
-    if (mdCol < row.length) return { mdRow, mdCol: runEnd(row, mdCol) };
+    if (mdCol < row.length) {
+      return { mdRow, mdCol: runEnd(row, { mdCol, cellClass }) };
+    }
 
     mdRow++;
     mdCol = 0;
@@ -699,23 +766,22 @@ function rowIsBlank(mdRow: MdRow): boolean {
   return mdRow.every((cell) => cell.ch === " ");
 }
 
-function runStart(mdRow: MdRow, mdCol: number): number {
-  const wordClass = cellWordClass(mdRow, mdCol);
+function runStart(mdRow: MdRow, options: CellRunOptions): number {
+  const { mdCol, cellClass } = options;
+  const runClass = cellClass(mdRow, mdCol);
   let start = mdCol;
 
-  while (start > 0 && cellWordClass(mdRow, start - 1) === wordClass) start--;
+  while (start > 0 && cellClass(mdRow, start - 1) === runClass) start--;
 
   return start;
 }
 
-function runEnd(mdRow: MdRow, mdCol: number): number {
-  const wordClass = cellWordClass(mdRow, mdCol);
+function runEnd(mdRow: MdRow, options: CellRunOptions): number {
+  const { mdCol, cellClass } = options;
+  const runClass = cellClass(mdRow, mdCol);
   let end = mdCol;
 
-  while (
-    end + 1 < mdRow.length &&
-    cellWordClass(mdRow, end + 1) === wordClass
-  ) {
+  while (end + 1 < mdRow.length && cellClass(mdRow, end + 1) === runClass) {
     end++;
   }
 

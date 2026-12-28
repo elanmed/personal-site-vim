@@ -344,6 +344,40 @@ describe("#resolveKey", () => {
     });
   });
 
+  it("resolves W, B, E and gE to the WORD motions", () => {
+    assert.deepEqual(
+      [
+        { pending: "", label: "W" },
+        { pending: "", label: "B" },
+        { pending: "", label: "E" },
+        { pending: "g", label: "E" },
+      ].map(resolveKey),
+      [
+        { kind: "motion", motion: "WORD-forward", count: 1 },
+        { kind: "motion", motion: "WORD-back", count: 1 },
+        { kind: "motion", motion: "WORD-end", count: 1 },
+        { kind: "motion", motion: "WORD-end-back", count: 1 },
+      ],
+    );
+  });
+
+  it("repeats W, B, E and gE with a count", () => {
+    assert.deepEqual(
+      [
+        { pending: "3", label: "W" },
+        { pending: "2", label: "B" },
+        { pending: "2", label: "E" },
+        { pending: "2g", label: "E" },
+      ].map(resolveKey),
+      [
+        { kind: "motion", motion: "WORD-forward", count: 3 },
+        { kind: "motion", motion: "WORD-back", count: 2 },
+        { kind: "motion", motion: "WORD-end", count: 2 },
+        { kind: "motion", motion: "WORD-end-back", count: 2 },
+      ],
+    );
+  });
+
   it("addresses an MdRow with count gg", () => {
     assert.deepEqual(resolveKey({ pending: "5g", label: "g" }), {
       kind: "motion",
@@ -447,7 +481,7 @@ describe("#groupKeymap", () => {
           "Move",
           ["h/ArrowLeft", "j/ArrowDown", "k/ArrowUp", "l/ArrowRight", "{", "}"],
         ],
-        ["word", "Word", ["w", "b", "e", "ge"]],
+        ["word", "Word", ["w", "b", "e", "ge", "W", "B", "E", "gE"]],
         ["line", "Line", ["0", "^", "$", "gg", "G", "[count]"]],
         ["scroll", "Scroll", ["Ctrl-D", "Ctrl-U", "Ctrl-F", "Ctrl-B"]],
         ["links", "Links", ["gf"]],

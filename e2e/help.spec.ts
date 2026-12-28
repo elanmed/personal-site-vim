@@ -93,12 +93,16 @@ test("the help dialog is a modal dialog rendering every binding from the keymap 
   });
   await expectGroup(dialog, {
     group: "word",
-    keys: ["w", "b", "e", "ge"],
+    keys: ["w", "b", "e", "ge", "W", "B", "E", "gE"],
     descriptions: [
       "to the start of the next word",
       "to the start of the previous word",
       "to the end of the word",
       "to the end of the previous word",
+      "to the start of the next WORD",
+      "to the start of the previous WORD",
+      "to the end of the WORD",
+      "to the end of the previous WORD",
     ],
   });
   await expectGroup(dialog, {

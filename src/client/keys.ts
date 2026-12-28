@@ -122,6 +122,30 @@ export const KEYMAP: KeymapEntry[] = [
     group: "word",
   },
   {
+    keys: ["W"],
+    action: "WORD-forward",
+    description: "to the start of the next WORD",
+    group: "word",
+  },
+  {
+    keys: ["B"],
+    action: "WORD-back",
+    description: "to the start of the previous WORD",
+    group: "word",
+  },
+  {
+    keys: ["E"],
+    action: "WORD-end",
+    description: "to the end of the WORD",
+    group: "word",
+  },
+  {
+    keys: ["gE"],
+    action: "WORD-end-back",
+    description: "to the end of the previous WORD",
+    group: "word",
+  },
+  {
     keys: ["0"],
     action: "line-start",
     description: "to the start of the screen line",

@@ -90,6 +90,13 @@ const ARROW_LINES: MdRow[] = [lineOf("-->x")];
 // cols 10:
 // "a_1 b"
 const KEYWORD_LINES: MdRow[] = [lineOf("a_1 b")];
+// cols 20:
+// "foo(bar) baz"
+// "qux"
+const WORD_LINES: MdRow[] = [lineOf("foo(bar) baz"), lineOf("qux")];
+// cols 20:
+// "**ab** cd"
+const MARKUP_LINES: MdRow[] = [lineOf("**ab** cd")];
 // cols 10:
 // "x½y"
 const HALF_LINES: MdRow[] = [lineOf("x½y")];
@@ -1952,6 +1959,418 @@ describe("#moveMdCursor", () => {
           mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
         }),
         { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+      );
+    });
+  });
+
+  describe("when moving by WORD", () => {
+    it("takes W to the first MdCell of the next WORD, punctuation joining it", () => {
+      // "[f]oo(bar) baz"
+      // "qux"
+      //   → desiredColumn 0
+      // "foo(bar) [b]az"
+      // "qux"
+      assert.deepEqual(
+        moveOn(WORD_LINES, {
+          motion: "WORD-forward",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          cols: 20,
+        }),
+        { mdRow: 0, mdCol: 9, desiredColumn: 9 },
+      );
+    });
+
+    it("stops W at each empty MdRow it crosses", () => {
+      // "[a]b"
+      // ""
+      // ""
+      // "cd"
+      //   → desiredColumn 0
+      // "ab"
+      // "[ ]"
+      // ""
+      // "cd"
+      assert.deepEqual(
+        moveOn(TWO_BLANK_LINES, {
+          motion: "WORD-forward",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("clamps W at the Document's last MdCell", () => {
+      // "foo(bar) baz"
+      // "[q]ux"
+      //   → desiredColumn 0
+      // "foo(bar) baz"
+      // "qu[x]"
+      assert.deepEqual(
+        moveOn(WORD_LINES, {
+          motion: "WORD-forward",
+          mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+          cols: 20,
+        }),
+        { mdRow: 1, mdCol: 2, desiredColumn: 2 },
+      );
+    });
+
+    it("joins markup glyphs to the WORD beside them, blanks alone separating WORDs", () => {
+      // "[*]*ab** cd"
+      //   → desiredColumn 0
+      // "**ab** [c]d"
+      assert.deepEqual(
+        moveOn(MARKUP_LINES, {
+          motion: "WORD-forward",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          cols: 20,
+        }),
+        { mdRow: 0, mdCol: 7, desiredColumn: 7 },
+      );
+      // "[*]*ab** cd"
+      //   → desiredColumn 0
+      // "**ab*[*] cd"
+      assert.deepEqual(
+        moveOn(MARKUP_LINES, {
+          motion: "WORD-end",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          cols: 20,
+        }),
+        { mdRow: 0, mdCol: 5, desiredColumn: 5 },
+      );
+    });
+
+    it("takes B from a WORD's middle to its first MdCell", () => {
+      // "foo(bar) baz"
+      // "qu[x]"
+      //   → desiredColumn 2
+      // "foo(bar) baz"
+      // "[q]ux"
+      assert.deepEqual(
+        moveOn(WORD_LINES, {
+          motion: "WORD-back",
+          mdCursor: { mdRow: 1, mdCol: 2, desiredColumn: 2 },
+          cols: 20,
+        }),
+        { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("takes B across an MdRow to the previous WORD's first MdCell", () => {
+      // "foo(bar) baz"
+      // "[q]ux"
+      //   → desiredColumn 0
+      // "foo(bar) [b]az"
+      // "qux"
+      assert.deepEqual(
+        moveOn(WORD_LINES, {
+          motion: "WORD-back",
+          mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+          cols: 20,
+        }),
+        { mdRow: 0, mdCol: 9, desiredColumn: 9 },
+      );
+    });
+
+    it("takes B across empty MdRows to the previous WORD's first MdCell", () => {
+      // "ab"
+      // ""
+      // ""
+      // "[c]d"
+      //   → desiredColumn 0
+      // "[a]b"
+      // ""
+      // ""
+      // "cd"
+      assert.deepEqual(
+        moveOn(TWO_BLANK_LINES, {
+          motion: "WORD-back",
+          mdCursor: { mdRow: 3, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("clamps B at the Document's first MdCell", () => {
+      // "foo([b]ar) baz"
+      // "qux"
+      //   → desiredColumn 4
+      // "[f]oo(bar) baz"
+      // "qux"
+      assert.deepEqual(
+        moveOn(WORD_LINES, {
+          motion: "WORD-back",
+          mdCursor: { mdRow: 0, mdCol: 4, desiredColumn: 4 },
+          cols: 20,
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("takes E to the last MdCell of the current WORD", () => {
+      // "[f]oo(bar) baz"
+      // "qux"
+      //   → desiredColumn 0
+      // "foo(bar)[)] baz"
+      // "qux"
+      assert.deepEqual(
+        moveOn(WORD_LINES, {
+          motion: "WORD-end",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          cols: 20,
+        }),
+        { mdRow: 0, mdCol: 7, desiredColumn: 7 },
+      );
+    });
+
+    it("takes E across a blank to the next WORD's last MdCell", () => {
+      // "foo(bar) [b]az"
+      // "qux"
+      //   → desiredColumn 9
+      // "foo(bar) ba[z]"
+      // "qux"
+      assert.deepEqual(
+        moveOn(WORD_LINES, {
+          motion: "WORD-end",
+          mdCursor: { mdRow: 0, mdCol: 9, desiredColumn: 9 },
+          cols: 20,
+        }),
+        { mdRow: 0, mdCol: 11, desiredColumn: 11 },
+      );
+    });
+
+    it("takes E across an MdRow to the next WORD's last MdCell", () => {
+      // "foo(bar) ba[z]"
+      // "qux"
+      //   → desiredColumn 11
+      // "foo(bar) baz"
+      // "qu[x]"
+      assert.deepEqual(
+        moveOn(WORD_LINES, {
+          motion: "WORD-end",
+          mdCursor: { mdRow: 0, mdCol: 11, desiredColumn: 11 },
+          cols: 20,
+        }),
+        { mdRow: 1, mdCol: 2, desiredColumn: 2 },
+      );
+    });
+
+    it("takes gE to the last MdCell of the previous WORD", () => {
+      // "foo(bar) baz"
+      // "qu[x]"
+      //   → desiredColumn 2
+      // "foo(bar) ba[z]"
+      // "qux"
+      assert.deepEqual(
+        moveOn(WORD_LINES, {
+          motion: "WORD-end-back",
+          mdCursor: { mdRow: 1, mdCol: 2, desiredColumn: 2 },
+          cols: 20,
+        }),
+        { mdRow: 0, mdCol: 11, desiredColumn: 11 },
+      );
+    });
+
+    it("takes gE from a WORD's first MdCell to the previous WORD's last MdCell", () => {
+      // "foo(bar) [b]az"
+      // "qux"
+      //   → desiredColumn 9
+      // "foo(bar)[)] baz"
+      // "qux"
+      assert.deepEqual(
+        moveOn(WORD_LINES, {
+          motion: "WORD-end-back",
+          mdCursor: { mdRow: 0, mdCol: 9, desiredColumn: 9 },
+          cols: 20,
+        }),
+        { mdRow: 0, mdCol: 7, desiredColumn: 7 },
+      );
+    });
+
+    it("takes gE across empty MdRows to the previous WORD's last MdCell", () => {
+      // "ab"
+      // ""
+      // ""
+      // "[c]d"
+      //   → desiredColumn 0
+      // "a[b]"
+      // ""
+      // ""
+      // "cd"
+      assert.deepEqual(
+        moveOn(TWO_BLANK_LINES, {
+          motion: "WORD-end-back",
+          mdCursor: { mdRow: 3, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+      );
+    });
+
+    it("clamps gE at the Document's first MdCell", () => {
+      // "foo([b]ar) baz"
+      // "qux"
+      //   → desiredColumn 4
+      // "[f]oo(bar) baz"
+      // "qux"
+      assert.deepEqual(
+        moveOn(WORD_LINES, {
+          motion: "WORD-end-back",
+          mdCursor: { mdRow: 0, mdCol: 4, desiredColumn: 4 },
+          cols: 20,
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("repeats W with a count", () => {
+      // "[f]oo(bar) baz"
+      // "qux"
+      //   2W → desiredColumn 0
+      // "foo(bar) baz"
+      // "[q]ux"
+      assert.deepEqual(
+        moveOn(WORD_LINES, {
+          motion: "WORD-forward",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          cols: 20,
+          count: 2,
+        }),
+        { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("stops a W count at the last step that could move", () => {
+      // "[f]oo(bar) baz"
+      // "qux"
+      //   5W → desiredColumn 0
+      // "foo(bar) baz"
+      // "qu[x]"
+      assert.deepEqual(
+        moveOn(WORD_LINES, {
+          motion: "WORD-forward",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          cols: 20,
+          count: 5,
+        }),
+        { mdRow: 1, mdCol: 2, desiredColumn: 2 },
+      );
+    });
+
+    it("repeats B with a count", () => {
+      // "foo(bar) baz"
+      // "qu[x]"
+      //   2B → desiredColumn 2
+      // "foo(bar) [b]az"
+      // "qux"
+      assert.deepEqual(
+        moveOn(WORD_LINES, {
+          motion: "WORD-back",
+          mdCursor: { mdRow: 1, mdCol: 2, desiredColumn: 2 },
+          cols: 20,
+          count: 2,
+        }),
+        { mdRow: 0, mdCol: 9, desiredColumn: 9 },
+      );
+    });
+
+    it("repeats E with a count", () => {
+      // "[f]oo(bar) baz"
+      // "qux"
+      //   2E → desiredColumn 0
+      // "foo(bar) ba[z]"
+      // "qux"
+      assert.deepEqual(
+        moveOn(WORD_LINES, {
+          motion: "WORD-end",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          cols: 20,
+          count: 2,
+        }),
+        { mdRow: 0, mdCol: 11, desiredColumn: 11 },
+      );
+    });
+
+    it("repeats gE with a count", () => {
+      // "foo(bar) baz"
+      // "qu[x]"
+      //   2gE → desiredColumn 2
+      // "foo(bar)[)] baz"
+      // "qux"
+      assert.deepEqual(
+        moveOn(WORD_LINES, {
+          motion: "WORD-end-back",
+          mdCursor: { mdRow: 1, mdCol: 2, desiredColumn: 2 },
+          cols: 20,
+          count: 2,
+        }),
+        { mdRow: 0, mdCol: 7, desiredColumn: 7 },
+      );
+    });
+
+    it("stops a gE count at the last step that could move", () => {
+      // "foo(bar) baz"
+      // "qu[x]"
+      //   9gE → desiredColumn 2
+      // "[f]oo(bar) baz"
+      // "qux"
+      assert.deepEqual(
+        moveOn(WORD_LINES, {
+          motion: "WORD-end-back",
+          mdCursor: { mdRow: 1, mdCol: 2, desiredColumn: 2 },
+          cols: 20,
+          count: 9,
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("stops a B count at the Document's first MdCell", () => {
+      // "foo(bar) baz"
+      // "qu[x]"
+      //   9B → desiredColumn 2
+      // "[f]oo(bar) baz"
+      // "qux"
+      assert.deepEqual(
+        moveOn(WORD_LINES, {
+          motion: "WORD-back",
+          mdCursor: { mdRow: 1, mdCol: 2, desiredColumn: 2 },
+          cols: 20,
+          count: 9,
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("stops an E count at the Document's last MdCell", () => {
+      // "[f]oo(bar) baz"
+      // "qux"
+      //   9E → desiredColumn 0
+      // "foo(bar) baz"
+      // "qu[x]"
+      assert.deepEqual(
+        moveOn(WORD_LINES, {
+          motion: "WORD-end",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          cols: 20,
+          count: 9,
+        }),
+        { mdRow: 1, mdCol: 2, desiredColumn: 2 },
+      );
+    });
+
+    it("clamps E at the Document's last MdCell", () => {
+      // "foo(bar) baz"
+      // "qu[x]"
+      //   → desiredColumn 2
+      // "foo(bar) baz"
+      // "qu[x]"
+      assert.deepEqual(
+        moveOn(WORD_LINES, {
+          motion: "WORD-end",
+          mdCursor: { mdRow: 1, mdCol: 2, desiredColumn: 2 },
+          cols: 20,
+        }),
+        { mdRow: 1, mdCol: 2, desiredColumn: 2 },
       );
     });
   });

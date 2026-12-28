@@ -36,6 +36,10 @@ This supports the following vim normal-mode keybindings - and mouse movements:
 | b            | to the start of the previous word                          |
 | e            | to the end of the word                                     |
 | ge           | to the end of the previous word                            |
+| W            | to the start of the next WORD                              |
+| B            | to the start of the previous WORD                          |
+| E            | to the end of the WORD                                     |
+| gE           | to the end of the previous WORD                            |
 | 0            | to the start of the screen line                            |
 | ^            | to the first non-blank character of the line               |
 | $            | to the end of the screen line                              |
