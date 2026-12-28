@@ -5,6 +5,7 @@ export interface ScreenGeometry {
   cellH: number;
   cols: number;
   rows: number;
+  gutterCols: number;
 }
 
 export interface CellSize {
@@ -60,16 +61,31 @@ export function snapScrollOffset(
   return { topScreenRow, scrollTop: topScreenRow * options.cellH };
 }
 
+function gutterColumnCount(mdRowCount: number): number {
+  return String(mdRowCount).length + 1;
+}
+
 export function fitScreenGeometry(
   cellSize: CellSize,
-  box: ContainerBox,
+  options: { box: ContainerBox; mdRowCount: number },
 ): ScreenGeometry {
+  const gutterCols = gutterColumnCount(options.mdRowCount);
+  const gutterW = gutterWidth(cellSize.cellW, gutterCols);
+
   return {
     cellW: cellSize.cellW,
     cellH: cellSize.cellH,
-    cols: Math.floor(box.width / cellSize.cellW),
-    rows: Math.floor((box.height - cellSize.cellH) / cellSize.cellH),
+    cols: Math.max(
+      1,
+      Math.floor((options.box.width - gutterW) / cellSize.cellW),
+    ),
+    rows: Math.floor((options.box.height - cellSize.cellH) / cellSize.cellH),
+    gutterCols,
   };
+}
+
+export function gutterWidth(cellW: number, gutterCols: number): number {
+  return gutterCols * cellW;
 }
 
 export function didGeometryChange(
@@ -84,7 +100,8 @@ function sameGeometry(a: ScreenGeometry, b: ScreenGeometry): boolean {
     a.cellW === b.cellW &&
     a.cellH === b.cellH &&
     a.cols === b.cols &&
-    a.rows === b.rows
+    a.rows === b.rows &&
+    a.gutterCols === b.gutterCols
   );
 }
 
@@ -93,6 +110,17 @@ export interface ScreenRow {
   fromMdCol: number;
   cells: ScreenCell[];
   usedCols: number;
+}
+
+export function gutterText(
+  screenRow: ScreenRow,
+  options: { previous: ScreenRow | undefined; gutterCols: number },
+): string {
+  if (options.previous?.fromMdRow === screenRow.fromMdRow) {
+    return " ".repeat(options.gutterCols);
+  }
+
+  return `${String(screenRow.fromMdRow + 1).padStart(options.gutterCols - 1, " ")} `;
 }
 
 export function layoutScreenRows(mdRows: MdRow[], cols: number): ScreenRow[] {
@@ -189,7 +217,10 @@ export function recomputeScreenLayout(
   options: RecomputeScreenLayoutOptions,
 ): ScreenLayoutUpdate {
   const { previous, cellSize, box } = options;
-  const geometry = fitScreenGeometry(cellSize, box);
+  const geometry = fitScreenGeometry(cellSize, {
+    box,
+    mdRowCount: mdRows.length,
+  });
   const cellSizeChanged = didCellSizeChange(previous, geometry);
   const rewrap = needsRewrap(previous, { mdRows, cols: geometry.cols });
   const geometryChanged = didGeometryChange(

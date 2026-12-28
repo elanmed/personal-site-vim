@@ -42,6 +42,7 @@
         --Cursor-bg: #c5c8c6;
         --StatusLine: #c5c8c6;
         --StatusLine-bg: #282a2e;
+        --lineNr: #969896;
       }
       [data-theme="light"] {
         --text: #373b41;
@@ -63,6 +64,7 @@
         --Cursor-bg: #373b41;
         --StatusLine: #373b41;
         --StatusLine-bg: #e0e0e0;
+        --lineNr: #b4b7b4;
       }
       body {
         margin: 0;
@@ -135,6 +137,9 @@
       [data-group="StatusLine"] {
         color: var(--StatusLine);
         background: var(--StatusLine-bg);
+      }
+      [data-gutter] {
+        color: var(--lineNr);
       }
       dialog[data-help] {
         box-sizing: border-box;

@@ -77,7 +77,7 @@ function contextOf(mdRows: MdRow[], options: ContextOptions = {}): GridContext {
   return {
     mdRows,
     screenRows: layoutScreenRows(mdRows, cols),
-    geometry: { cellW: 10, cellH: 10, cols, rows: 3 },
+    geometry: { cellW: 10, cellH: 10, cols, rows: 3, gutterCols: 2 },
     scrollTop: options.scrollTop ?? 0,
   };
 }
@@ -484,13 +484,13 @@ describe("#reducer", () => {
     it("moves the cursor there, clears pending and drops the pointer", () => {
       const state = makeState({
         mdCursor: cursor(0, 0),
-        pointerDown: { x: 15, y: 5 },
+        pointerDown: { x: 35, y: 5 },
         pending: "g",
       });
 
       const result = dispatchOf(state, {
         type: "click",
-        point: { x: 15, y: 5 },
+        point: { x: 35, y: 5 },
         context: contextOf([rowOf("abcd"), rowOf("efgh")]),
       });
 
@@ -501,9 +501,9 @@ describe("#reducer", () => {
     });
 
     it("clamps a click on filler to the row's last cell", () => {
-      const result = dispatchOf(makeState({ pointerDown: { x: 35, y: 0 } }), {
+      const result = dispatchOf(makeState({ pointerDown: { x: 55, y: 0 } }), {
         type: "click",
-        point: { x: 35, y: 0 },
+        point: { x: 55, y: 0 },
         context: contextOf([rowOf("ab")]),
       });
 
@@ -538,13 +538,13 @@ describe("#reducer", () => {
     it("ignores a click while help is open", () => {
       const state = makeState({
         mdCursor: cursor(0, 1),
-        pointerDown: { x: 15, y: 0 },
+        pointerDown: { x: 35, y: 0 },
         helpOpen: true,
       });
 
       const result = dispatchOf(state, {
         type: "click",
-        point: { x: 15, y: 0 },
+        point: { x: 35, y: 0 },
         context: contextOf([rowOf("abcd")]),
       });
 
@@ -562,9 +562,9 @@ describe("#reducer", () => {
         ]),
       ];
 
-      const result = dispatchOf(makeState({ pointerDown: { x: 15, y: 0 } }), {
+      const result = dispatchOf(makeState({ pointerDown: { x: 35, y: 0 } }), {
         type: "click",
-        point: { x: 15, y: 0 },
+        point: { x: 35, y: 0 },
         context: contextOf(rows),
       });
 
@@ -578,9 +578,9 @@ describe("#reducer", () => {
     });
 
     it("only settles when the click is outside the grid", () => {
-      const result = dispatchOf(makeState({ pointerDown: { x: 45, y: 0 } }), {
+      const result = dispatchOf(makeState({ pointerDown: { x: 65, y: 0 } }), {
         type: "click",
-        point: { x: 45, y: 0 },
+        point: { x: 65, y: 0 },
         context: contextOf([rowOf("abcd")]),
       });
 

@@ -18,6 +18,19 @@ import {
 
 test.use({ viewport: NARROW_WINDOW });
 
+async function rowCellTexts(page: Page, selector: string): Promise<string[]> {
+  return page
+    .locator(selector)
+    .evaluateAll((els) =>
+      els.map((el) =>
+        Array.from(
+          el.querySelectorAll("span[data-group]"),
+          (cell) => cell.textContent,
+        ).join(""),
+      ),
+    );
+}
+
 const PARAGRAPH =
   "A markdown-backed personal site that renders each document as a grid of character cells, navigated with vim normal-mode keys.";
 
@@ -28,12 +41,14 @@ test("paints each MdRow as ScreenRows of ScreenCells, every ScreenRow exactly co
 
   const { cols } = await viewport(page);
 
-  expect(cols).toBe(26);
-  await expectRowWidths(page, 26);
+  expect(cols).toBe(23);
+  await expectRowWidths(page, 23);
 
   const heading = page.locator('[data-row][data-line="0"]');
   await expect(heading).toHaveCount(1);
-  expect(await heading.textContent()).toBe("# Personal site".padEnd(cols, " "));
+  expect(await rowCellTexts(page, '[data-row][data-line="0"]')).toEqual([
+    "# Personal site".padEnd(cols, " "),
+  ]);
 });
 
 test("an empty MdRow is one blank MdRow (§10.2)", async ({ page }) => {
@@ -42,7 +57,11 @@ test("an empty MdRow is one blank MdRow (§10.2)", async ({ page }) => {
   const blank = page.locator('[data-row][data-line="1"]');
 
   await expect(blank).toHaveCount(1);
-  expect((await blank.textContent())?.trim()).toBe("");
+  expect(
+    (await rowCellTexts(page, '[data-row][data-line="1"]')).map((text) =>
+      text.trim(),
+    ),
+  ).toEqual([""]);
 });
 
 test("a paragraph wraps greedily with no prefix and loses no chars (§10.2)", async ({
@@ -54,9 +73,7 @@ test("a paragraph wraps greedily with no prefix and loses no chars (§10.2)", as
 
   await expect.poll(async () => wrapped.count()).toBeGreaterThan(1);
 
-  const texts = await wrapped.evaluateAll((els) =>
-    els.map((el) => el.textContent),
-  );
+  const texts = await rowCellTexts(page, '[data-row][data-line="2"]');
 
   for (const text of texts.slice(1)) {
     expect(text.startsWith(" ")).toBe(false);
@@ -96,7 +113,7 @@ test("each Cell is padded beyond the font box with the char centred (§10.1)", a
     .locator('[aria-hidden="true"]')
     .evaluate((el) => el.getBoundingClientRect());
   const metrics = await page
-    .locator("[data-row] span")
+    .locator("[data-row] span[data-group]")
     .first()
     .evaluate((el) => {
       const box = el.getBoundingClientRect();
@@ -117,6 +134,176 @@ test("each Cell is padded beyond the font box with the char centred (§10.1)", a
   expect(metrics.width).toBe(probe.width / "AAAAAAAAAA".length + 1);
   expect(metrics.textCentreY).toBeCloseTo(metrics.cellCentreY, 0);
   expect(metrics.textCentreX).toBeCloseTo(metrics.cellCentreX, 0);
+});
+
+test("numbers each MdRow in the Gutter on its first ScreenRow, blank on continuations (§10.6, §11.1)", async ({
+  page,
+}) => {
+  await boot(page);
+
+  const texts = await page
+    .locator("[data-grid-scroll] [data-gutter]")
+    .evaluateAll((els) => els.map((el) => el.textContent));
+
+  expect(texts).toEqual([
+    " 1 ",
+    " 2 ",
+    " 3 ",
+    "   ",
+    "   ",
+    "   ",
+    "   ",
+    "   ",
+    " 4 ",
+  ]);
+
+  const row = page.locator('[data-row="2"]');
+  const gutterBox = await row.locator("[data-gutter]").boundingBox();
+  const cellBox = await row.locator("span[data-group]").first().boundingBox();
+
+  expect(gutterBox).not.toBeNull();
+  expect(cellBox).not.toBeNull();
+  if (gutterBox === null || cellBox === null) return;
+  expect(gutterBox.x + gutterBox.width).toBeCloseTo(cellBox.x, 0);
+  expect(gutterBox.width).toBeCloseTo(cellBox.width * 3, 0);
+  expect(gutterBox.height).toBeCloseTo(cellBox.height, 0);
+
+  const advance = await row.locator("[data-gutter]").evaluate((el) => {
+    const node = el.firstChild;
+    if (node === null) return null;
+
+    const rectOf = (index: number) => {
+      const range = document.createRange();
+      range.setStart(node, index);
+      range.setEnd(node, index + 1);
+      return range.getBoundingClientRect();
+    };
+
+    return rectOf(1).left - rectOf(0).left;
+  });
+
+  expect(advance).not.toBeNull();
+  if (advance === null) return;
+  expect(advance).toBeCloseTo(cellBox.width, 0);
+});
+
+test("keeps the Gutter's cells when the window is narrower than the Gutter plus one cell (§10.1, §10.6)", async ({
+  page,
+}) => {
+  await boot(page, { viewport: { width: 60, height: 240 } });
+
+  await expectViewport(page, { cols: 1 });
+
+  const gutterBox = await page.locator("[data-gutter]").first().boundingBox();
+  const cellBox = await page.locator("span[data-group]").first().boundingBox();
+
+  expect(gutterBox).not.toBeNull();
+  expect(cellBox).not.toBeNull();
+  if (gutterBox === null || cellBox === null) return;
+  expect(cellBox.width).toBeCloseTo(12, 0);
+  expect(gutterBox.width).toBeCloseTo(36, 0);
+});
+
+test("the Gutter keeps its width down the document and its numbers scroll with the Rows (§10.6)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long" });
+
+  await page.mouse.move(180, 100);
+  await page.mouse.wheel(0, 100000);
+  await expect
+    .poll(async () => (await renderedRowIndices(page)).at(-1))
+    .toBe(255);
+
+  const mdRow = page.locator('[data-grid-scroll] [data-row][data-line="104"]');
+  const gutters = await mdRow
+    .locator("[data-gutter]")
+    .evaluateAll((els) => els.map((el) => el.textContent));
+
+  expect(gutters).toEqual([
+    "105 ",
+    "    ",
+    "    ",
+    "    ",
+    "    ",
+    "    ",
+    "    ",
+    "    ",
+  ]);
+
+  const gutterBox = await mdRow.locator("[data-gutter]").first().boundingBox();
+  const cellBox = await mdRow.locator("span[data-group]").first().boundingBox();
+
+  expect(gutterBox).not.toBeNull();
+  expect(cellBox).not.toBeNull();
+  if (gutterBox === null || cellBox === null) return;
+  expect(gutterBox.width).toBeCloseTo(cellBox.width * 4, 0);
+});
+
+test("paints the Gutter numbers with the lineNr palette variable in both themes (§10.6, §15.2)", async ({
+  page,
+}) => {
+  await boot(page, { colorScheme: "dark" });
+
+  const gutter = page.locator("[data-gutter]").first();
+
+  expect(await gutter.evaluate((el) => getComputedStyle(el).color)).toBe(
+    "rgb(150, 152, 150)",
+  );
+
+  await page.keyboard.press("t");
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(await gutter.evaluate((el) => getComputedStyle(el).color)).toBe(
+    "rgb(180, 183, 180)",
+  );
+});
+
+test("the status row starts at column 0 and spans cols plus the Gutter (§13.1, §10.6)", async ({
+  page,
+}) => {
+  await boot(page);
+
+  const { cols } = await viewport(page);
+  const row = page.locator('[data-row="2"]');
+  const statusBox = await page.locator("[data-status]").boundingBox();
+  const rowBox = await row.boundingBox();
+  const gutterBox = await row.locator("[data-gutter]").boundingBox();
+  const cellBox = await row.locator("span[data-group]").first().boundingBox();
+
+  expect(statusBox).not.toBeNull();
+  expect(rowBox).not.toBeNull();
+  expect(gutterBox).not.toBeNull();
+  expect(cellBox).not.toBeNull();
+  if (
+    statusBox === null ||
+    rowBox === null ||
+    gutterBox === null ||
+    cellBox === null
+  ) {
+    return;
+  }
+
+  // The Row spans the 23 cols beside its Gutter, the status row at least all of
+  // them, from column 0.
+  expect(rowBox.width).toBeCloseTo(gutterBox.width + cols * cellBox.width, 0);
+  expect(statusBox.x).toBeCloseTo(rowBox.x, 0);
+  expect(statusBox.width).toBeGreaterThanOrEqual(rowBox.width);
+});
+
+test("a click on the Gutter does nothing (§10.6, §17)", async ({ page }) => {
+  await boot(page);
+
+  await page.keyboard.press("l");
+  await expectStatus(page, "/   1:2    NORMAL");
+
+  const box = await page.locator("[data-gutter]").first().boundingBox();
+  expect(box).not.toBeNull();
+  if (box === null) return;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+
+  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: " " });
+  await expectStatus(page, "/   1:2    NORMAL");
 });
 
 test("the status row sits below the scroll container and never scrolls (§11.2)", async ({
@@ -260,7 +447,7 @@ test("paints the Cursor group on the Cursor's Cell in place of the Char's own gr
   expect(await painted.textContent()).toBe("#");
 
   const row = page.locator('[data-row="0"]');
-  const cells = row.locator("span");
+  const cells = row.locator("span[data-group]");
 
   expect(await cells.nth(0).getAttribute("data-group")).toBe("Cursor");
   expect(await cells.nth(2).getAttribute("data-group")).toBe(
@@ -495,8 +682,8 @@ test("windows Rows: the visible ones plus an overscan of 4 (§11.2)", async ({
   expect(await viewport(page)).toEqual({
     topRow: 0,
     visibleRows: 5,
-    totalRows: 35,
-    cols: 26,
+    totalRows: 38,
+    cols: 23,
   });
   const indices = await renderedRowIndices(page);
 
@@ -513,17 +700,17 @@ test("the wheel reaches the last Row of a long document, still windowed (§11.2)
   expect(await viewport(page)).toEqual({
     topRow: 0,
     visibleRows: 5,
-    totalRows: 225,
-    cols: 26,
+    totalRows: 256,
+    cols: 22,
   });
   await page.mouse.move(180, 100);
   await page.mouse.wheel(0, 100000);
 
-  await expectViewport(page, { topRow: 220 });
+  await expectViewport(page, { topRow: 251 });
   await expect
     .poll(async () => (await renderedRowIndices(page)).at(-1))
-    .toBe(224);
-  await expect(page.locator('[data-row="224"]')).toBeVisible();
+    .toBe(255);
+  await expect(page.locator('[data-row="255"]')).toBeVisible();
 
   const indices = await renderedRowIndices(page);
   expect(indices.length).toBeLessThanOrEqual(5 + OVERSCAN * 2 + 1);
@@ -807,9 +994,7 @@ test("a key pressed mid-scroll settles first, then the motion applies (§11.3)",
 });
 
 async function paragraphRows(page: Page) {
-  return page
-    .locator('[data-grid-scroll] [data-row][data-line="2"]')
-    .evaluateAll((els) => els.map((el) => el.textContent));
+  return rowCellTexts(page, '[data-grid-scroll] [data-row][data-line="2"]');
 }
 
 async function paragraphText(page: Page) {
@@ -819,7 +1004,9 @@ async function paragraphText(page: Page) {
 async function expectRowWidths(page: Page, cols: number) {
   const widths = await page
     .locator("[data-grid-scroll] [data-row]")
-    .evaluateAll((els) => els.map((el) => el.querySelectorAll("span").length));
+    .evaluateAll((els) =>
+      els.map((el) => el.querySelectorAll("span[data-group]").length),
+    );
 
   expect(new Set(widths)).toEqual(new Set([cols]));
 }
@@ -834,25 +1021,27 @@ test("a viewport width change re-wraps every ScreenRow, and widening wraps back 
   await page.setViewportSize(WIDE_WINDOW);
   await expect
     .poll(async () => (await viewport(page)).cols)
-    .toBeGreaterThan(26);
+    .toBeGreaterThan(23);
 
   const { cols: wideCols } = await viewport(page);
   const wideRows = await paragraphRows(page);
 
-  expect(wideCols).toBe(56);
+  expect(wideCols).toBe(53);
   expect(wideRows.length).toBeLessThan(narrowRows.length);
   expect(await paragraphText(page)).toBe(PARAGRAPH);
-  await expectRowWidths(page, 56);
+  await expectRowWidths(page, 53);
 
   const heading = page.locator('[data-row][data-line="0"]');
   expect(await heading.count()).toBe(1);
-  expect(await heading.textContent()).toBe("# Personal site".padEnd(56, " "));
+  expect(await rowCellTexts(page, '[data-row][data-line="0"]')).toEqual([
+    "# Personal site".padEnd(53, " "),
+  ]);
 
   await page.setViewportSize(NARROW_WINDOW);
-  await expectViewport(page, { cols: 26 });
+  await expectViewport(page, { cols: 23 });
 
   expect(await paragraphRows(page)).toEqual(narrowRows);
-  await expectRowWidths(page, 26);
+  await expectRowWidths(page, 23);
 });
 
 test("a shorter viewport resizes the window without re-wrapping (§10.3)", async ({
@@ -887,28 +1076,28 @@ test("rapid resizes settle on the last viewport size (§10.4)", async ({
     await page.setViewportSize({ width, height: 480 });
   }
 
-  await expectViewport(page, { cols: 22 });
+  await expectViewport(page, { cols: 19 });
 
-  await expectRowWidths(page, 22);
+  await expectRowWidths(page, 19);
   expect(await paragraphText(page)).toBe(PARAGRAPH);
 });
 
 async function expectCursorAnchoredAcrossResize(page: Page) {
   await page.keyboard.press("G");
-  await expectCursor(page, { screenRow: 149, screenCol: 0, ch: "T" });
-  await expectViewport(page, { cols: 56, topRow: 137, totalRows: 152 });
+  await expectCursor(page, { screenRow: 153, screenCol: 0, ch: "T" });
+  await expectViewport(page, { cols: 52, topRow: 141, totalRows: 156 });
   await expectStatus(page, "/long  105:1    NORMAL");
 
   await page.setViewportSize(NARROW_WINDOW);
 
-  // 219 is the Cursor's new Row, so 215 is the least the view can scroll.
+  // 248 is the Cursor's new Row, so 244 is the least the view can scroll.
   await expectViewport(page, {
-    cols: 26,
+    cols: 22,
     visibleRows: 5,
-    totalRows: 225,
-    topRow: 215,
+    totalRows: 256,
+    topRow: 244,
   });
-  await expectCursor(page, { screenRow: 219, screenCol: 0, ch: "T" });
+  await expectCursor(page, { screenRow: 248, screenCol: 0, ch: "T" });
   await expectStatus(page, "/long  105:1    NORMAL");
 }
 
@@ -939,8 +1128,8 @@ test("a reflow gives the Cursor its new screen column as the desired column (§1
   );
 
   await page.keyboard.press("j");
-  await expectCursor(page, { screenRow: 5, screenCol: 12, ch: "a" });
-  await expectStatus(page, "/   3:75   NORMAL");
+  await expectCursor(page, { screenRow: 5, screenCol: 12, ch: " " });
+  await expectStatus(page, "/   3:72   NORMAL");
 });
 
 test("a reflow keeps the Cursor anchored in a deviceScaleFactor 2 context (§10.1, §10.5, §19.2)", async ({
@@ -957,7 +1146,10 @@ test("a reflow keeps the Cursor anchored in a deviceScaleFactor 2 context (§10.
   await expectCursorAnchoredAcrossResize(page);
 
   // The cell is measured in CSS pixels whatever the device scale factor.
-  const cell = await page.locator("[data-row] span").first().boundingBox();
+  const cell = await page
+    .locator("[data-row] span[data-group]")
+    .first()
+    .boundingBox();
   expect(cell).not.toBeNull();
   if (cell === null) return;
   expect({ width: cell.width, height: cell.height }).toEqual({
@@ -970,7 +1162,7 @@ test("a reflow keeps the Cursor anchored in a deviceScaleFactor 2 context (§10.
 
 async function cellBox(page: Page, options: { row: number; col: number }) {
   const box = await page
-    .locator(`[data-row="${String(options.row)}"] span`)
+    .locator(`[data-row="${String(options.row)}"] span[data-group]`)
     .nth(options.col)
     .boundingBox();
   expect(box).not.toBeNull();

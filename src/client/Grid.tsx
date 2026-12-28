@@ -11,6 +11,8 @@ import {
 } from "@tanstack/redact";
 import {
   createScreenLayoutStore,
+  gutterText,
+  gutterWidth,
   snapScrollOffset,
   watchDevicePixelRatio,
   type CellSize,
@@ -496,6 +498,10 @@ function RowViews({ screenRows, items, geometry, cursor }: RowViewsProps) {
             geometry={geometry}
             offsetY={item.start}
             cursorCol={cursorCol}
+            gutter={gutterText(screenRow, {
+              previous: screenRows[item.index - 1],
+              gutterCols: geometry.gutterCols,
+            })}
           />
         );
       })}
@@ -509,6 +515,7 @@ interface RowViewProps {
   geometry: ScreenGeometry;
   offsetY: number;
   cursorCol: number | null;
+  gutter: string;
 }
 
 const RowView = memo(function RowView({
@@ -517,6 +524,7 @@ const RowView = memo(function RowView({
   geometry,
   offsetY,
   cursorCol,
+  gutter,
 }: RowViewProps) {
   return (
     <div
@@ -531,6 +539,18 @@ const RowView = memo(function RowView({
         transform: `translateY(${String(offsetY)}px)`,
       }}
     >
+      <span
+        data-gutter=""
+        style={{
+          flexShrink: 0,
+          width: gutterWidth(geometry.cellW, geometry.gutterCols),
+          height: geometry.cellH,
+          lineHeight: `${String(geometry.cellH)}px`,
+          letterSpacing: CELL_WIDTH_PADDING,
+        }}
+      >
+        {gutter}
+      </span>
       {screenRow.cells.map((cell, cellIndex) => (
         <ScreenCellSpan
           key={cellIndex}
@@ -554,6 +574,7 @@ function ScreenCellSpan({ cell, geometry, isCursor }: ScreenCellSpanProps) {
     <span
       data-group={isCursor ? "Cursor" : cell.group}
       style={{
+        flexShrink: 0,
         width: geometry.cellW,
         height: geometry.cellH,
         lineHeight: `${String(geometry.cellH)}px`,

@@ -1,9 +1,10 @@
 import { assertAtRuntime } from "#src/shared/asserts.ts";
-import type {
-  Point,
-  ScreenGeometry,
-  ScreenRow,
-  Viewport,
+import {
+  gutterWidth,
+  type Point,
+  type ScreenGeometry,
+  type ScreenRow,
+  type Viewport,
 } from "#src/client/geometry.ts";
 import type { MdRow, ScreenCell } from "#src/shared/types.ts";
 
@@ -118,10 +119,11 @@ export function screenCursorAtPoint(
   },
 ): ScreenCursor | null {
   const { point, scrollTop, geometry } = options;
+  const gutterW = gutterWidth(geometry.cellW, geometry.gutterCols);
   if (
-    point.x < 0 ||
+    point.x < gutterW ||
     point.y < 0 ||
-    point.x >= geometry.cols * geometry.cellW ||
+    point.x >= gutterW + geometry.cols * geometry.cellW ||
     point.y >= geometry.rows * geometry.cellH
   ) {
     return null;
@@ -132,7 +134,7 @@ export function screenCursorAtPoint(
 
   return {
     screenRow,
-    screenCol: Math.floor(point.x / geometry.cellW),
+    screenCol: Math.floor((point.x - gutterW) / geometry.cellW),
   };
 }
 

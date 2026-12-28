@@ -36,11 +36,14 @@ function lineOf(text: string): MdRow {
 // "two"
 const PAGE_LINES: MdRow[] = [lineOf("alpha beta gamma"), [], lineOf("one two")];
 const PAGE_ROWS = layoutScreenRows(PAGE_LINES, 6);
+// cols 6, beside a 2-cell (20px) Gutter:
+// "1 " "alpha "
 const GEOMETRY: ScreenGeometry = {
   cellW: 10,
   cellH: 20,
   cols: 6,
   rows: 6,
+  gutterCols: 2,
 };
 // cols 10:
 // "  deep"
@@ -308,10 +311,10 @@ describe("#screenCursorAtPoint", () => {
     // "[ ]"
     // "one   "
     // "two   "
-    //   point (25,45) is screen (2,2)
+    //   point (45,45) is screen (2,2), past the 20px Gutter
     assert.deepEqual(
       screenCursorAtPoint(PAGE_ROWS, {
-        point: { x: 25, y: 45 },
+        point: { x: 45, y: 45 },
         scrollTop: 0,
         geometry: GEOMETRY,
       }),
@@ -326,10 +329,10 @@ describe("#screenCursorAtPoint", () => {
     // "[ ]"
     // "one   "
     // "two   "
-    //   point (25,15) scrolled 40px is screen (2,2)
+    //   point (45,15) scrolled 40px is screen (2,2)
     assert.deepEqual(
       screenCursorAtPoint(PAGE_ROWS, {
-        point: { x: 25, y: 15 },
+        point: { x: 45, y: 15 },
         scrollTop: 40,
         geometry: GEOMETRY,
       }),
@@ -344,10 +347,10 @@ describe("#screenCursorAtPoint", () => {
     // "[ ]"
     // "one   "
     // "two   "
-    //   point (45,85) is screen (4,4), a filler Cell
+    //   point (65,85) is screen (4,4), a filler Cell
     assert.deepEqual(
       screenCursorAtPoint(PAGE_ROWS, {
-        point: { x: 45, y: 85 },
+        point: { x: 65, y: 85 },
         scrollTop: 0,
         geometry: GEOMETRY,
       }),
@@ -362,10 +365,10 @@ describe("#screenCursorAtPoint", () => {
     // "[ ]"
     // "one   "
     // "two   "
-    //   point (65,25) is past the 6 cols
+    //   point (85,25) is past the 6 cols
     assert.equal(
       screenCursorAtPoint(PAGE_ROWS, {
-        point: { x: 65, y: 25 },
+        point: { x: 85, y: 25 },
         scrollTop: 0,
         geometry: GEOMETRY,
       }),
@@ -380,10 +383,10 @@ describe("#screenCursorAtPoint", () => {
     // "[ ]"
     // "one   "
     // "two   "
-    //   point (5,125) is past the 6 rows
+    //   point (25,125) is past the 6 rows
     assert.equal(
       screenCursorAtPoint(PAGE_ROWS, {
-        point: { x: 5, y: 125 },
+        point: { x: 25, y: 125 },
         scrollTop: 0,
         geometry: GEOMETRY,
       }),
@@ -398,11 +401,29 @@ describe("#screenCursorAtPoint", () => {
     // "[ ]"
     // "one   "
     // "two   "
-    //   point (5,15) scrolled to row 6, past the 6 ScreenRows
+    //   point (25,15) scrolled to row 6, past the 6 ScreenRows
     assert.equal(
       screenCursorAtPoint(PAGE_ROWS, {
-        point: { x: 5, y: 15 },
+        point: { x: 25, y: 15 },
         scrollTop: 120,
+        geometry: GEOMETRY,
+      }),
+      null,
+    );
+  });
+
+  it("returns null for a point in the Gutter (§10.6, §17)", () => {
+    // "alpha "
+    // "beta  "
+    // "gamma "
+    // "[ ]"
+    // "one   "
+    // "two   "
+    //   point (19,25) is in the 2-cell Gutter
+    assert.equal(
+      screenCursorAtPoint(PAGE_ROWS, {
+        point: { x: 19, y: 25 },
+        scrollTop: 0,
         geometry: GEOMETRY,
       }),
       null,

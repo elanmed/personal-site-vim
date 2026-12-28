@@ -4,6 +4,8 @@ import {
   createScreenLayoutStore,
   didGeometryChange,
   fitScreenGeometry,
+  gutterText,
+  gutterWidth,
   layoutScreenRows,
   recomputeScreenLayout,
   revealViewport,
@@ -19,53 +21,106 @@ import {
 import type { MdRow, ScreenCell } from "#src/shared/types.ts";
 
 describe("#fitScreenGeometry", () => {
-  it("derives cols and rows from the container box, keeping one cellH for the status Row", () => {
+  it("derives cols and rows from the container box, keeping one cellH for the status Row (§10.1)", () => {
     assert.deepEqual(
-      fitScreenGeometry({ cellW: 10, cellH: 20 }, { width: 800, height: 420 }),
-      { cellW: 10, cellH: 20, cols: 80, rows: 20 },
+      fitScreenGeometry(
+        { cellW: 10, cellH: 20 },
+        { box: { width: 800, height: 420 }, mdRowCount: 3 },
+      ),
+      { cellW: 10, cellH: 20, cols: 78, rows: 20, gutterCols: 2 },
     );
   });
 
-  it("floors a partial column and a partial Row", () => {
+  it("sizes the Gutter one cell wider than the MdRow count's digits and takes it out of cols (§10.1, §10.6)", () => {
     assert.deepEqual(
-      fitScreenGeometry({ cellW: 9, cellH: 18 }, { width: 100, height: 64 }),
-      { cellW: 9, cellH: 18, cols: 11, rows: 2 },
+      fitScreenGeometry(
+        { cellW: 10, cellH: 20 },
+        { box: { width: 800, height: 420 }, mdRowCount: 100 },
+      ),
+      { cellW: 10, cellH: 20, cols: 76, rows: 20, gutterCols: 4 },
     );
   });
 
-  it("gives zero cols and rows for a box smaller than one cell", () => {
+  it("floors a partial column and a partial Row (§10.1)", () => {
     assert.deepEqual(
-      fitScreenGeometry({ cellW: 10, cellH: 20 }, { width: 5, height: 25 }),
-      { cellW: 10, cellH: 20, cols: 0, rows: 0 },
+      fitScreenGeometry(
+        { cellW: 9, cellH: 18 },
+        { box: { width: 120, height: 64 }, mdRowCount: 9 },
+      ),
+      { cellW: 9, cellH: 18, cols: 11, rows: 2, gutterCols: 2 },
+    );
+  });
+
+  it("clamps cols to one when the box is narrower than the Gutter plus one cell (§10.1)", () => {
+    assert.deepEqual(
+      fitScreenGeometry(
+        { cellW: 10, cellH: 20 },
+        { box: { width: 5, height: 25 }, mdRowCount: 1 },
+      ),
+      { cellW: 10, cellH: 20, cols: 1, rows: 0, gutterCols: 2 },
     );
   });
 });
 
 describe("#didGeometryChange", () => {
   it("is false before the first layout and for an identical geometry (§10.3)", () => {
-    const geometry = { cellW: 10, cellH: 20, cols: 4, rows: 4 };
+    const geometry = { cellW: 10, cellH: 20, cols: 4, rows: 4, gutterCols: 2 };
 
     assert.equal(didGeometryChange(null, geometry), false);
     assert.equal(didGeometryChange(geometry, geometry), false);
   });
 
-  it("is true when the cell size, columns or rows differ (§10.3)", () => {
-    const geometry = { cellW: 10, cellH: 20, cols: 4, rows: 4 };
+  it("is true when the cell size, columns, rows or Gutter differ (§10.3)", () => {
+    const geometry = { cellW: 10, cellH: 20, cols: 4, rows: 4, gutterCols: 2 };
 
     assert.equal(
-      didGeometryChange(geometry, { cellW: 9, cellH: 20, cols: 4, rows: 4 }),
+      didGeometryChange(geometry, {
+        cellW: 9,
+        cellH: 20,
+        cols: 4,
+        rows: 4,
+        gutterCols: 2,
+      }),
       true,
     );
     assert.equal(
-      didGeometryChange(geometry, { cellW: 10, cellH: 21, cols: 4, rows: 4 }),
+      didGeometryChange(geometry, {
+        cellW: 10,
+        cellH: 21,
+        cols: 4,
+        rows: 4,
+        gutterCols: 2,
+      }),
       true,
     );
     assert.equal(
-      didGeometryChange(geometry, { cellW: 10, cellH: 20, cols: 5, rows: 4 }),
+      didGeometryChange(geometry, {
+        cellW: 10,
+        cellH: 20,
+        cols: 5,
+        rows: 4,
+        gutterCols: 2,
+      }),
       true,
     );
     assert.equal(
-      didGeometryChange(geometry, { cellW: 10, cellH: 20, cols: 4, rows: 5 }),
+      didGeometryChange(geometry, {
+        cellW: 10,
+        cellH: 20,
+        cols: 4,
+        rows: 5,
+        gutterCols: 2,
+      }),
+      true,
+    );
+    assert.equal(
+      didGeometryChange(geometry, {
+        cellW: 10,
+        cellH: 20,
+        cols: 4,
+        rows: 4,
+        gutterCols: 3,
+      }),
       true,
     );
   });
@@ -128,6 +183,97 @@ describe("#snapScrollOffset", () => {
       topScreenRow: 2,
       scrollTop: 63,
     });
+  });
+});
+
+describe("#gutterWidth", () => {
+  it("gives the Gutter's width in pixels from its columns and the cell width (§10.1)", () => {
+    assert.equal(gutterWidth(10, 3), 30);
+  });
+});
+
+describe("#gutterText", () => {
+  it("right-aligns an MdRow's 1-based number in the digit width with a blank separator (§10.6)", () => {
+    //   gutter 3 cells wide, then 4 cols, MdRow 5 of the page
+    // "cd  "
+    assert.equal(
+      gutterText(
+        { fromMdRow: 4, fromMdCol: 0, cells: cellsOf("cd", 4), usedCols: 2 },
+        { previous: undefined, gutterCols: 3 },
+      ),
+      " 5 ",
+    );
+  });
+
+  it("fills the digit width for a two-digit MdRow index (§10.6)", () => {
+    //   gutter 3 cells wide, then 4 cols, MdRow 10 of the page
+    // "cd  "
+    assert.equal(
+      gutterText(
+        { fromMdRow: 9, fromMdCol: 0, cells: cellsOf("cd", 4), usedCols: 2 },
+        { previous: undefined, gutterCols: 3 },
+      ),
+      "10 ",
+    );
+  });
+
+  it("leaves a continuation ScreenRow blank (§10.6)", () => {
+    //   gutter 3 cells wide, then 4 cols, the ScreenRows of MdRow 2
+    // "ab  "
+    // "cd  "
+    assert.equal(
+      gutterText(
+        { fromMdRow: 1, fromMdCol: 2, cells: cellsOf("cd", 4), usedCols: 2 },
+        {
+          previous: {
+            fromMdRow: 1,
+            fromMdCol: 0,
+            cells: cellsOf("ab", 4),
+            usedCols: 2,
+          },
+          gutterCols: 3,
+        },
+      ),
+      "   ",
+    );
+  });
+
+  it("still numbers a blank MdRow (§10.6)", () => {
+    //   gutter 2 cells wide, then 4 cols, MdRow 3 of the page
+    // "[ ]   "
+    assert.equal(
+      gutterText(
+        { fromMdRow: 2, fromMdCol: 0, cells: cellsOf("", 4), usedCols: 0 },
+        {
+          previous: {
+            fromMdRow: 1,
+            fromMdCol: 0,
+            cells: cellsOf("x", 4),
+            usedCols: 1,
+          },
+          gutterCols: 2,
+        },
+      ),
+      "3 ",
+    );
+  });
+
+  it("numbers every MdRow of a wrapped layout on its first ScreenRow (§10.6)", () => {
+    //   gutter 3 cells wide, then 4 cols
+    // "ab  "
+    // "cd  "
+    // "ef  "
+    const screenRows = layoutScreenRows([lineOf("ab cd"), lineOf("ef")], 4);
+
+    assert.deepEqual(
+      screenRows.map((screenRow, index) =>
+        gutterText(screenRow, {
+          previous: screenRows[index - 1],
+          gutterCols: 3,
+        }),
+      ),
+      [" 1 ", "   ", " 2 "],
+    );
   });
 });
 
@@ -270,7 +416,7 @@ const WRAPPED_ROWS: ScreenRow[] = [
 ];
 const PREVIOUS_LAYOUT: ScreenLayout = {
   mdRows: MD_ROWS,
-  geometry: { cellW: 10, cellH: 20, cols: 4, rows: 4 },
+  geometry: { cellW: 10, cellH: 20, cols: 4, rows: 4, gutterCols: 2 },
   screenRows: WRAPPED_ROWS,
   windowHeight: 80,
   contentHeight: 40,
@@ -284,12 +430,12 @@ describe("#recomputeScreenLayout", () => {
       recomputeScreenLayout(MD_ROWS, {
         previous: null,
         cellSize: { cellW: 10, cellH: 20 },
-        box: { width: 80, height: 100 },
+        box: { width: 100, height: 100 },
       }),
       {
         layout: {
           mdRows: MD_ROWS,
-          geometry: { cellW: 10, cellH: 20, cols: 8, rows: 4 },
+          geometry: { cellW: 10, cellH: 20, cols: 8, rows: 4, gutterCols: 2 },
           screenRows: [
             {
               fromMdRow: 0,
@@ -314,12 +460,12 @@ describe("#recomputeScreenLayout", () => {
       recomputeScreenLayout(MD_ROWS, {
         previous: PREVIOUS_LAYOUT,
         cellSize: { cellW: 10, cellH: 20 },
-        box: { width: 80, height: 100 },
+        box: { width: 100, height: 100 },
       }),
       {
         layout: {
           mdRows: MD_ROWS,
-          geometry: { cellW: 10, cellH: 20, cols: 8, rows: 4 },
+          geometry: { cellW: 10, cellH: 20, cols: 8, rows: 4, gutterCols: 2 },
           screenRows: [
             {
               fromMdRow: 0,
@@ -344,12 +490,12 @@ describe("#recomputeScreenLayout", () => {
       recomputeScreenLayout([lineOf("xy z")], {
         previous: PREVIOUS_LAYOUT,
         cellSize: { cellW: 10, cellH: 20 },
-        box: { width: 40, height: 100 },
+        box: { width: 60, height: 100 },
       }),
       {
         layout: {
           mdRows: [lineOf("xy z")],
-          geometry: { cellW: 10, cellH: 20, cols: 4, rows: 4 },
+          geometry: { cellW: 10, cellH: 20, cols: 4, rows: 4, gutterCols: 2 },
           screenRows: [
             {
               fromMdRow: 0,
@@ -374,12 +520,12 @@ describe("#recomputeScreenLayout", () => {
       recomputeScreenLayout(MD_ROWS, {
         previous: PREVIOUS_LAYOUT,
         cellSize: { cellW: 10, cellH: 20 },
-        box: { width: 80, height: 200 },
+        box: { width: 100, height: 200 },
       }),
       {
         layout: {
           mdRows: MD_ROWS,
-          geometry: { cellW: 10, cellH: 20, cols: 8, rows: 9 },
+          geometry: { cellW: 10, cellH: 20, cols: 8, rows: 9, gutterCols: 2 },
           screenRows: [
             {
               fromMdRow: 0,
@@ -404,14 +550,14 @@ describe("#recomputeScreenLayout", () => {
     const result = recomputeScreenLayout(MD_ROWS, {
       previous: PREVIOUS_LAYOUT,
       cellSize: { cellW: 10, cellH: 20 },
-      box: { width: 40, height: 200 },
+      box: { width: 60, height: 200 },
     });
 
     assert.equal(result.layout.screenRows, PREVIOUS_LAYOUT.screenRows);
     assert.deepEqual(result, {
       layout: {
         mdRows: MD_ROWS,
-        geometry: { cellW: 10, cellH: 20, cols: 4, rows: 9 },
+        geometry: { cellW: 10, cellH: 20, cols: 4, rows: 9, gutterCols: 2 },
         screenRows: WRAPPED_ROWS,
         windowHeight: 180,
         contentHeight: 40,
@@ -428,14 +574,14 @@ describe("#recomputeScreenLayout", () => {
     const result = recomputeScreenLayout(MD_ROWS, {
       previous: PREVIOUS_LAYOUT,
       cellSize: { cellW: 9.5, cellH: 10 },
-      box: { width: 40, height: 100 },
+      box: { width: 60, height: 100 },
     });
 
     assert.equal(result.layout.screenRows, PREVIOUS_LAYOUT.screenRows);
     assert.deepEqual(result, {
       layout: {
         mdRows: MD_ROWS,
-        geometry: { cellW: 9.5, cellH: 10, cols: 4, rows: 9 },
+        geometry: { cellW: 9.5, cellH: 10, cols: 4, rows: 9, gutterCols: 2 },
         screenRows: WRAPPED_ROWS,
         windowHeight: 90,
         contentHeight: 20,
@@ -452,14 +598,14 @@ describe("#recomputeScreenLayout", () => {
     const result = recomputeScreenLayout(MD_ROWS, {
       previous: PREVIOUS_LAYOUT,
       cellSize: { cellW: 9.5, cellH: 20 },
-      box: { width: 40, height: 100 },
+      box: { width: 60, height: 100 },
     });
 
     assert.equal(result.layout.screenRows, PREVIOUS_LAYOUT.screenRows);
     assert.deepEqual(result, {
       layout: {
         mdRows: MD_ROWS,
-        geometry: { cellW: 9.5, cellH: 20, cols: 4, rows: 4 },
+        geometry: { cellW: 9.5, cellH: 20, cols: 4, rows: 4, gutterCols: 2 },
         screenRows: WRAPPED_ROWS,
         windowHeight: 80,
         contentHeight: 40,
@@ -469,6 +615,59 @@ describe("#recomputeScreenLayout", () => {
     });
   });
 
+  it("re-wraps when the MdRow count's digits widen the Gutter, taking the extra column out of cols (§10.3, §10.6)", () => {
+    //   nine MdRows of "abcd" at cols 4 beside a 2-cell Gutter
+    // "abcd"
+    //   ten MdRows of "abcd" at cols 3 beside a 3-cell Gutter
+    // "abc"
+    // "d  "
+    const nineRows: MdRow[] = Array.from({ length: 9 }, () => lineOf("abcd"));
+    const tenRows: MdRow[] = Array.from({ length: 10 }, () => lineOf("abcd"));
+    const before = recomputeScreenLayout(nineRows, {
+      previous: null,
+      cellSize: { cellW: 10, cellH: 20 },
+      box: { width: 60, height: 100 },
+    }).layout;
+
+    assert.deepEqual(
+      { geometry: before.geometry, rowCount: before.screenRows.length },
+      {
+        geometry: { cellW: 10, cellH: 20, cols: 4, rows: 4, gutterCols: 2 },
+        rowCount: 9,
+      },
+    );
+
+    const after = recomputeScreenLayout(tenRows, {
+      previous: before,
+      cellSize: { cellW: 10, cellH: 20 },
+      box: { width: 60, height: 100 },
+    });
+
+    assert.deepEqual(
+      {
+        geometry: after.layout.geometry,
+        firstRows: after.layout.screenRows
+          .slice(0, 2)
+          .map((screenRow) => [screenRow.fromMdCol, screenRow.usedCols]),
+        rowCount: after.layout.screenRows.length,
+        contentHeight: after.layout.contentHeight,
+        cellSizeChanged: after.cellSizeChanged,
+        cursorNeedsScroll: after.cursorNeedsScroll,
+      },
+      {
+        geometry: { cellW: 10, cellH: 20, cols: 3, rows: 4, gutterCols: 3 },
+        firstRows: [
+          [0, 3],
+          [3, 1],
+        ],
+        rowCount: 20,
+        contentHeight: 400,
+        cellSizeChanged: false,
+        cursorNeedsScroll: true,
+      },
+    );
+  });
+
   it("leaves the wrap, window and visibility alone when the geometry is unchanged (§10.3)", () => {
     // cols 4:
     // "ab "
@@ -476,14 +675,14 @@ describe("#recomputeScreenLayout", () => {
     const result = recomputeScreenLayout(MD_ROWS, {
       previous: PREVIOUS_LAYOUT,
       cellSize: { cellW: 10, cellH: 20 },
-      box: { width: 40, height: 100 },
+      box: { width: 60, height: 100 },
     });
 
     assert.equal(result.layout.screenRows, PREVIOUS_LAYOUT.screenRows);
     assert.deepEqual(result, {
       layout: {
         mdRows: MD_ROWS,
-        geometry: { cellW: 10, cellH: 20, cols: 4, rows: 4 },
+        geometry: { cellW: 10, cellH: 20, cols: 4, rows: 4, gutterCols: 2 },
         screenRows: WRAPPED_ROWS,
         windowHeight: 80,
         contentHeight: 40,
@@ -618,7 +817,7 @@ describe("#createScreenLayoutStore", () => {
 
     assert.deepEqual(store.getSnapshot(), {
       mdRows: [lineOf("ab")],
-      geometry: { cellW: 10, cellH: 20, cols: 4, rows: 2 },
+      geometry: { cellW: 10, cellH: 20, cols: 4, rows: 2, gutterCols: 2 },
       screenRows: [
         {
           fromMdRow: 0,
@@ -695,7 +894,7 @@ describe("#createScreenLayoutStore", () => {
     const harness = createStoreHarness();
 
     harness.refresh();
-    harness.setBox({ width: 40, height: 80 });
+    harness.setBox({ width: 60, height: 80 });
     harness.refresh();
     harness.flush();
 
@@ -706,7 +905,7 @@ describe("#createScreenLayoutStore", () => {
     const harness = createStoreHarness();
 
     harness.refresh();
-    harness.setBox({ width: 60, height: 60 });
+    harness.setBox({ width: 80, height: 60 });
     harness.refresh();
     harness.flush();
 
@@ -719,7 +918,7 @@ describe("#createScreenLayoutStore", () => {
     harness.refresh();
     harness.setCellSize({ cellW: 9, cellH: 20 });
     harness.refresh();
-    harness.setBox({ width: 40, height: 80 });
+    harness.setBox({ width: 60, height: 80 });
     harness.refresh();
     harness.flush();
 
@@ -730,7 +929,7 @@ describe("#createScreenLayoutStore", () => {
     const harness = createStoreHarness();
 
     harness.refresh();
-    harness.setBox({ width: 40, height: 80 });
+    harness.setBox({ width: 60, height: 80 });
     harness.refresh();
     harness.refresh();
     harness.flush();
@@ -794,6 +993,6 @@ function createStore(overrides?: {
 function measuredDefault() {
   return {
     cellSize: { cellW: 10, cellH: 20 },
-    box: { width: 40, height: 60 },
+    box: { width: 60, height: 60 },
   };
 }
