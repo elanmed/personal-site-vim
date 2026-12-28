@@ -97,13 +97,14 @@ test("the help dialog is a modal dialog rendering every binding from the keymap 
   });
   await expectGroup(dialog, {
     group: "line",
-    keys: ["0", "^", "$", "gg", "G"],
+    keys: ["0", "^", "$", "gg", "G", "[count]"],
     descriptions: [
       "to the start of the screen line",
       "to the first non-blank character of the line",
       "to the end of the screen line",
       "to the first line",
       "to the last line",
+      "repeat a motion; [count]gg and [count]G go to line [count]",
     ],
   });
   await expectGroup(dialog, {
@@ -308,7 +309,7 @@ test("closing the help dialog returns focus to the grid and clears any pending k
   ).toBe(true);
 
   await page.keyboard.press("g");
-  await expectStatus(page, "/   2:1    NORMAL");
+  await expect(page.locator("[data-status]")).toHaveText("/   2:1    NORMALg");
   await page.keyboard.press("g");
   await expectStatus(page, "/   1:1    NORMAL");
 });

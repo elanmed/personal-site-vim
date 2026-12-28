@@ -720,17 +720,144 @@ test("gg moves only once the second g arrives (§12.2)", async ({ page }) => {
   await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
 });
 
-test("an unmatched key leaves the Cursor put and drops the pending key (§12.2, §13.2)", async ({
+test("an unmatched key leaves the Cursor put and drops the pending sequence (§12.2, §13.2)", async ({
   page,
 }) => {
   await boot(page);
 
   await page.keyboard.press("l");
-  await page.keyboard.press("5");
+  await page.keyboard.press("3");
+  await page.keyboard.press("x");
   await expectCursor(page, { screenRow: 0, screenCol: 1, ch: " " });
+  await expectStatus(page, "unknown key: x");
 
   await page.keyboard.press("l");
   await expectCursor(page, { screenRow: 0, screenCol: 2, ch: "P" });
+});
+
+test("a count repeats a horizontal and a word motion (§12.2)", async ({
+  page,
+}) => {
+  await boot(page);
+
+  await page.keyboard.press("3");
+  await page.keyboard.press("l");
+  await expectCursor(page, { screenRow: 0, screenCol: 3, ch: "e" });
+  await expectStatus(page, "/   1:4    NORMAL");
+
+  await page.keyboard.press("2");
+  await page.keyboard.press("w");
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "A" });
+  await expectStatus(page, "/   3:1    NORMAL");
+});
+
+test("a count repeats a vertical motion (§12.2)", async ({ page }) => {
+  await boot(page, { path: "/links", viewport: WIDE_WINDOW });
+
+  await page.keyboard.press("3");
+  await page.keyboard.press("j");
+  await expectCursor(page, { screenRow: 3, screenCol: 0, ch: " " });
+  await expectStatus(page, "/links  4:1   NORMAL");
+});
+
+test("a count repeats Ctrl-D (§12.2)", async ({ page }) => {
+  await boot(page, { path: "/long", viewport: WIDE_WINDOW });
+
+  await page.keyboard.press("Control+d");
+  await expect.poll(async () => (await cursorPosition(page)).screenRow).toBe(6);
+
+  await page.keyboard.press("2");
+  await page.keyboard.press("Control+d");
+  await expect
+    .poll(async () => (await cursorPosition(page)).screenRow)
+    .toBe(18);
+});
+
+test("a count addresses an MdRow with gg and G, clamping past the last row (§12.2)", async ({
+  page,
+}) => {
+  await boot(page);
+
+  await page.keyboard.press("3");
+  await page.keyboard.press("g");
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
+  await page.keyboard.press("g");
+  await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "A" });
+  await expectStatus(page, "/   3:1    NORMAL");
+
+  await page.keyboard.press("5");
+  await page.keyboard.press("G");
+  await expectStatus(page, "/   5:1    NORMAL");
+  expect(await cursorPosition(page)).toMatchObject({
+    screenCol: 0,
+    ch: "#",
+  });
+
+  await page.keyboard.press("9");
+  await page.keyboard.press("9");
+  await page.keyboard.press("G");
+  await expectStatus(page, "/  21:1    NORMAL");
+  expect(await cursorPosition(page)).toMatchObject({
+    screenCol: 0,
+    ch: "`",
+  });
+});
+
+test("0 alone stays line-start and absolute targets drop a count (§12.2)", async ({
+  page,
+}) => {
+  await boot(page);
+
+  await page.keyboard.press("3");
+  await page.keyboard.press("$");
+  await expectStatus(page, "/   1:15   NORMAL");
+
+  await page.keyboard.press("0");
+  await expect(page.locator("[data-status-pending]")).toHaveText("");
+  await expectStatus(page, "/   1:1    NORMAL");
+
+  await page.keyboard.press("G");
+  await expectStatus(page, "/  21:1    NORMAL");
+
+  await page.keyboard.press("0");
+  await page.keyboard.press("g");
+  await page.keyboard.press("g");
+  await expectStatus(page, "/   1:1    NORMAL");
+});
+
+test("the status row shows the pending key sequence right-aligned and clears it (§13.1)", async ({
+  page,
+}) => {
+  await boot(page);
+
+  const status = page.locator("[data-status]");
+  const pending = page.locator("[data-status-pending]");
+
+  await page.keyboard.press("3");
+  await expect(pending).toHaveText("3");
+  expect(await status.textContent()).toBe("/   1:1    NORMAL3");
+
+  const statusBox = await status.boundingBox();
+  const pendingBox = await pending.boundingBox();
+  expect(statusBox).not.toBeNull();
+  expect(pendingBox).not.toBeNull();
+  if (statusBox === null || pendingBox === null) return;
+  expect(pendingBox.x + pendingBox.width).toBeCloseTo(
+    statusBox.x + statusBox.width,
+    0,
+  );
+
+  await page.keyboard.press("g");
+  await expect(pending).toHaveText("3g");
+
+  await page.keyboard.press("g");
+  await expect(pending).toHaveText("");
+  await expectStatus(page, "/   3:1    NORMAL");
+
+  await page.keyboard.press("3");
+  await page.keyboard.press("x");
+  await expect(pending).toHaveText("");
+  await expectStatus(page, "unknown key: x");
 });
 
 test("an unmatched key shows unknown key: <key> in place of the status row (§13.2, §13.3, §13.4)", async ({

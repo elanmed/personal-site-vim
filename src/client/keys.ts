@@ -1,4 +1,4 @@
-import { MOTIONS, type Motion } from "#src/client/cursor.ts";
+import { COUNTED_MOTIONS, MOTIONS, type Motion } from "#src/client/cursor.ts";
 
 export interface KeyPress {
   key: string;
@@ -25,7 +25,7 @@ export type KeyAction = Motion | AppAction;
 
 export interface KeymapEntry {
   keys: string[];
-  action: KeyAction;
+  action: KeyAction | null;
   description: string;
   group: KeymapGroup;
 }
@@ -122,6 +122,12 @@ export const KEYMAP: KeymapEntry[] = [
     group: "line",
   },
   {
+    keys: ["[count]"],
+    action: null,
+    description: "repeat a motion; [count]gg and [count]G go to line [count]",
+    group: "line",
+  },
+  {
     keys: ["Ctrl-D"],
     action: "half-page-down",
     description: "scroll half a screen down",
@@ -165,9 +171,9 @@ export function groupKeymap(): KeymapGroupSection[] {
 }
 
 export type KeyResolution =
-  | { kind: "motion"; motion: Motion }
+  | { kind: "motion"; motion: Motion; count: number }
   | { kind: "action"; action: AppAction }
-  | { kind: "pending" }
+  | { kind: "pending"; pending: string }
   | { kind: "unmatched"; message: string };
 
 export interface ResolveOptions {
@@ -202,15 +208,35 @@ export function keyLabel(press: KeyPress): string {
 
 export function resolveKey(options: ResolveOptions): KeyResolution {
   const { pending, label } = options;
+  const { countText, partial } = splitPending(pending);
 
-  if (pending !== "") {
-    const resolved = resolveLabel(pending + label);
-    if (resolved.kind !== "unmatched") {
-      return resolved;
+  if (partial === "" && isDigit(label)) {
+    if (label === "0" && countText === "") {
+      return { kind: "motion", motion: "line-start", count: 1 };
     }
+    return { kind: "pending", pending: countText + label };
   }
 
-  return resolveLabel(label);
+  const combined = partial + label;
+  const binding = KEYMAP.find(
+    (candidate) =>
+      candidate.action !== null && candidate.keys.includes(combined),
+  );
+  if (binding !== undefined && binding.action !== null) {
+    return resolveBinding({ action: binding.action, countText });
+  }
+
+  const waiting = KEYMAP.some(
+    (candidate) =>
+      candidate.action !== null &&
+      candidate.keys.some((key) => key.startsWith(combined)),
+  );
+  if (waiting) {
+    return { kind: "pending", pending: countText + combined };
+  }
+
+  if (partial !== "") return resolveKey({ pending: "", label });
+  return { kind: "unmatched", message: `unknown key: ${label}` };
 }
 
 export function resolveHelpKey(
@@ -227,23 +253,40 @@ export function resolveHelpKey(
   return resolution.action;
 }
 
-function resolveLabel(label: string): KeyResolution {
-  for (const entry of KEYMAP) {
-    if (!entry.keys.includes(label)) continue;
+function resolveBinding(options: {
+  action: KeyAction;
+  countText: string;
+}): KeyResolution {
+  const { action, countText } = options;
 
-    return isMotion(entry.action)
-      ? { kind: "motion", motion: entry.action }
-      : { kind: "action", action: entry.action };
+  if (!isMotion(action)) return { kind: "action", action };
+
+  if (action === "document-start" || action === "document-end") {
+    if (countText === "") return { kind: "motion", motion: action, count: 1 };
+    return { kind: "motion", motion: "line-address", count: Number(countText) };
+  }
+  if (countText !== "" && COUNTED_MOTIONS.has(action)) {
+    return { kind: "motion", motion: action, count: Number(countText) };
   }
 
-  const waiting = KEYMAP.some((entry) =>
-    entry.keys.some((key) => key.startsWith(label)),
-  );
-  if (waiting) {
-    return { kind: "pending" };
-  }
+  return { kind: "motion", motion: action, count: 1 };
+}
 
-  return { kind: "unmatched", message: `unknown key: ${label}` };
+function splitPending(pending: string): {
+  countText: string;
+  partial: string;
+} {
+  let index = 0;
+  while (index < pending.length && isDigit(pending.charAt(index))) index++;
+
+  return {
+    countText: pending.slice(0, index),
+    partial: pending.slice(index),
+  };
+}
+
+function isDigit(text: string): boolean {
+  return text.length === 1 && text >= "0" && text <= "9";
 }
 
 function isMotion(action: KeyAction): action is Motion {

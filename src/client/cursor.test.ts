@@ -82,13 +82,17 @@ function viewport(rows: number, topScreenRow = 0): Viewport {
   return { topScreenRow, rows };
 }
 
-function move(motion: Motion, mdCursor: MdCursor, rows = 6): MdCursor {
+function move(
+  motion: Motion,
+  options: { mdCursor: MdCursor; rows?: number; count?: number },
+): MdCursor {
   return moveMdCursor({
     mdRows: PAGE_LINES,
     screenRows: PAGE_ROWS,
-    mdCursor,
+    mdCursor: options.mdCursor,
     motion,
-    viewport: viewport(rows),
+    viewport: viewport(options.rows ?? 6),
+    count: options.count ?? 1,
   });
 }
 
@@ -99,12 +103,18 @@ function moveIndented(motion: Motion, mdCursor: MdCursor): MdCursor {
     mdCursor,
     motion,
     viewport: viewport(2),
+    count: 1,
   });
 }
 
 function moveOn(
   mdRows: MdRow[],
-  options: { motion: Motion; mdCursor: MdCursor; cols?: number },
+  options: {
+    motion: Motion;
+    mdCursor: MdCursor;
+    cols?: number;
+    count?: number;
+  },
 ): MdCursor {
   return moveMdCursor({
     mdRows,
@@ -112,6 +122,7 @@ function moveOn(
     mdCursor: options.mdCursor,
     motion: options.motion,
     viewport: viewport(6),
+    count: options.count ?? 1,
   });
 }
 
@@ -449,19 +460,24 @@ describe("#moveMdCursor", () => {
       // "alpha "
       // "beta[ ]"
       // "gamma"
-      const down = move("down", { mdRow: 0, mdCol: 0, desiredColumn: 5 });
+      const down = move("down", {
+        mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 5 },
+      });
 
       assert.deepEqual(down, { mdRow: 0, mdCol: 10, desiredColumn: 5 });
-      assert.deepEqual(move("down", down), {
+      assert.deepEqual(move("down", { mdCursor: down }), {
         mdRow: 0,
         mdCol: 15,
         desiredColumn: 5,
       });
-      assert.deepEqual(move("up", move("down", down)), {
-        mdRow: 0,
-        mdCol: 10,
-        desiredColumn: 5,
-      });
+      assert.deepEqual(
+        move("up", { mdCursor: move("down", { mdCursor: down }) }),
+        {
+          mdRow: 0,
+          mdCol: 10,
+          desiredColumn: 5,
+        },
+      );
     });
 
     it("lands at col 0 on an empty MdRow's blank ScreenRow", () => {
@@ -473,7 +489,7 @@ describe("#moveMdCursor", () => {
       // "two"
       //   down lands on the blank MdRow 1
       assert.deepEqual(
-        move("down", { mdRow: 0, mdCol: 11, desiredColumn: 3 }),
+        move("down", { mdCursor: { mdRow: 0, mdCol: 11, desiredColumn: 3 } }),
         {
           mdRow: 1,
           mdCol: 0,
@@ -486,11 +502,14 @@ describe("#moveMdCursor", () => {
       // "one "
       // "tw[o]"
       //   down on the last ScreenRow stays on "o"
-      assert.deepEqual(move("down", { mdRow: 2, mdCol: 4, desiredColumn: 0 }), {
-        mdRow: 2,
-        mdCol: 4,
-        desiredColumn: 0,
-      });
+      assert.deepEqual(
+        move("down", { mdCursor: { mdRow: 2, mdCol: 4, desiredColumn: 0 } }),
+        {
+          mdRow: 2,
+          mdCol: 4,
+          desiredColumn: 0,
+        },
+      );
     });
 
     it("crosses an ScreenRow break within the MdRow", () => {
@@ -501,11 +520,14 @@ describe("#moveMdCursor", () => {
       // "alpha "
       // "b[e]ta "
       // "gamma"
-      assert.deepEqual(move("down", { mdRow: 0, mdCol: 1, desiredColumn: 1 }), {
-        mdRow: 0,
-        mdCol: 7,
-        desiredColumn: 1,
-      });
+      assert.deepEqual(
+        move("down", { mdCursor: { mdRow: 0, mdCol: 1, desiredColumn: 1 } }),
+        {
+          mdRow: 0,
+          mdCol: 7,
+          desiredColumn: 1,
+        },
+      );
     });
 
     it("crosses a hard ScreenRow break inside an MdRow's token", () => {
@@ -532,11 +554,14 @@ describe("#moveMdCursor", () => {
       //   → desiredColumn 9 kept
       // "one "
       // "tw[o]"
-      assert.deepEqual(move("down", { mdRow: 2, mdCol: 5, desiredColumn: 9 }), {
-        mdRow: 2,
-        mdCol: 6,
-        desiredColumn: 9,
-      });
+      assert.deepEqual(
+        move("down", { mdCursor: { mdRow: 2, mdCol: 5, desiredColumn: 9 } }),
+        {
+          mdRow: 2,
+          mdCol: 6,
+          desiredColumn: 9,
+        },
+      );
     });
 
     it("lands at col 0 on a trailing empty MdRow", () => {
@@ -559,11 +584,14 @@ describe("#moveMdCursor", () => {
       // "beta "
       // "gamma"
       //   up on the first ScreenRow stays at md (0,0)
-      assert.deepEqual(move("up", { mdRow: 0, mdCol: 0, desiredColumn: 0 }), {
-        mdRow: 0,
-        mdCol: 0,
-        desiredColumn: 0,
-      });
+      assert.deepEqual(
+        move("up", { mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 } }),
+        {
+          mdRow: 0,
+          mdCol: 0,
+          desiredColumn: 0,
+        },
+      );
     });
 
     it("crosses an MdRow boundary onto the previous MdRow's last ScreenRow", () => {
@@ -574,11 +602,14 @@ describe("#moveMdCursor", () => {
       // "[o]ne "
       // "two"
       //   up from "one " lands on the blank MdRow 1
-      assert.deepEqual(move("up", { mdRow: 2, mdCol: 0, desiredColumn: 0 }), {
-        mdRow: 1,
-        mdCol: 0,
-        desiredColumn: 0,
-      });
+      assert.deepEqual(
+        move("up", { mdCursor: { mdRow: 2, mdCol: 0, desiredColumn: 0 } }),
+        {
+          mdRow: 1,
+          mdCol: 0,
+          desiredColumn: 0,
+        },
+      );
     });
 
     it("crosses an ScreenRow break within the MdRow", () => {
@@ -589,11 +620,14 @@ describe("#moveMdCursor", () => {
       // "a[l]pha "
       // "beta "
       // "gamma"
-      assert.deepEqual(move("up", { mdRow: 0, mdCol: 7, desiredColumn: 1 }), {
-        mdRow: 0,
-        mdCol: 1,
-        desiredColumn: 1,
-      });
+      assert.deepEqual(
+        move("up", { mdCursor: { mdRow: 0, mdCol: 7, desiredColumn: 1 } }),
+        {
+          mdRow: 0,
+          mdCol: 1,
+          desiredColumn: 1,
+        },
+      );
     });
 
     it("lands at desiredColumn on the previous ScreenRow", () => {
@@ -602,11 +636,14 @@ describe("#moveMdCursor", () => {
       //   → desiredColumn 5 kept
       // "one[ ]"
       // "two"
-      assert.deepEqual(move("up", { mdRow: 2, mdCol: 6, desiredColumn: 5 }), {
-        mdRow: 2,
-        mdCol: 3,
-        desiredColumn: 5,
-      });
+      assert.deepEqual(
+        move("up", { mdCursor: { mdRow: 2, mdCol: 6, desiredColumn: 5 } }),
+        {
+          mdRow: 2,
+          mdCol: 3,
+          desiredColumn: 5,
+        },
+      );
     });
 
     it("keeps desiredColumn unclamped when a short ScreenRow clamps it", () => {
@@ -615,11 +652,14 @@ describe("#moveMdCursor", () => {
       //   → desiredColumn 9 kept
       // "one[ ]"
       // "two"
-      assert.deepEqual(move("up", { mdRow: 2, mdCol: 6, desiredColumn: 9 }), {
-        mdRow: 2,
-        mdCol: 3,
-        desiredColumn: 9,
-      });
+      assert.deepEqual(
+        move("up", { mdCursor: { mdRow: 2, mdCol: 6, desiredColumn: 9 } }),
+        {
+          mdRow: 2,
+          mdCol: 3,
+          desiredColumn: 9,
+        },
+      );
     });
 
     it("crosses a blank MdRow to the MdRow above", () => {
@@ -628,11 +668,14 @@ describe("#moveMdCursor", () => {
       // "gamma"
       // "[ ]"
       //   up from the blank MdRow lands on "gamma" col 2, desiredColumn 2 kept
-      assert.deepEqual(move("up", { mdRow: 1, mdCol: 0, desiredColumn: 2 }), {
-        mdRow: 0,
-        mdCol: 13,
-        desiredColumn: 2,
-      });
+      assert.deepEqual(
+        move("up", { mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 2 } }),
+        {
+          mdRow: 0,
+          mdCol: 13,
+          desiredColumn: 2,
+        },
+      );
     });
 
     it("crosses a hard ScreenRow break inside an MdRow's token", () => {
@@ -663,11 +706,14 @@ describe("#moveMdCursor", () => {
       // "alpha[ ]"
       // "beta "
       // "gamma"
-      assert.deepEqual(move("left", { mdRow: 0, mdCol: 6, desiredColumn: 0 }), {
-        mdRow: 0,
-        mdCol: 5,
-        desiredColumn: 5,
-      });
+      assert.deepEqual(
+        move("left", { mdCursor: { mdRow: 0, mdCol: 6, desiredColumn: 0 } }),
+        {
+          mdRow: 0,
+          mdCol: 5,
+          desiredColumn: 5,
+        },
+      );
     });
 
     it("clamps at the MdRow's first MdCell", () => {
@@ -675,11 +721,14 @@ describe("#moveMdCursor", () => {
       // "beta "
       // "gamma"
       //   left at col 0 stays
-      assert.deepEqual(move("left", { mdRow: 0, mdCol: 0, desiredColumn: 0 }), {
-        mdRow: 0,
-        mdCol: 0,
-        desiredColumn: 0,
-      });
+      assert.deepEqual(
+        move("left", { mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 } }),
+        {
+          mdRow: 0,
+          mdCol: 0,
+          desiredColumn: 0,
+        },
+      );
     });
 
     it("steps one MdCell within the final ScreenRow, setting desiredColumn", () => {
@@ -691,7 +740,7 @@ describe("#moveMdCursor", () => {
       // "beta "
       // "g[a]mma"
       assert.deepEqual(
-        move("left", { mdRow: 0, mdCol: 13, desiredColumn: 5 }),
+        move("left", { mdCursor: { mdRow: 0, mdCol: 13, desiredColumn: 5 } }),
         {
           mdRow: 0,
           mdCol: 12,
@@ -709,7 +758,7 @@ describe("#moveMdCursor", () => {
       // "beta[ ]"
       // "gamma"
       assert.deepEqual(
-        move("left", { mdRow: 0, mdCol: 11, desiredColumn: 0 }),
+        move("left", { mdCursor: { mdRow: 0, mdCol: 11, desiredColumn: 0 } }),
         {
           mdRow: 0,
           mdCol: 10,
@@ -755,11 +804,14 @@ describe("#moveMdCursor", () => {
       // "[o]ne "
       // "two"
       //   left from "one " col 0 stays
-      assert.deepEqual(move("left", { mdRow: 2, mdCol: 0, desiredColumn: 0 }), {
-        mdRow: 2,
-        mdCol: 0,
-        desiredColumn: 0,
-      });
+      assert.deepEqual(
+        move("left", { mdCursor: { mdRow: 2, mdCol: 0, desiredColumn: 0 } }),
+        {
+          mdRow: 2,
+          mdCol: 0,
+          desiredColumn: 0,
+        },
+      );
     });
   });
 
@@ -773,7 +825,7 @@ describe("#moveMdCursor", () => {
       // "[b]eta "
       // "gamma"
       assert.deepEqual(
-        move("right", { mdRow: 0, mdCol: 5, desiredColumn: 5 }),
+        move("right", { mdCursor: { mdRow: 0, mdCol: 5, desiredColumn: 5 } }),
         {
           mdRow: 0,
           mdCol: 6,
@@ -788,7 +840,7 @@ describe("#moveMdCursor", () => {
       // "gamm[a]"
       //   right at the last MdCell stays, desiredColumn 4
       assert.deepEqual(
-        move("right", { mdRow: 0, mdCol: 15, desiredColumn: 9 }),
+        move("right", { mdCursor: { mdRow: 0, mdCol: 15, desiredColumn: 9 } }),
         {
           mdRow: 0,
           mdCol: 15,
@@ -817,7 +869,7 @@ describe("#moveMdCursor", () => {
       // "beta "
       // "ga[m]ma"
       assert.deepEqual(
-        move("right", { mdRow: 0, mdCol: 12, desiredColumn: 0 }),
+        move("right", { mdCursor: { mdRow: 0, mdCol: 12, desiredColumn: 0 } }),
         {
           mdRow: 0,
           mdCol: 13,
@@ -835,7 +887,7 @@ describe("#moveMdCursor", () => {
       // "beta "
       // "[g]amma"
       assert.deepEqual(
-        move("right", { mdRow: 0, mdCol: 10, desiredColumn: 4 }),
+        move("right", { mdCursor: { mdRow: 0, mdCol: 10, desiredColumn: 4 } }),
         {
           mdRow: 0,
           mdCol: 11,
@@ -889,7 +941,9 @@ describe("#moveMdCursor", () => {
       // "[b]eta "
       // "gamma"
       assert.deepEqual(
-        move("line-start", { mdRow: 0, mdCol: 7, desiredColumn: 1 }),
+        move("line-start", {
+          mdCursor: { mdRow: 0, mdCol: 7, desiredColumn: 1 },
+        }),
         {
           mdRow: 0,
           mdCol: 6,
@@ -948,7 +1002,9 @@ describe("#moveMdCursor", () => {
       // "beta "
       // "gamma"
       assert.deepEqual(
-        move("line-end", { mdRow: 0, mdCol: 0, desiredColumn: 0 }),
+        move("line-end", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
         {
           mdRow: 0,
           mdCol: 5,
@@ -966,7 +1022,9 @@ describe("#moveMdCursor", () => {
       // "beta "
       // "[g]amma"
       assert.deepEqual(
-        move("line-start", { mdRow: 0, mdCol: 12, desiredColumn: 4 }),
+        move("line-start", {
+          mdCursor: { mdRow: 0, mdCol: 12, desiredColumn: 4 },
+        }),
         {
           mdRow: 0,
           mdCol: 11,
@@ -982,7 +1040,9 @@ describe("#moveMdCursor", () => {
       // "[o]ne "
       // "two"
       assert.deepEqual(
-        move("line-first-non-blank", { mdRow: 2, mdCol: 4, desiredColumn: 0 }),
+        move("line-first-non-blank", {
+          mdCursor: { mdRow: 2, mdCol: 4, desiredColumn: 0 },
+        }),
         {
           mdRow: 2,
           mdCol: 0,
@@ -1054,7 +1114,9 @@ describe("#moveMdCursor", () => {
       //   → desiredColumn 0
       // "alpha [b]eta gamma"
       assert.deepEqual(
-        move("word-forward", { mdRow: 0, mdCol: 0, desiredColumn: 0 }),
+        move("word-forward", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
         {
           mdRow: 0,
           mdCol: 6,
@@ -1069,7 +1131,9 @@ describe("#moveMdCursor", () => {
       // "one two"
       //   w lands on "[o]ne " of mdRow 2, desiredColumn 0
       assert.deepEqual(
-        move("word-forward", { mdRow: 0, mdCol: 11, desiredColumn: 0 }),
+        move("word-forward", {
+          mdCursor: { mdRow: 0, mdCol: 11, desiredColumn: 0 },
+        }),
         { mdRow: 2, mdCol: 0, desiredColumn: 0 },
       );
     });
@@ -1081,7 +1145,9 @@ describe("#moveMdCursor", () => {
       // "one "
       // "tw[o]"
       assert.deepEqual(
-        move("word-forward", { mdRow: 2, mdCol: 4, desiredColumn: 0 }),
+        move("word-forward", {
+          mdCursor: { mdRow: 2, mdCol: 4, desiredColumn: 0 },
+        }),
         {
           mdRow: 2,
           mdCol: 6,
@@ -1097,7 +1163,9 @@ describe("#moveMdCursor", () => {
       //   → mdRow 0, desiredColumn 0
       // "[g]amma"
       assert.deepEqual(
-        move("word-back", { mdRow: 2, mdCol: 0, desiredColumn: 0 }),
+        move("word-back", {
+          mdCursor: { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+        }),
         {
           mdRow: 0,
           mdCol: 11,
@@ -1110,7 +1178,9 @@ describe("#moveMdCursor", () => {
       // "[a]lpha beta gamma"
       //   b at the Document's first MdCell stays
       assert.deepEqual(
-        move("word-back", { mdRow: 0, mdCol: 0, desiredColumn: 0 }),
+        move("word-back", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
         {
           mdRow: 0,
           mdCol: 0,
@@ -1124,7 +1194,9 @@ describe("#moveMdCursor", () => {
       //   → desiredColumn 4
       // "alph[a] beta gamma"
       assert.deepEqual(
-        move("word-end", { mdRow: 0, mdCol: 0, desiredColumn: 0 }),
+        move("word-end", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
         {
           mdRow: 0,
           mdCol: 4,
@@ -1138,7 +1210,9 @@ describe("#moveMdCursor", () => {
       //   → desiredColumn 3
       // "alpha bet[a] gamma"
       assert.deepEqual(
-        move("word-end", { mdRow: 0, mdCol: 5, desiredColumn: 5 }),
+        move("word-end", {
+          mdCursor: { mdRow: 0, mdCol: 5, desiredColumn: 5 },
+        }),
         {
           mdRow: 0,
           mdCol: 9,
@@ -1152,7 +1226,9 @@ describe("#moveMdCursor", () => {
       //   → desiredColumn 0
       // "alpha [b]eta gamma"
       assert.deepEqual(
-        move("word-forward", { mdRow: 0, mdCol: 5, desiredColumn: 5 }),
+        move("word-forward", {
+          mdCursor: { mdRow: 0, mdCol: 5, desiredColumn: 5 },
+        }),
         {
           mdRow: 0,
           mdCol: 6,
@@ -1169,7 +1245,9 @@ describe("#moveMdCursor", () => {
       // "[o]ne "
       // "two"
       assert.deepEqual(
-        move("word-forward", { mdRow: 1, mdCol: 0, desiredColumn: 0 }),
+        move("word-forward", {
+          mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+        }),
         {
           mdRow: 2,
           mdCol: 0,
@@ -1185,7 +1263,9 @@ describe("#moveMdCursor", () => {
       //   → mdRow 0, desiredColumn 0
       // "[g]amma"
       assert.deepEqual(
-        move("word-back", { mdRow: 1, mdCol: 0, desiredColumn: 0 }),
+        move("word-back", {
+          mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+        }),
         {
           mdRow: 0,
           mdCol: 11,
@@ -1236,7 +1316,9 @@ describe("#moveMdCursor", () => {
       //   → desiredColumn 0
       // "alpha [b]eta gamma"
       assert.deepEqual(
-        move("word-forward", { mdRow: 0, mdCol: 4, desiredColumn: 4 }),
+        move("word-forward", {
+          mdCursor: { mdRow: 0, mdCol: 4, desiredColumn: 4 },
+        }),
         {
           mdRow: 0,
           mdCol: 6,
@@ -1318,7 +1400,9 @@ describe("#moveMdCursor", () => {
       // "beta "
       // "[g]amma"
       assert.deepEqual(
-        move("word-back", { mdRow: 0, mdCol: 13, desiredColumn: 2 }),
+        move("word-back", {
+          mdCursor: { mdRow: 0, mdCol: 13, desiredColumn: 2 },
+        }),
         {
           mdRow: 0,
           mdCol: 11,
@@ -1334,7 +1418,9 @@ describe("#moveMdCursor", () => {
       // "beta "
       // "gamma"
       assert.deepEqual(
-        move("word-back", { mdRow: 0, mdCol: 5, desiredColumn: 5 }),
+        move("word-back", {
+          mdCursor: { mdRow: 0, mdCol: 5, desiredColumn: 5 },
+        }),
         {
           mdRow: 0,
           mdCol: 0,
@@ -1398,7 +1484,9 @@ describe("#moveMdCursor", () => {
       // "bet[a] "
       // "gamma"
       assert.deepEqual(
-        move("word-end", { mdRow: 0, mdCol: 7, desiredColumn: 1 }),
+        move("word-end", {
+          mdCursor: { mdRow: 0, mdCol: 7, desiredColumn: 1 },
+        }),
         {
           mdRow: 0,
           mdCol: 9,
@@ -1416,7 +1504,9 @@ describe("#moveMdCursor", () => {
       // "bet[a] "
       // "gamma"
       assert.deepEqual(
-        move("word-end", { mdRow: 0, mdCol: 4, desiredColumn: 4 }),
+        move("word-end", {
+          mdCursor: { mdRow: 0, mdCol: 4, desiredColumn: 4 },
+        }),
         {
           mdRow: 0,
           mdCol: 9,
@@ -1434,7 +1524,9 @@ describe("#moveMdCursor", () => {
       // " "
       // "on[e] two"
       assert.deepEqual(
-        move("word-end", { mdRow: 1, mdCol: 0, desiredColumn: 0 }),
+        move("word-end", {
+          mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+        }),
         {
           mdRow: 2,
           mdCol: 2,
@@ -1449,7 +1541,9 @@ describe("#moveMdCursor", () => {
       // "one tw[o]"
       //   → stays at md (2,6), desiredColumn 2
       assert.deepEqual(
-        move("word-end", { mdRow: 2, mdCol: 6, desiredColumn: 6 }),
+        move("word-end", {
+          mdCursor: { mdRow: 2, mdCol: 6, desiredColumn: 6 },
+        }),
         {
           mdRow: 2,
           mdCol: 6,
@@ -1533,7 +1627,9 @@ describe("#moveMdCursor", () => {
       // "[o]ne "
       // "two"
       assert.deepEqual(
-        move("document-end", { mdRow: 0, mdCol: 0, desiredColumn: 0 }),
+        move("document-end", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
         {
           mdRow: 2,
           mdCol: 0,
@@ -1550,7 +1646,9 @@ describe("#moveMdCursor", () => {
       // "beta "
       // "gamma"
       assert.deepEqual(
-        move("document-start", { mdRow: 2, mdCol: 4, desiredColumn: 0 }),
+        move("document-start", {
+          mdCursor: { mdRow: 2, mdCol: 4, desiredColumn: 0 },
+        }),
         {
           mdRow: 0,
           mdCol: 0,
@@ -1634,7 +1732,9 @@ describe("#moveMdCursor", () => {
       // "two"
       //   rows 6, half 3 → the blank MdRow 1
       assert.deepEqual(
-        move("half-page-down", { mdRow: 0, mdCol: 0, desiredColumn: 0 }),
+        move("half-page-down", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
         {
           mdRow: 1,
           mdCol: 0,
@@ -1652,7 +1752,10 @@ describe("#moveMdCursor", () => {
       // "[b]eta "
       // "gamma"
       assert.deepEqual(
-        move("half-page-down", { mdRow: 0, mdCol: 0, desiredColumn: 0 }, 1),
+        move("half-page-down", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          rows: 1,
+        }),
         { mdRow: 0, mdCol: 6, desiredColumn: 0 },
       );
     });
@@ -1662,7 +1765,9 @@ describe("#moveMdCursor", () => {
       // "[t]wo"
       //   Ctrl-D clamps at the last ScreenRow, desiredColumn 0
       assert.deepEqual(
-        move("half-page-down", { mdRow: 2, mdCol: 0, desiredColumn: 0 }),
+        move("half-page-down", {
+          mdCursor: { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+        }),
         {
           mdRow: 2,
           mdCol: 4,
@@ -1683,7 +1788,9 @@ describe("#moveMdCursor", () => {
       // "[b]eta "
       // "gamma"
       assert.deepEqual(
-        move("half-page-up", { mdRow: 2, mdCol: 0, desiredColumn: 0 }),
+        move("half-page-up", {
+          mdCursor: { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+        }),
         {
           mdRow: 0,
           mdCol: 6,
@@ -1698,7 +1805,9 @@ describe("#moveMdCursor", () => {
       // "gamma"
       //   Ctrl-U clamps at the first ScreenRow
       assert.deepEqual(
-        move("half-page-up", { mdRow: 0, mdCol: 6, desiredColumn: 0 }),
+        move("half-page-up", {
+          mdCursor: { mdRow: 0, mdCol: 6, desiredColumn: 0 },
+        }),
         {
           mdRow: 0,
           mdCol: 0,
@@ -1716,7 +1825,10 @@ describe("#moveMdCursor", () => {
       // "beta "
       // "[g]amma"
       assert.deepEqual(
-        move("half-page-down", { mdRow: 0, mdCol: 0, desiredColumn: 0 }, 5),
+        move("half-page-down", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          rows: 5,
+        }),
         {
           mdRow: 0,
           mdCol: 11,
@@ -1734,7 +1846,10 @@ describe("#moveMdCursor", () => {
       // "[b]eta "
       // "gamma"
       assert.deepEqual(
-        move("half-page-down", { mdRow: 0, mdCol: 0, desiredColumn: 0 }, 2),
+        move("half-page-down", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          rows: 2,
+        }),
         {
           mdRow: 0,
           mdCol: 6,
@@ -1752,7 +1867,10 @@ describe("#moveMdCursor", () => {
       // "beta "
       // "gamm[a]"
       assert.deepEqual(
-        move("half-page-down", { mdRow: 0, mdCol: 0, desiredColumn: 5 }, 4),
+        move("half-page-down", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 5 },
+          rows: 4,
+        }),
         {
           mdRow: 0,
           mdCol: 15,
@@ -1768,7 +1886,9 @@ describe("#moveMdCursor", () => {
       // "one "
       // "tw[o]"
       assert.deepEqual(
-        move("half-page-down", { mdRow: 2, mdCol: 0, desiredColumn: 9 }),
+        move("half-page-down", {
+          mdCursor: { mdRow: 2, mdCol: 0, desiredColumn: 9 },
+        }),
         {
           mdRow: 2,
           mdCol: 6,
@@ -1789,7 +1909,10 @@ describe("#moveMdCursor", () => {
       // "beta "
       // "[g]amma"
       assert.deepEqual(
-        move("half-page-up", { mdRow: 2, mdCol: 0, desiredColumn: 0 }, 5),
+        move("half-page-up", {
+          mdCursor: { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+          rows: 5,
+        }),
         {
           mdRow: 0,
           mdCol: 11,
@@ -1807,7 +1930,10 @@ describe("#moveMdCursor", () => {
       // "beta "
       // "gamma"
       assert.deepEqual(
-        move("half-page-up", { mdRow: 0, mdCol: 6, desiredColumn: 0 }, 1),
+        move("half-page-up", {
+          mdCursor: { mdRow: 0, mdCol: 6, desiredColumn: 0 },
+          rows: 1,
+        }),
         {
           mdRow: 0,
           mdCol: 0,
@@ -1825,7 +1951,9 @@ describe("#moveMdCursor", () => {
       // "beta "
       // "gamma"
       assert.deepEqual(
-        move("half-page-up", { mdRow: 0, mdCol: 6, desiredColumn: 9 }),
+        move("half-page-up", {
+          mdCursor: { mdRow: 0, mdCol: 6, desiredColumn: 9 },
+        }),
         {
           mdRow: 0,
           mdCol: 5,
@@ -1861,6 +1989,204 @@ describe("#moveMdCursor", () => {
     });
   });
 
+  describe("when a motion has a count", () => {
+    it("repeats a vertical motion, crossing ScreenRows and clamping at the Document end", () => {
+      // "a[l]pha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "one "
+      // "two"
+      //   3j →
+      // "alpha "
+      // "beta "
+      // "gamma"
+      // "[ ]"
+      assert.deepEqual(
+        move("down", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          rows: 6,
+          count: 3,
+        }),
+        { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+      );
+      //   → 10j clamps on the last row
+      // "one "
+      // "[t]wo"
+      assert.deepEqual(
+        move("down", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          rows: 6,
+          count: 10,
+        }),
+        { mdRow: 2, mdCol: 4, desiredColumn: 0 },
+      );
+    });
+
+    it("repeats a horizontal motion, setting desiredColumn to the landed screen column", () => {
+      // "a[l]pha " → 3l
+      // "alp[h]a "
+      assert.deepEqual(
+        move("right", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          rows: 6,
+          count: 3,
+        }),
+        { mdRow: 0, mdCol: 3, desiredColumn: 3 },
+      );
+      // "gamm[a]" → 5l clamps on the last MdCell at screen column 4
+      // "gamm[a]"
+      assert.deepEqual(
+        move("right", {
+          mdCursor: { mdRow: 0, mdCol: 14, desiredColumn: 0 },
+          rows: 6,
+          count: 5,
+        }),
+        { mdRow: 0, mdCol: 15, desiredColumn: 4 },
+      );
+    });
+
+    it("repeats a word motion", () => {
+      // "alpha "
+      // "beta "
+      // "gamma"
+      //   from "[a]lpha " → 2w
+      // "alpha "
+      // "beta "
+      // "[g]amma" at screen column 0
+      assert.deepEqual(
+        move("word-forward", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          rows: 6,
+          count: 2,
+        }),
+        { mdRow: 0, mdCol: 11, desiredColumn: 0 },
+      );
+    });
+
+    it("repeats a half-page motion", () => {
+      // 4 rows, half = 2; 2 Ctrl-D = 4 rows
+      // "alpha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "[o]ne "
+      // "two"
+      assert.deepEqual(
+        move("half-page-down", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          rows: 4,
+          count: 2,
+        }),
+        { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("keeps desiredColumn unclamped across repeated vertical steps", () => {
+      // "alpha "
+      // "beta "
+      // "gamma"
+      //   from "[a]lpha " desiredColumn 5 → 2j
+      // "alpha "
+      // "beta "
+      // "gamm[a]" at screen column 4, desiredColumn still 5
+      assert.deepEqual(
+        move("down", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 5 },
+          rows: 6,
+          count: 2,
+        }),
+        { mdRow: 0, mdCol: 15, desiredColumn: 5 },
+      );
+    });
+
+    it("ignores a count on an absolute motion", () => {
+      // "alpha beta gam[m]a" → 5^
+      // "[a]lpha beta gamma"
+      assert.deepEqual(
+        move("line-first-non-blank", {
+          mdCursor: { mdRow: 0, mdCol: 14, desiredColumn: 4 },
+          rows: 6,
+          count: 5,
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+  });
+
+  describe("when addressing an MdRow with line-address", () => {
+    it("lands on the addressed MdRow's first non-blank MdCell", () => {
+      // "alpha "
+      // "beta "
+      // "gamma"
+      // "[ ]"
+      // "one "
+      // "two"
+      //   from "[a]lpha " → 2gg addresses MdRow 1's blank row
+      assert.deepEqual(
+        move("line-address", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          rows: 6,
+          count: 2,
+        }),
+        { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+      );
+      //   → 3G addresses MdRow 2 at "one"
+      assert.deepEqual(
+        move("line-address", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          rows: 6,
+          count: 3,
+        }),
+        { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("sets desiredColumn to the landed screen column", () => {
+      // cols 10:
+      // "  deep"
+      // "[ ]"
+      // ""
+      //   → line-address 1 → screen column 2
+      // "  d[e]ep"
+      assert.deepEqual(
+        moveIndented("line-address", { mdRow: 1, mdCol: 0, desiredColumn: 0 }),
+        { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+      );
+      // cols 6:
+      // "      "
+      // "deep"
+      // "      "
+      // "x"
+      //   from MdRow 1's blank row "[ ]" → line-address 1 at md col 6
+      // "      "
+      // "[d]eep" at screen column 0
+      assert.deepEqual(
+        moveOn(WRAPPED_INDENT_LINES, {
+          cols: 6,
+          motion: "line-address",
+          mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+          count: 1,
+        }),
+        { mdRow: 0, mdCol: 6, desiredColumn: 0 },
+      );
+    });
+
+    it("clamps an address past the last MdRow to it", () => {
+      // "one "
+      // "tw[o]"
+      //   → 99gg clamps to MdRow 2, first non-blank "o"
+      assert.deepEqual(
+        move("line-address", {
+          mdCursor: { mdRow: 2, mdCol: 6, desiredColumn: 2 },
+          rows: 6,
+          count: 99,
+        }),
+        { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+  });
+
   describe("when the MdCursor it is given is reused", () => {
     it("leaves the given MdCursor untouched", () => {
       // "[a]lpha "
@@ -1869,7 +2195,7 @@ describe("#moveMdCursor", () => {
       //   the input object still reads md (0,0), desiredColumn 5
       const mdCursor: MdCursor = { mdRow: 0, mdCol: 0, desiredColumn: 5 };
 
-      move("down", mdCursor);
+      move("down", { mdCursor: mdCursor });
 
       assert.deepEqual(mdCursor, { mdRow: 0, mdCol: 0, desiredColumn: 5 });
     });

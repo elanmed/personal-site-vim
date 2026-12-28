@@ -220,13 +220,13 @@ function pressState(
     };
   }
 
-  const { label, settled, resolution, repeat } = decision;
+  const { settled, resolution, repeat } = decision;
 
   if (resolution.kind === "pending") {
     return {
       mdCursor: settled.mdCursor,
       pointerDown: state.pointerDown,
-      pending: label,
+      pending: resolution.pending,
       message: null,
       helpOpen: state.helpOpen,
     };
@@ -298,6 +298,7 @@ function pressState(
       mdCursor: settled.mdCursor,
       motion: resolution.motion,
       viewport,
+      count: resolution.count,
     }),
     pointerDown: state.pointerDown,
     pending: "",

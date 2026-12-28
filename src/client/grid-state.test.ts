@@ -166,6 +166,126 @@ describe("#reducer", () => {
     });
   });
 
+  describe("when a count digit is pressed", () => {
+    it("holds the digit as pending and appends the next digit", () => {
+      const context = contextOf([rowOf("abcd")]);
+
+      const first = dispatchOf(makeState({}), {
+        type: "press",
+        press: key("3"),
+        repeat: false,
+        context,
+      });
+      assert.deepEqual(first, {
+        state: makeState({ pending: "3" }),
+        effects: [],
+      });
+
+      const second = dispatchOf(first.state, {
+        type: "press",
+        press: key("0"),
+        repeat: false,
+        context,
+      });
+      assert.deepEqual(second, {
+        state: makeState({ pending: "30" }),
+        effects: [],
+      });
+    });
+
+    it("holds a count and a g together as pending", () => {
+      const result = dispatchOf(makeState({ pending: "3" }), {
+        type: "press",
+        press: key("g"),
+        repeat: false,
+        context: contextOf([rowOf("abcd")]),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({ pending: "3g" }),
+        effects: [],
+      });
+    });
+  });
+
+  describe("when a counted motion fires", () => {
+    it("repeats the motion and clears the count", () => {
+      const result = dispatchOf(makeState({ pending: "3" }), {
+        type: "press",
+        press: key("j"),
+        repeat: false,
+        context: contextOf(rowsOf(5)),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({ mdCursor: cursor(3, 0) }),
+        effects: [
+          { type: "scroll-to-row", topScreenRow: 1 },
+          { type: "persist-cursor", mdCursor: cursor(3, 0) },
+        ],
+      });
+    });
+
+    it("addresses an MdRow with a counted gg", () => {
+      const result = dispatchOf(makeState({ pending: "3g" }), {
+        type: "press",
+        press: key("g"),
+        repeat: false,
+        context: contextOf(rowsOf(5)),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({ mdCursor: cursor(2, 0) }),
+        effects: [{ type: "persist-cursor", mdCursor: cursor(2, 0) }],
+      });
+    });
+
+    it("drops a count before an absolute target", () => {
+      const result = dispatchOf(
+        makeState({ mdCursor: cursor(0, 3), pending: "3" }),
+        {
+          type: "press",
+          press: key("^"),
+          repeat: false,
+          context: contextOf([rowOf("abcd")]),
+        },
+      );
+
+      assert.deepEqual(result, {
+        state: makeState({ mdCursor: cursor(0, 0) }),
+        effects: [{ type: "persist-cursor", mdCursor: cursor(0, 0) }],
+      });
+    });
+
+    it("drops a stray count and runs the action", () => {
+      const result = dispatchOf(makeState({ pending: "3" }), {
+        type: "press",
+        press: key("?"),
+        repeat: false,
+        context: contextOf([rowOf("abcd")]),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({ helpOpen: true }),
+        effects: [],
+      });
+    });
+
+    it("names only the key when a count precedes an unknown key", () => {
+      const result = dispatchOf(makeState({ pending: "3" }), {
+        type: "press",
+        press: key("x"),
+        repeat: false,
+        context: contextOf([rowOf("abcd")]),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({ message: "unknown key: x" }),
+        effects: [],
+      });
+    });
+  });
+
   describe("when gf completes on a linked cell", () => {
     it("asks for the internal route", () => {
       const rows = [
@@ -769,16 +889,17 @@ describe("#selectPressHandled", () => {
     );
   });
 
-  it("is false for a modifier, a prefix and an unbound key", () => {
+  it("is false for a modifier, a prefix, a digit and an unbound key", () => {
     const state = makeState({});
 
     assert.deepEqual(
       [
         selectPressHandled(state, key("Shift")),
         selectPressHandled(state, key("g")),
+        selectPressHandled(state, key("3")),
         selectPressHandled(state, key("x")),
       ],
-      [false, false, false],
+      [false, false, false, false],
     );
   });
 

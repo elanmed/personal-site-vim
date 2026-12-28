@@ -80,16 +80,18 @@ describe("#isIgnoredPress", () => {
 });
 
 describe("#resolveKey", () => {
-  it("resolves a single-key motion", () => {
+  it("resolves a single-key motion with count 1", () => {
     assert.deepEqual(resolveKey({ pending: "", label: "j" }), {
       kind: "motion",
       motion: "down",
+      count: 1,
     });
   });
 
-  it("waits for the second g", () => {
+  it("waits for the second g, holding the pending sequence", () => {
     assert.deepEqual(resolveKey({ pending: "", label: "g" }), {
       kind: "pending",
+      pending: "g",
     });
   });
 
@@ -97,6 +99,7 @@ describe("#resolveKey", () => {
     assert.deepEqual(resolveKey({ pending: "g", label: "g" }), {
       kind: "motion",
       motion: "document-start",
+      count: 1,
     });
   });
 
@@ -104,13 +107,14 @@ describe("#resolveKey", () => {
     assert.deepEqual(resolveKey({ pending: "g", label: "j" }), {
       kind: "motion",
       motion: "down",
+      count: 1,
     });
   });
 
   it("names an unmatched key in the message", () => {
-    assert.deepEqual(resolveKey({ pending: "", label: "5" }), {
+    assert.deepEqual(resolveKey({ pending: "", label: "x" }), {
       kind: "unmatched",
-      message: "unknown key: 5",
+      message: "unknown key: x",
     });
   });
 
@@ -155,6 +159,120 @@ describe("#resolveKey", () => {
       action: "toggle-help",
     });
   });
+
+  it("accumulates a digit into the pending sequence", () => {
+    assert.deepEqual(resolveKey({ pending: "", label: "3" }), {
+      kind: "pending",
+      pending: "3",
+    });
+  });
+
+  it("accumulates a second digit into a multi-digit count", () => {
+    assert.deepEqual(resolveKey({ pending: "3", label: "0" }), {
+      kind: "pending",
+      pending: "30",
+    });
+  });
+
+  it("reads 0 with no count as the line-start motion", () => {
+    assert.deepEqual(resolveKey({ pending: "", label: "0" }), {
+      kind: "motion",
+      motion: "line-start",
+      count: 1,
+    });
+  });
+
+  it("repeats a counted motion", () => {
+    assert.deepEqual(
+      [
+        { pending: "3", label: "j" },
+        { pending: "3", label: "ArrowDown" },
+        { pending: "3", label: "w" },
+        { pending: "2", label: "Ctrl-D" },
+      ].map(resolveKey),
+      [
+        { kind: "motion", motion: "down", count: 3 },
+        { kind: "motion", motion: "down", count: 3 },
+        { kind: "motion", motion: "word-forward", count: 3 },
+        { kind: "motion", motion: "half-page-down", count: 2 },
+      ],
+    );
+  });
+
+  it("holds a count before g in the pending sequence until the second g", () => {
+    assert.deepEqual(resolveKey({ pending: "3", label: "g" }), {
+      kind: "pending",
+      pending: "3g",
+    });
+  });
+
+  it("addresses an MdRow with count gg", () => {
+    assert.deepEqual(resolveKey({ pending: "5g", label: "g" }), {
+      kind: "motion",
+      motion: "line-address",
+      count: 5,
+    });
+  });
+
+  it("addresses an MdRow with count G", () => {
+    assert.deepEqual(resolveKey({ pending: "5", label: "G" }), {
+      kind: "motion",
+      motion: "line-address",
+      count: 5,
+    });
+  });
+
+  it("keeps 0 inside a count and drops the count on ^ and $", () => {
+    assert.deepEqual(
+      [
+        { pending: "30", label: "0" },
+        { pending: "3", label: "^" },
+        { pending: "30", label: "$" },
+      ].map(resolveKey),
+      [
+        { kind: "pending", pending: "300" },
+        { kind: "motion", motion: "line-first-non-blank", count: 1 },
+        { kind: "motion", motion: "line-end", count: 1 },
+      ],
+    );
+  });
+
+  it("drops a stray count and runs the binding", () => {
+    assert.deepEqual(
+      [
+        { pending: "3", label: "?" },
+        { pending: "3", label: "t" },
+        { pending: "3g", label: "f" },
+      ].map(resolveKey),
+      [
+        { kind: "action", action: "toggle-help" },
+        { kind: "action", action: "toggle-theme" },
+        { kind: "action", action: "follow-link" },
+      ],
+    );
+  });
+
+  it("names only the key when an unmatched key follows a count", () => {
+    assert.deepEqual(resolveKey({ pending: "3", label: "x" }), {
+      kind: "unmatched",
+      message: "unknown key: x",
+    });
+  });
+
+  it("drops a stray count before a key that forms no binding", () => {
+    assert.deepEqual(resolveKey({ pending: "3g", label: "j" }), {
+      kind: "motion",
+      motion: "down",
+      count: 1,
+    });
+  });
+
+  it("does not treat the help-only count row as a prefix", () => {
+    assert.deepEqual(resolveKey({ pending: "", label: "[" }), {
+      kind: "unmatched",
+      message: "unknown key: [",
+    });
+  });
 });
 
 describe("#resolveHelpKey", () => {
@@ -192,10 +310,21 @@ describe("#groupKeymap", () => {
           ["h/ArrowLeft", "j/ArrowDown", "k/ArrowUp", "l/ArrowRight"],
         ],
         ["word", "Word", ["w", "b", "e"]],
-        ["line", "Line", ["0", "^", "$", "gg", "G"]],
+        ["line", "Line", ["0", "^", "$", "gg", "G", "[count]"]],
         ["scroll", "Scroll", ["Ctrl-D", "Ctrl-U"]],
         ["links", "Links", ["gf"]],
       ],
     );
+  });
+
+  it("ends the Line group with the count rule row", () => {
+    const line = groupKeymap().find((section) => section.group === "line");
+
+    assert.deepEqual(line?.entries.at(-1), {
+      keys: ["[count]"],
+      action: null,
+      description: "repeat a motion; [count]gg and [count]G go to line [count]",
+      group: "line",
+    });
   });
 });

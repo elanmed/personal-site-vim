@@ -34,11 +34,26 @@ export const MOTIONS = [
   "word-end",
   "document-start",
   "document-end",
+  "line-address",
   "half-page-down",
   "half-page-up",
 ] as const;
 
 export type Motion = (typeof MOTIONS)[number];
+
+type SingleMotion = Exclude<Motion, "line-address">;
+
+export const COUNTED_MOTIONS: ReadonlySet<Motion> = new Set<Motion>([
+  "down",
+  "up",
+  "left",
+  "right",
+  "word-forward",
+  "word-back",
+  "word-end",
+  "half-page-down",
+  "half-page-up",
+]);
 
 export interface MoveOptions {
   mdRows: MdRow[];
@@ -46,6 +61,7 @@ export interface MoveOptions {
   mdCursor: MdCursor;
   motion: Motion;
   viewport: Viewport;
+  count: number;
 }
 
 export function toScreenCursor(
@@ -139,6 +155,33 @@ export function screenCursorAtPoint(
 }
 
 export function moveMdCursor(options: MoveOptions): MdCursor {
+  const { mdRows, screenRows, mdCursor, motion, viewport, count } = options;
+  assertAtRuntime(count >= 1);
+
+  if (motion === "line-address") {
+    return moveToLineAddress({ mdRows, screenRows, count });
+  }
+
+  const steps = COUNTED_MOTIONS.has(motion) ? count : 1;
+  let cursor = mdCursor;
+  for (let step = 0; step < steps; step++) {
+    const next = moveOnce({
+      mdRows,
+      screenRows,
+      mdCursor: cursor,
+      motion,
+      viewport,
+    });
+    if (sameMdCursor(cursor, next)) break;
+    cursor = next;
+  }
+
+  return cursor;
+}
+
+function moveOnce(
+  options: Omit<MoveOptions, "count" | "motion"> & { motion: SingleMotion },
+): MdCursor {
   const { mdRows, screenRows, mdCursor, motion, viewport } = options;
 
   switch (motion) {
@@ -202,18 +245,41 @@ export function moveMdCursor(options: MoveOptions): MdCursor {
     case "word-end":
       return placeCursor(screenRows, wordEnd(mdRows, mdCursor));
     case "document-start":
-      return placeCursor(screenRows, {
-        mdRow: 0,
-        mdCol: firstNonBlank(mdRowAt(mdRows, 0)),
+      return placeAtMdRow({ mdRows, screenRows, mdRow: 0 });
+    case "document-end":
+      return placeAtMdRow({
+        mdRows,
+        screenRows,
+        mdRow: mdRows.length - 1,
       });
-    case "document-end": {
-      const mdRow = mdRows.length - 1;
-      return placeCursor(screenRows, {
-        mdRow,
-        mdCol: firstNonBlank(mdRowAt(mdRows, mdRow)),
-      });
-    }
   }
+}
+
+function moveToLineAddress(options: {
+  mdRows: MdRow[];
+  screenRows: ScreenRow[];
+  count: number;
+}): MdCursor {
+  const { mdRows, screenRows, count } = options;
+
+  return placeAtMdRow({
+    mdRows,
+    screenRows,
+    mdRow: Math.min(count - 1, mdRows.length - 1),
+  });
+}
+
+function placeAtMdRow(options: {
+  mdRows: MdRow[];
+  screenRows: ScreenRow[];
+  mdRow: number;
+}): MdCursor {
+  const { mdRows, screenRows, mdRow } = options;
+
+  return placeCursor(screenRows, {
+    mdRow,
+    mdCol: firstNonBlank(mdRowAt(mdRows, mdRow)),
+  });
 }
 
 export function clampMdCursor(
@@ -310,6 +376,14 @@ function moveVertically(
     screenRow: screenCursor.screenRow + rowDelta,
     desiredColumn: mdCursor.desiredColumn,
   });
+}
+
+function sameMdCursor(a: MdCursor, b: MdCursor): boolean {
+  return (
+    a.mdRow === b.mdRow &&
+    a.mdCol === b.mdCol &&
+    a.desiredColumn === b.desiredColumn
+  );
 }
 
 function placeCursor(screenRows: ScreenRow[], position: MdPosition): MdCursor {

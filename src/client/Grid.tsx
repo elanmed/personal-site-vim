@@ -275,7 +275,7 @@ export function Grid({ page }: GridProps) {
       const context = contextAt(scroll);
       if (context === null) return;
 
-      if (selectPressHandled(state, event)) event.preventDefault();
+      if (selectPressHandled(store.getState(), event)) event.preventDefault();
 
       store.dispatch({
         type: "press",
@@ -289,7 +289,7 @@ export function Grid({ page }: GridProps) {
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [coarsePointer, contextAt, mdCursor, screenRows, state, store]);
+  }, [coarsePointer, contextAt, mdCursor, screenRows, store]);
 
   useEffect(() => {
     const scroll = scrollRef.current;
@@ -489,6 +489,8 @@ export function Grid({ page }: GridProps) {
         data-status=""
         data-group="StatusLine"
         style={{
+          display: "flex",
+          justifyContent: "space-between",
           height: cellH,
           lineHeight: `${String(cellH)}px`,
           paddingLeft:
@@ -498,6 +500,7 @@ export function Grid({ page }: GridProps) {
         }}
       >
         {selectStatusText(state, { route, widths })}
+        <span data-status-pending="">{state.pending}</span>
       </div>
       <HelpDialog open={helpOpen} onClose={closeHelp} />
     </div>
