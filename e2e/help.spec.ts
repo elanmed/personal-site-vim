@@ -56,7 +56,7 @@ test("the help dialog is a modal dialog rendering every binding from the keymap 
       .evaluateAll((els) =>
         els.map((el) => el.getAttribute("data-help-group")),
       ),
-  ).toEqual(["app", "move", "word", "line", "scroll", "links"]);
+  ).toEqual(["app", "move", "word", "line", "scroll", "links", "find"]);
   expect(await dialog.locator("h2").allTextContents()).toEqual([
     "App",
     "Move",
@@ -64,6 +64,7 @@ test("the help dialog is a modal dialog rendering every binding from the keymap 
     "Line",
     "Scroll",
     "Links",
+    "Find",
   ]);
   expect(
     await dialog
@@ -118,6 +119,14 @@ test("the help dialog is a modal dialog rendering every binding from the keymap 
     group: "links",
     keys: ["gf"],
     descriptions: ["follow the link under the cursor"],
+  });
+  await expectGroup(dialog, {
+    group: "find",
+    keys: ["f", "t"],
+    descriptions: [
+      "to the next matching character on the line",
+      "to just before the next matching character on the line",
+    ],
   });
   await expectGroup(dialog, {
     group: "app",

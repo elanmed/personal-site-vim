@@ -41,6 +41,10 @@ export const MOTIONS = [
 
 export type Motion = (typeof MOTIONS)[number];
 
+export const FIND_MOTIONS = ["find-forward", "find-till-forward"] as const;
+
+export type FindMotion = (typeof FIND_MOTIONS)[number];
+
 type SingleMotion = Exclude<Motion, "line-address">;
 
 export const COUNTED_MOTIONS: ReadonlySet<Motion> = new Set<Motion>([
@@ -54,6 +58,15 @@ export const COUNTED_MOTIONS: ReadonlySet<Motion> = new Set<Motion>([
   "half-page-down",
   "half-page-up",
 ]);
+
+export interface FindOptions {
+  mdRows: MdRow[];
+  screenRows: ScreenRow[];
+  mdCursor: MdCursor;
+  motion: FindMotion;
+  char: string;
+  count: number;
+}
 
 export interface MoveOptions {
   mdRows: MdRow[];
@@ -177,6 +190,20 @@ export function moveMdCursor(options: MoveOptions): MdCursor {
   }
 
   return cursor;
+}
+
+export function findMdCursor(options: FindOptions): MdCursor | null {
+  const { mdRows, screenRows, mdCursor, motion, char, count } = options;
+  assertAtRuntime(count >= 1);
+  const mdCol = findForwardCol(mdRowAt(mdRows, mdCursor.mdRow), {
+    from: mdCursor.mdCol,
+    char,
+    till: motion === "find-till-forward",
+    count,
+  });
+  if (mdCol === null) return null;
+
+  return placeCursor(screenRows, { mdRow: mdCursor.mdRow, mdCol });
 }
 
 function moveOnce(
@@ -400,6 +427,27 @@ function placeCursor(screenRows: ScreenRow[], position: MdPosition): MdCursor {
     mdCol: position.mdCol,
     desiredColumn: screenCursor.screenCol,
   };
+}
+
+function findForwardCol(
+  mdRow: MdRow,
+  options: { from: number; char: string; till: boolean; count: number },
+): number | null {
+  const { from, char, till, count } = options;
+  let found: number | null = null;
+  let matches = 0;
+
+  for (let mdCol = from + 1; mdCol < mdRow.length; mdCol++) {
+    const cell = mdRow[mdCol];
+    assertAtRuntime(cell !== undefined);
+    if (cell.ch !== char) continue;
+
+    matches++;
+    found = till ? mdCol - 1 : mdCol;
+    if (matches === count) break;
+  }
+
+  return found;
 }
 
 function halfPageRows(viewport: Viewport): number {

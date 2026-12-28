@@ -139,11 +139,59 @@ describe("#resolveKey", () => {
     });
   });
 
-  it("leaves a bare t unmatched for the find motions", () => {
-    assert.deepEqual(resolveKey({ pending: "", label: "t" }), {
-      kind: "unmatched",
-      message: "unknown key: t",
-    });
+  it("waits for a find's character argument, holding the sequence as pending (§12.2)", () => {
+    assert.deepEqual(
+      [
+        { pending: "", label: "f" },
+        { pending: "", label: "t" },
+        { pending: "3", label: "f" },
+      ].map(resolveKey),
+      [
+        { kind: "pending", pending: "f" },
+        { kind: "pending", pending: "t" },
+        { kind: "pending", pending: "3f" },
+      ],
+    );
+  });
+
+  it("resolves a find with the pressed character, motion and count (§12.2)", () => {
+    assert.deepEqual(
+      [
+        { pending: "f", label: "x" },
+        { pending: "t", label: "x" },
+        { pending: "3f", label: "x" },
+        { pending: "f", label: " " },
+        { pending: "f", label: "f" },
+        { pending: "f", label: "g" },
+        { pending: "f", label: "3" },
+      ].map(resolveKey),
+      [
+        { kind: "find", motion: "find-forward", char: "x", count: 1 },
+        { kind: "find", motion: "find-till-forward", char: "x", count: 1 },
+        { kind: "find", motion: "find-forward", char: "x", count: 3 },
+        { kind: "find", motion: "find-forward", char: " ", count: 1 },
+        { kind: "find", motion: "find-forward", char: "f", count: 1 },
+        { kind: "find", motion: "find-forward", char: "g", count: 1 },
+        { kind: "find", motion: "find-forward", char: "3", count: 1 },
+      ],
+    );
+  });
+
+  it("cancels a pending find whose argument is not one character (§12.2)", () => {
+    assert.deepEqual(
+      [
+        { pending: "f", label: "Ctrl-D" },
+        { pending: "3t", label: "ArrowDown" },
+        { pending: "f", label: "Enter" },
+        { pending: "f", label: "Esc" },
+      ].map(resolveKey),
+      [
+        { kind: "cancelled" },
+        { kind: "cancelled" },
+        { kind: "cancelled" },
+        { kind: "cancelled" },
+      ],
+    );
   });
 
   it("resolves a close key from the app group", () => {
@@ -320,6 +368,7 @@ describe("#groupKeymap", () => {
         ["line", "Line", ["0", "^", "$", "gg", "G", "[count]"]],
         ["scroll", "Scroll", ["Ctrl-D", "Ctrl-U"]],
         ["links", "Links", ["gf"]],
+        ["find", "Find", ["f", "t"]],
       ],
     );
   });

@@ -118,6 +118,14 @@ const KEYMAP_TABLE = [
     38,
     "| gf           | follow the link under the cursor                           |",
   ],
+  [
+    39,
+    "| f            | to the next matching character on the line                 |",
+  ],
+  [
+    40,
+    "| t            | to just before the next matching character on the line     |",
+  ],
 ] as const;
 
 test("the homepage intro renders at its own MdRows", async ({ page }) => {

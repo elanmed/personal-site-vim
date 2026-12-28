@@ -5,11 +5,13 @@ import {
   anchorMdCursor,
   clampCursorToViewport,
   clampMdCursor,
+  findMdCursor,
   moveMdCursor,
   screenCellAt,
   screenCursorAtPoint,
   toMdCursor,
   toScreenCursor,
+  type FindMotion,
   type MdCursor,
   type Motion,
 } from "#src/client/cursor.ts";
@@ -140,6 +142,26 @@ function moveOn(
     mdCursor: options.mdCursor,
     motion: options.motion,
     viewport: viewport(6),
+    count: options.count ?? 1,
+  });
+}
+
+function findOn(
+  mdRows: MdRow[],
+  options: {
+    motion: FindMotion;
+    char: string;
+    mdCursor: MdCursor;
+    cols?: number;
+    count?: number;
+  },
+): MdCursor | null {
+  return findMdCursor({
+    mdRows,
+    screenRows: layoutScreenRows(mdRows, options.cols ?? 10),
+    mdCursor: options.mdCursor,
+    motion: options.motion,
+    char: options.char,
     count: options.count ?? 1,
   });
 }
@@ -2347,6 +2369,237 @@ describe("#moveMdCursor", () => {
 
       assert.deepEqual(mdCursor, { mdRow: 0, mdCol: 0, desiredColumn: 5 });
     });
+  });
+});
+
+describe("#findMdCursor", () => {
+  it("lands f on the next MdCell whose ch matches (§12.2)", () => {
+    // "[a]b cd ef"
+    //   → char c, desiredColumn 3
+    // "ab [c]d ef"
+    assert.deepEqual(
+      findOn([lineOf("ab cd ef")], {
+        motion: "find-forward",
+        char: "c",
+        mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      }),
+      { mdRow: 0, mdCol: 3, desiredColumn: 3 },
+    );
+  });
+
+  it("reaches a match on another ScreenRow of the same wrapped MdRow (§12.2)", () => {
+    // "[a]lpha "
+    // "beta "
+    // "gamma"
+    //   → char g, desiredColumn 0
+    // "alpha "
+    // "beta "
+    // "[g]amma"
+    assert.deepEqual(
+      findOn(PAGE_LINES, {
+        motion: "find-forward",
+        char: "g",
+        cols: 6,
+        mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      }),
+      { mdRow: 0, mdCol: 11, desiredColumn: 0 },
+    );
+  });
+
+  it("stays on the MdRow, never reaching a match in another one (§12.2)", () => {
+    // "[a]lpha "
+    // "beta "
+    // "gamma"
+    // " "
+    // "one "
+    // "two"
+    //   → char o, which only the next MdRow holds
+    assert.equal(
+      findOn(PAGE_LINES, {
+        motion: "find-forward",
+        char: "o",
+        cols: 6,
+        mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      }),
+      null,
+    );
+  });
+
+  it("never wraps to its own MdRow's start (§12.2)", () => {
+    // "alpha "
+    // "beta "
+    // "gam[m]a"
+    //   → char l, which sits behind the MdCursor
+    assert.equal(
+      findOn(PAGE_LINES, {
+        motion: "find-forward",
+        char: "l",
+        cols: 6,
+        mdCursor: { mdRow: 0, mdCol: 14, desiredColumn: 2 },
+      }),
+      null,
+    );
+  });
+
+  it("matches case-sensitively (§12.2)", () => {
+    // "[A]b aB"
+    //   → char a
+    // "Ab [a]B"
+    // "[A]b aB"
+    //   → char A, which only sits behind the MdCursor
+    assert.deepEqual(
+      [
+        findOn([lineOf("Ab aB")], {
+          motion: "find-forward",
+          char: "a",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        findOn([lineOf("Ab aB")], {
+          motion: "find-forward",
+          char: "A",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+      ],
+      [{ mdRow: 0, mdCol: 3, desiredColumn: 3 }, null],
+    );
+  });
+
+  it("targets a blank (§12.2)", () => {
+    // "[a] [b](c)"
+    //   → char blank, desiredColumn 1
+    // "a[ ] [b](c)"
+    assert.deepEqual(
+      findOn([lineOf("a [b](c)")], {
+        motion: "find-forward",
+        char: " ",
+        mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      }),
+      { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+    );
+  });
+
+  it("targets a markup glyph (§12.2)", () => {
+    // "[*]x*"
+    //   → char *, desiredColumn 2
+    // "*x[*]"
+    assert.deepEqual(
+      findOn([lineOf("*x*")], {
+        motion: "find-forward",
+        char: "*",
+        mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      }),
+      { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+    );
+  });
+
+  it("lands t on the MdCell just before the match (§12.2)", () => {
+    // "[a]b cd ef"
+    //   → char c, desiredColumn 2
+    // "ab[ ]cd ef"
+    assert.deepEqual(
+      findOn([lineOf("ab cd ef")], {
+        motion: "find-till-forward",
+        char: "c",
+        mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      }),
+      { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+    );
+  });
+
+  it("lands t on the MdCursor's own MdCell when the match is the next one (§12.2)", () => {
+    // "[a]b"
+    //   → char b, desiredColumn 0
+    // "[a]b"
+    assert.deepEqual(
+      findOn([lineOf("ab")], {
+        motion: "find-till-forward",
+        char: "b",
+        mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      }),
+      { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+    );
+  });
+
+  it("repeats the find count times (§12.2)", () => {
+    // "[a] a a a"
+    //   → count 2, char a, desiredColumn 4
+    // "a a [a] a"
+    assert.deepEqual(
+      findOn([lineOf("a a a a")], {
+        motion: "find-forward",
+        char: "a",
+        count: 2,
+        mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      }),
+      { mdRow: 0, mdCol: 4, desiredColumn: 4 },
+    );
+  });
+
+  it("lands on the last match reached when the count runs past it (§12.2)", () => {
+    // "[a] a a a"
+    //   → count 9, char a, desiredColumn 6
+    // "a a a [a]"
+    assert.deepEqual(
+      findOn([lineOf("a a a a")], {
+        motion: "find-forward",
+        char: "a",
+        count: 9,
+        mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      }),
+      { mdRow: 0, mdCol: 6, desiredColumn: 6 },
+    );
+  });
+
+  it("counts a till past a match that sits next to the MdCursor (§12.2)", () => {
+    // "[x]xx"
+    //   → char x, count 2, desiredColumn 1
+    // "x[x]x"
+    assert.deepEqual(
+      findOn([lineOf("xxx")], {
+        motion: "find-till-forward",
+        char: "x",
+        count: 2,
+        mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      }),
+      { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+    );
+  });
+
+  it("repeats a till with its count, stopping just short of the last match (§12.2)", () => {
+    // "[a] a a a"
+    //   → count 9, char a, desiredColumn 5
+    // "a a a[ ]a"
+    assert.deepEqual(
+      findOn([lineOf("a a a a")], {
+        motion: "find-till-forward",
+        char: "a",
+        count: 9,
+        mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      }),
+      { mdRow: 0, mdCol: 5, desiredColumn: 5 },
+    );
+  });
+
+  it("returns null when no MdCell of the MdRow matches (§12.2)", () => {
+    // "[a]b cd ef"
+    //   → char z, which the MdRow never holds
+    // "[ ]"
+    //   → char a, on an empty MdRow
+    assert.deepEqual(
+      [
+        findOn([lineOf("ab cd ef")], {
+          motion: "find-forward",
+          char: "z",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        findOn([[]], {
+          motion: "find-forward",
+          char: "a",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+      ],
+      [null, null],
+    );
   });
 });
 

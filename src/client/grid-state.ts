@@ -4,6 +4,7 @@ import { isExternalUrl } from "#src/shared/utils.ts";
 import {
   anchorMdCursor,
   clampCursorToViewport,
+  findMdCursor,
   moveMdCursor,
   screenCursorAtPoint,
   toMdCursor,
@@ -29,6 +30,10 @@ import { linkAt } from "#src/client/links.ts";
 
 const DRAG_THRESHOLD = 4;
 const NO_LINK_MESSAGE = "no link under cursor";
+
+function noMatchMessage(char: string): string {
+  return `no "${char}" on line`;
+}
 
 export interface GridState {
   mdCursor: MdCursor | null;
@@ -128,7 +133,12 @@ export function selectPressHandled(state: GridState, press: KeyPress): boolean {
 
   const resolution = resolveKey({ pending: state.pending, label });
 
-  return resolution.kind === "motion" || resolution.kind === "action";
+  return (
+    resolution.kind === "motion" ||
+    resolution.kind === "find" ||
+    resolution.kind === "action" ||
+    resolution.kind === "cancelled"
+  );
 }
 
 export function statusWidths(mdRows: MdRow[]): StatusWidths {
@@ -282,6 +292,35 @@ function pressState(
       pointerDown: state.pointerDown,
       pending: "",
       message: null,
+      helpOpen: state.helpOpen,
+    };
+  }
+
+  if (resolution.kind === "cancelled") {
+    return {
+      mdCursor: settled.mdCursor,
+      pointerDown: state.pointerDown,
+      pending: "",
+      message: null,
+      helpOpen: state.helpOpen,
+    };
+  }
+
+  if (resolution.kind === "find") {
+    const found = findMdCursor({
+      mdRows: action.context.mdRows,
+      screenRows: action.context.screenRows,
+      mdCursor: settled.mdCursor,
+      motion: resolution.motion,
+      char: resolution.char,
+      count: resolution.count,
+    });
+
+    return {
+      mdCursor: found ?? settled.mdCursor,
+      pointerDown: state.pointerDown,
+      pending: "",
+      message: found === null ? noMatchMessage(resolution.char) : null,
       helpOpen: state.helpOpen,
     };
   }
@@ -507,7 +546,7 @@ function pressEffects(
     }
   }
 
-  if (resolution.kind === "motion") {
+  if (resolution.kind === "motion" || resolution.kind === "find") {
     const revealed = revealEffect(action.context, {
       mdCursor: next.mdCursor,
       topScreenRow: settled.topScreenRow,

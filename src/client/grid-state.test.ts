@@ -61,6 +61,10 @@ function key(label: string): KeyPress {
   return { key: label, ctrlKey: false, metaKey: false, altKey: false };
 }
 
+function ctrlKey(label: string): KeyPress {
+  return { key: label, ctrlKey: true, metaKey: false, altKey: false };
+}
+
 function makeState(options: StateOptions): GridState {
   return {
     mdCursor: options.mdCursor === undefined ? cursor(0, 0) : options.mdCursor,
@@ -339,6 +343,180 @@ describe("#reducer", () => {
       assert.deepEqual(result, {
         state: makeState({ message: "no link under cursor" }),
         effects: [],
+      });
+    });
+  });
+
+  describe("when f is pressed", () => {
+    it("holds f as pending until its character arrives, then lands on the match (§12.2)", () => {
+      const context = contextOf([rowOf("abcd")]);
+
+      const waiting = dispatchOf(makeState({}), {
+        type: "press",
+        press: key("f"),
+        repeat: false,
+        context,
+      });
+      assert.deepEqual(waiting, {
+        state: makeState({ pending: "f" }),
+        effects: [],
+      });
+
+      const landed = dispatchOf(waiting.state, {
+        type: "press",
+        press: key("c"),
+        repeat: false,
+        context,
+      });
+      assert.deepEqual(landed, {
+        state: makeState({ mdCursor: cursor(0, 2) }),
+        effects: [{ type: "persist-cursor", mdCursor: cursor(0, 2) }],
+      });
+    });
+  });
+
+  describe("when a find finds no match ahead", () => {
+    it("leaves the cursor put and reports the quoted character (§12.2, §13.2)", () => {
+      const context = contextOf([rowOf("abcd")]);
+
+      assert.deepEqual(
+        [key("z"), key(" ")].map((press) =>
+          dispatchOf(makeState({ pending: "f", mdCursor: cursor(0, 1) }), {
+            type: "press",
+            press,
+            repeat: false,
+            context,
+          }),
+        ),
+        [
+          {
+            state: makeState({
+              mdCursor: cursor(0, 1),
+              message: 'no "z" on line',
+            }),
+            effects: [],
+          },
+          {
+            state: makeState({
+              mdCursor: cursor(0, 1),
+              message: 'no " " on line',
+            }),
+            effects: [],
+          },
+        ],
+      );
+    });
+  });
+
+  describe("when a pending find's press is not one character", () => {
+    it("cancels the find, leaving the cursor put with no message (§12.2)", () => {
+      const context = contextOf([rowOf("abcd")]);
+
+      assert.deepEqual(
+        [key("ArrowDown"), key("Escape"), key("Enter"), ctrlKey("d")].map(
+          (press) =>
+            dispatchOf(makeState({ pending: "f", mdCursor: cursor(0, 1) }), {
+              type: "press",
+              press,
+              repeat: false,
+              context,
+            }),
+        ),
+        [
+          { state: makeState({ mdCursor: cursor(0, 1) }), effects: [] },
+          { state: makeState({ mdCursor: cursor(0, 1) }), effects: [] },
+          { state: makeState({ mdCursor: cursor(0, 1) }), effects: [] },
+          { state: makeState({ mdCursor: cursor(0, 1) }), effects: [] },
+        ],
+      );
+    });
+  });
+
+  describe("when a counted find fires", () => {
+    it("lands on the count's match, or on the last match ahead (§12.2)", () => {
+      const context = contextOf([rowOf("ab ac ad ae")], { cols: 12 });
+
+      assert.deepEqual(
+        ["2f", "9f"].map((pending) =>
+          dispatchOf(makeState({ pending, mdCursor: cursor(0, 0) }), {
+            type: "press",
+            press: key("a"),
+            repeat: false,
+            context,
+          }),
+        ),
+        [
+          {
+            state: makeState({ mdCursor: cursor(0, 6) }),
+            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 6) }],
+          },
+          {
+            state: makeState({ mdCursor: cursor(0, 9) }),
+            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 9) }],
+          },
+        ],
+      );
+    });
+  });
+
+  describe("when a counted find has one match ahead", () => {
+    it("lands on that match (§12.2)", () => {
+      const result = dispatchOf(
+        makeState({ pending: "2f", mdCursor: cursor(0, 0) }),
+        {
+          type: "press",
+          press: key("a"),
+          repeat: false,
+          context: contextOf([rowOf("ab ac")], { cols: 10 }),
+        },
+      );
+
+      assert.deepEqual(result, {
+        state: makeState({ mdCursor: cursor(0, 3) }),
+        effects: [{ type: "persist-cursor", mdCursor: cursor(0, 3) }],
+      });
+    });
+  });
+
+  describe("when t's character arrives", () => {
+    it("lands just before the next match (§12.2)", () => {
+      const result = dispatchOf(makeState({ pending: "t" }), {
+        type: "press",
+        press: key("c"),
+        repeat: false,
+        context: contextOf([rowOf("ab ac ad")], { cols: 10 }),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({ mdCursor: cursor(0, 3) }),
+        effects: [{ type: "persist-cursor", mdCursor: cursor(0, 3) }],
+      });
+    });
+  });
+
+  describe("when a find moves the cursor past the viewport", () => {
+    it("asks to scroll the revealed row into view (§11.4, §12.2)", () => {
+      const result = dispatchOf(
+        makeState({ pending: "f", mdCursor: cursor(0, 0) }),
+        {
+          type: "press",
+          press: key("n"),
+          repeat: false,
+          context: contextOf([rowOf("abcdefghijklmn")]),
+        },
+      );
+
+      assert.deepEqual(result, {
+        state: makeState({
+          mdCursor: { mdRow: 0, mdCol: 13, desiredColumn: 1 },
+        }),
+        effects: [
+          { type: "scroll-to-row", topScreenRow: 1 },
+          {
+            type: "persist-cursor",
+            mdCursor: { mdRow: 0, mdCol: 13, desiredColumn: 1 },
+          },
+        ],
       });
     });
   });
@@ -909,10 +1087,23 @@ describe("#selectPressHandled", () => {
       [
         selectPressHandled(state, key("Shift")),
         selectPressHandled(state, key("g")),
+        selectPressHandled(state, key("f")),
         selectPressHandled(state, key("3")),
         selectPressHandled(state, key("x")),
       ],
-      [false, false, false, false],
+      [false, false, false, false, false],
+    );
+  });
+
+  it("is true for a pending find's argument, including one that cancels it (§12.2)", () => {
+    const state = makeState({ pending: "f" });
+
+    assert.deepEqual(
+      [
+        selectPressHandled(state, key("x")),
+        selectPressHandled(state, key("ArrowDown")),
+      ],
+      [true, true],
     );
   });
 

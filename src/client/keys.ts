@@ -1,4 +1,11 @@
-import { COUNTED_MOTIONS, MOTIONS, type Motion } from "#src/client/cursor.ts";
+import { assertAtRuntime } from "#src/shared/asserts.ts";
+import {
+  COUNTED_MOTIONS,
+  FIND_MOTIONS,
+  MOTIONS,
+  type FindMotion,
+  type Motion,
+} from "#src/client/cursor.ts";
 
 export interface KeyPress {
   key: string;
@@ -14,6 +21,7 @@ export const KEYMAP_GROUPS = [
   "line",
   "scroll",
   "links",
+  "find",
 ] as const;
 
 export type KeymapGroup = (typeof KEYMAP_GROUPS)[number];
@@ -21,7 +29,7 @@ export type KeymapGroup = (typeof KEYMAP_GROUPS)[number];
 export type AppAction =
   "follow-link" | "toggle-theme" | "toggle-help" | "close-help";
 
-export type KeyAction = Motion | AppAction;
+export type KeyAction = Motion | AppAction | FindMotion;
 
 export interface KeymapEntry {
   keys: string[];
@@ -145,6 +153,18 @@ export const KEYMAP: KeymapEntry[] = [
     description: "follow the link under the cursor",
     group: "links",
   },
+  {
+    keys: ["f"],
+    action: "find-forward",
+    description: "to the next matching character on the line",
+    group: "find",
+  },
+  {
+    keys: ["t"],
+    action: "find-till-forward",
+    description: "to just before the next matching character on the line",
+    group: "find",
+  },
 ];
 
 const GROUP_HEADINGS: Record<KeymapGroup, string> = {
@@ -154,6 +174,7 @@ const GROUP_HEADINGS: Record<KeymapGroup, string> = {
   line: "Line",
   scroll: "Scroll",
   links: "Links",
+  find: "Find",
 };
 
 export interface KeymapGroupSection {
@@ -172,8 +193,10 @@ export function groupKeymap(): KeymapGroupSection[] {
 
 export type KeyResolution =
   | { kind: "motion"; motion: Motion; count: number }
+  | { kind: "find"; motion: FindMotion; char: string; count: number }
   | { kind: "action"; action: AppAction }
   | { kind: "pending"; pending: string }
+  | { kind: "cancelled" }
   | { kind: "unmatched"; message: string };
 
 export interface ResolveOptions {
@@ -217,12 +240,15 @@ export function resolveKey(options: ResolveOptions): KeyResolution {
     return { kind: "pending", pending: countText + label };
   }
 
+  const find = findAwaiting(partial);
+  if (find !== null) return resolveFind({ motion: find, countText, label });
+
   const combined = partial + label;
-  const binding = KEYMAP.find(
-    (candidate) =>
-      candidate.action !== null && candidate.keys.includes(combined),
-  );
+  const binding = bindingFor(combined);
   if (binding !== undefined && binding.action !== null) {
+    if (isFindMotion(binding.action)) {
+      return { kind: "pending", pending: countText + combined };
+    }
     return resolveBinding({ action: binding.action, countText });
   }
 
@@ -254,7 +280,7 @@ export function resolveHelpKey(
 }
 
 function resolveBinding(options: {
-  action: KeyAction;
+  action: Motion | AppAction;
   countText: string;
 }): KeyResolution {
   const { action, countText } = options;
@@ -263,13 +289,59 @@ function resolveBinding(options: {
 
   if (action === "document-start" || action === "document-end") {
     if (countText === "") return { kind: "motion", motion: action, count: 1 };
-    return { kind: "motion", motion: "line-address", count: Number(countText) };
+    return {
+      kind: "motion",
+      motion: "line-address",
+      count: countFrom(countText),
+    };
   }
   if (countText !== "" && COUNTED_MOTIONS.has(action)) {
-    return { kind: "motion", motion: action, count: Number(countText) };
+    return { kind: "motion", motion: action, count: countFrom(countText) };
   }
 
   return { kind: "motion", motion: action, count: 1 };
+}
+
+function countFrom(countText: string): number {
+  return countText === "" ? 1 : Number(countText);
+}
+
+function bindingFor(keys: string): KeymapEntry | undefined {
+  return KEYMAP.find(
+    (candidate) => candidate.action !== null && candidate.keys.includes(keys),
+  );
+}
+
+function findAwaiting(partial: string): FindMotion | null {
+  if (partial === "") return null;
+
+  const binding = bindingFor(partial);
+  if (binding === undefined || binding.action === null) return null;
+
+  return isFindMotion(binding.action) ? binding.action : null;
+}
+
+function resolveFind(options: {
+  motion: FindMotion;
+  countText: string;
+  label: string;
+}): KeyResolution {
+  const chars = Array.from(options.label);
+  if (chars.length !== 1) return { kind: "cancelled" };
+
+  const char = chars[0];
+  assertAtRuntime(char !== undefined);
+
+  return {
+    kind: "find",
+    motion: options.motion,
+    char,
+    count: countFrom(options.countText),
+  };
+}
+
+function isFindMotion(action: KeyAction): action is FindMotion {
+  return FIND_MOTIONS.some((motion) => motion === action);
 }
 
 function splitPending(pending: string): {
