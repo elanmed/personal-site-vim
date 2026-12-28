@@ -6,9 +6,11 @@ import {
   clampCursorToViewport,
   findMdCursor,
   moveMdCursor,
+  reversedFindMotion,
   screenCursorAtPoint,
   toMdCursor,
   toScreenCursor,
+  type FindMotion,
   type MdCursor,
 } from "#src/client/cursor.ts";
 import {
@@ -30,9 +32,15 @@ import { linkAt } from "#src/client/links.ts";
 
 const DRAG_THRESHOLD = 4;
 const NO_LINK_MESSAGE = "no link under cursor";
+const NO_PREVIOUS_FIND_MESSAGE = "no previous find";
 
 function noMatchMessage(char: string): string {
   return `no "${char}" on line`;
+}
+
+export interface LastFind {
+  char: string;
+  motion: FindMotion;
 }
 
 export interface GridState {
@@ -41,6 +49,7 @@ export interface GridState {
   pending: string;
   message: string | null;
   helpOpen: boolean;
+  lastFind: LastFind | null;
 }
 
 export interface GridContext {
@@ -83,6 +92,7 @@ export function initialState(options: {
     pending: "",
     message: null,
     helpOpen: options.helpOpen,
+    lastFind: null,
   };
 }
 
@@ -101,6 +111,7 @@ export function reducer(state: GridState, action: GridAction): GridState {
         pending: state.pending,
         message: state.message,
         helpOpen: state.helpOpen,
+        lastFind: state.lastFind,
       };
     case "click":
       return unchanged(state, clickState(state, action));
@@ -135,7 +146,7 @@ export function selectPressHandled(state: GridState, press: KeyPress): boolean {
 
   return (
     resolution.kind === "motion" ||
-    resolution.kind === "find" ||
+    isFindResolution(resolution) ||
     resolution.kind === "action" ||
     resolution.kind === "cancelled"
   );
@@ -227,6 +238,7 @@ function pressState(
       pending: decision.closes ? "" : state.pending,
       message: null,
       helpOpen: decision.closes ? false : state.helpOpen,
+      lastFind: state.lastFind,
     };
   }
 
@@ -239,6 +251,7 @@ function pressState(
       pending: resolution.pending,
       message: null,
       helpOpen: state.helpOpen,
+      lastFind: state.lastFind,
     };
   }
 
@@ -249,6 +262,7 @@ function pressState(
       pending: "",
       message: resolution.message,
       helpOpen: state.helpOpen,
+      lastFind: state.lastFind,
     };
   }
 
@@ -260,6 +274,7 @@ function pressState(
         pending: "",
         message: null,
         helpOpen: state.helpOpen,
+        lastFind: state.lastFind,
       };
     }
 
@@ -270,6 +285,7 @@ function pressState(
         pending: "",
         message: null,
         helpOpen: !state.helpOpen,
+        lastFind: state.lastFind,
       };
     }
 
@@ -284,6 +300,7 @@ function pressState(
         pending: "",
         message: target === undefined ? NO_LINK_MESSAGE : null,
         helpOpen: state.helpOpen,
+        lastFind: state.lastFind,
       };
     }
 
@@ -293,6 +310,7 @@ function pressState(
       pending: "",
       message: null,
       helpOpen: state.helpOpen,
+      lastFind: state.lastFind,
     };
   }
 
@@ -303,25 +321,41 @@ function pressState(
       pending: "",
       message: null,
       helpOpen: state.helpOpen,
+      lastFind: state.lastFind,
     };
   }
 
-  if (resolution.kind === "find") {
+  if (isFindResolution(resolution)) {
+    const find = findRequest({ resolution, lastFind: state.lastFind });
+
+    if (find === null) {
+      return {
+        mdCursor: settled.mdCursor,
+        pointerDown: state.pointerDown,
+        pending: "",
+        message: NO_PREVIOUS_FIND_MESSAGE,
+        helpOpen: state.helpOpen,
+        lastFind: state.lastFind,
+      };
+    }
+
     const found = findMdCursor({
       mdRows: action.context.mdRows,
       screenRows: action.context.screenRows,
       mdCursor: settled.mdCursor,
-      motion: resolution.motion,
-      char: resolution.char,
-      count: resolution.count,
+      motion: find.motion,
+      char: find.char,
+      count: find.count,
+      repeat: resolution.kind === "repeat-find",
     });
 
     return {
       mdCursor: found ?? settled.mdCursor,
       pointerDown: state.pointerDown,
       pending: "",
-      message: found === null ? noMatchMessage(resolution.char) : null,
+      message: found === null ? noMatchMessage(find.char) : null,
       helpOpen: state.helpOpen,
+      lastFind: find.lastFind,
     };
   }
 
@@ -343,6 +377,7 @@ function pressState(
     pending: "",
     message: null,
     helpOpen: state.helpOpen,
+    lastFind: state.lastFind,
   };
 }
 
@@ -417,6 +452,7 @@ function clickState(
       pending: state.pending,
       message: state.message,
       helpOpen: state.helpOpen,
+      lastFind: state.lastFind,
     };
   }
 
@@ -427,6 +463,7 @@ function clickState(
       pending: state.pending,
       message: state.message,
       helpOpen: state.helpOpen,
+      lastFind: state.lastFind,
     };
   }
 
@@ -436,6 +473,7 @@ function clickState(
     pending: "",
     message: state.message,
     helpOpen: state.helpOpen,
+    lastFind: state.lastFind,
   };
 }
 
@@ -461,6 +499,7 @@ function withMdCursor(state: GridState, mdCursor: MdCursor): GridState {
     pending: state.pending,
     message: state.message,
     helpOpen: state.helpOpen,
+    lastFind: state.lastFind,
   };
 }
 
@@ -474,6 +513,7 @@ function cursorModeState(
     pending: "",
     message: null,
     helpOpen: mdCursor === null ? false : state.helpOpen,
+    lastFind: state.lastFind,
   };
 }
 
@@ -486,6 +526,7 @@ function helpClosedState(state: GridState): GridState {
     pending: "",
     message: state.message,
     helpOpen: false,
+    lastFind: state.lastFind,
   };
 }
 
@@ -546,7 +587,7 @@ function pressEffects(
     }
   }
 
-  if (resolution.kind === "motion" || resolution.kind === "find") {
+  if (resolution.kind === "motion" || isFindResolution(resolution)) {
     const revealed = revealEffect(action.context, {
       mdCursor: next.mdCursor,
       topScreenRow: settled.topScreenRow,
@@ -697,8 +738,59 @@ function sameState(a: GridState, b: GridState): boolean {
     a.pointerDown === b.pointerDown &&
     a.pending === b.pending &&
     a.message === b.message &&
-    a.helpOpen === b.helpOpen
+    a.helpOpen === b.helpOpen &&
+    sameLastFind(a.lastFind, b.lastFind)
   );
+}
+
+type FindResolution = Extract<
+  KeyResolution,
+  { kind: "find" } | { kind: "repeat-find" }
+>;
+
+interface FindRequest {
+  motion: FindMotion;
+  char: string;
+  count: number;
+  lastFind: LastFind;
+}
+
+function isFindResolution(
+  resolution: KeyResolution,
+): resolution is FindResolution {
+  return resolution.kind === "find" || resolution.kind === "repeat-find";
+}
+
+function findRequest(options: {
+  resolution: FindResolution;
+  lastFind: LastFind | null;
+}): FindRequest | null {
+  const { resolution, lastFind } = options;
+
+  if (resolution.kind === "find") {
+    return {
+      motion: resolution.motion,
+      char: resolution.char,
+      count: resolution.count,
+      lastFind: { char: resolution.char, motion: resolution.motion },
+    };
+  }
+  if (lastFind === null) return null;
+
+  return {
+    motion: resolution.reverse
+      ? reversedFindMotion(lastFind.motion)
+      : lastFind.motion,
+    char: lastFind.char,
+    count: resolution.count,
+    lastFind,
+  };
+}
+
+function sameLastFind(a: LastFind | null, b: LastFind | null): boolean {
+  if (a === null || b === null) return a === b;
+
+  return a.char === b.char && a.motion === b.motion;
 }
 
 function unchanged(previous: GridState, next: GridState): GridState {

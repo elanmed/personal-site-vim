@@ -210,6 +210,23 @@ describe("#resolveKey", () => {
     );
   });
 
+  it("resolves ; and , to a find repeat, keeping the count (§12.2)", () => {
+    assert.deepEqual(
+      [
+        { pending: "", label: ";" },
+        { pending: "", label: "," },
+        { pending: "3", label: ";" },
+        { pending: "2", label: "," },
+      ].map(resolveKey),
+      [
+        { kind: "repeat-find", reverse: false, count: 1 },
+        { kind: "repeat-find", reverse: true, count: 1 },
+        { kind: "repeat-find", reverse: false, count: 3 },
+        { kind: "repeat-find", reverse: true, count: 2 },
+      ],
+    );
+  });
+
   it("resolves a close key from the app group", () => {
     assert.deepEqual(resolveKey({ pending: "", label: "Esc" }), {
       kind: "action",
@@ -357,10 +374,10 @@ describe("#resolveHelpKey", () => {
 
   it("ignores motions, other app actions and unmatched keys", () => {
     assert.deepEqual(
-      ["j", "^", "Ctrl-D", "gf", "t", "x", "g", "q"].map((label) =>
+      ["j", "^", "Ctrl-D", "gf", "t", ";", ",", "x", "g", "q"].map((label) =>
         resolveHelpKey(label),
       ),
-      [null, null, null, null, null, null, null, null],
+      [null, null, null, null, null, null, null, null, null, null],
     );
   });
 });
@@ -384,7 +401,7 @@ describe("#groupKeymap", () => {
         ["line", "Line", ["0", "^", "$", "gg", "G", "[count]"]],
         ["scroll", "Scroll", ["Ctrl-D", "Ctrl-U"]],
         ["links", "Links", ["gf"]],
-        ["find", "Find", ["f", "t", "F", "T"]],
+        ["find", "Find", ["f", "t", "F", "T", ";", ","]],
       ],
     );
   });

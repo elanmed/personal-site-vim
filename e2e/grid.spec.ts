@@ -6,6 +6,7 @@ import {
   expectScrolled,
   expectStatus,
   expectViewport,
+  gotoRoute,
   gridMutationCount,
   NARROW_WINDOW,
   TALL_NARROW_WINDOW,
@@ -789,6 +790,112 @@ test("a find's argument that is not one character cancels it (§12.2)", async ({
   await expectCursor(page, { screenRow: 8, screenCol: 0, ch: "[" });
 });
 
+test("; repeats the last find and , repeats it backwards (§12.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/links" });
+  await page.keyboard.press("7");
+  await page.keyboard.press("G");
+
+  await page.keyboard.press("f");
+  await page.keyboard.press("e");
+  await expectCursor(page, { screenRow: 8, screenCol: 4, ch: "e" });
+
+  await page.keyboard.press(";");
+  await expectCursor(page, { screenRow: 8, screenCol: 10, ch: "e" });
+
+  await page.keyboard.press(",");
+  await expectCursor(page, { screenRow: 8, screenCol: 4, ch: "e" });
+
+  await page.keyboard.press(";");
+  await expectCursor(page, { screenRow: 8, screenCol: 10, ch: "e" });
+  await expectStatus(page, "/links  7:11  NORMAL");
+});
+
+test("; repeats a till find and , repeats it backwards (§12.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/links" });
+  await page.keyboard.press("7");
+  await page.keyboard.press("G");
+
+  await page.keyboard.press("t");
+  await page.keyboard.press("e");
+  await expectStatus(page, "/links  7:4   NORMAL");
+
+  await page.keyboard.press(";");
+  await expectStatus(page, "/links  7:10  NORMAL");
+
+  await page.keyboard.press(",");
+  await expectStatus(page, "/links  7:6   NORMAL");
+});
+
+test("a counted ; lands on the count's match and clamps at the last (§12.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/links" });
+  await page.keyboard.press("1");
+  await page.keyboard.press("G");
+
+  await page.keyboard.press("f");
+  await page.keyboard.press("e");
+  await expectStatus(page, "/links  1:4   NORMAL");
+
+  await page.keyboard.press("3");
+  await page.keyboard.press(";");
+  await expectStatus(page, "/links  1:26  NORMAL");
+
+  await page.keyboard.press("9");
+  await page.keyboard.press("9");
+  await page.keyboard.press(";");
+  await expectStatus(page, "/links  1:39  NORMAL");
+
+  await page.keyboard.press(",");
+  await expectStatus(page, "/links  1:35  NORMAL");
+});
+
+test("; and , before any find report no previous find and leave the Cursor put (§12.2, §13.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/links" });
+  await page.keyboard.press("l");
+  await expectStatus(page, "/links  1:2   NORMAL");
+
+  await page.keyboard.press(";");
+  await expectStatus(page, "no previous find");
+
+  await page.keyboard.press(",");
+  await expectStatus(page, "no previous find");
+
+  await page.keyboard.press("l");
+  await expectStatus(page, "/links  1:3   NORMAL");
+});
+
+test("a reload or a route change forgets the last find (§12.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/links" });
+  await page.keyboard.press("7");
+  await page.keyboard.press("G");
+  await page.keyboard.press("f");
+  await page.keyboard.press("e");
+  await expectCursor(page, { screenRow: 8, screenCol: 4, ch: "e" });
+
+  await reload(page);
+  await page.keyboard.press(";");
+  await expectStatus(page, "no previous find");
+
+  await page.keyboard.press("g");
+  await page.keyboard.press("g");
+  await page.keyboard.press("f");
+  await page.keyboard.press("e");
+  await expectStatus(page, "/links  1:4   NORMAL");
+
+  await gotoRoute(page, "/blog");
+  await page.keyboard.press(";");
+  await expectStatus(page, "no previous find");
+});
+
 test("the Cursor Cell pulses (§12.3)", async ({ page }) => {
   await boot(page);
 
@@ -1013,7 +1120,7 @@ test("a count addresses an MdRow with gg and G, clamping past the last row (§12
   await page.keyboard.press("9");
   await page.keyboard.press("9");
   await page.keyboard.press("G");
-  await expectStatus(page, "/  43:1    NORMAL");
+  await expectStatus(page, "/  45:1    NORMAL");
   expect(await cursorPosition(page)).toMatchObject({
     screenCol: 0,
     ch: "|",
@@ -1034,7 +1141,7 @@ test("0 alone stays line-start and absolute targets drop a count (§12.2)", asyn
   await expectStatus(page, "/   1:1    NORMAL");
 
   await page.keyboard.press("G");
-  await expectStatus(page, "/  43:1    NORMAL");
+  await expectStatus(page, "/  45:1    NORMAL");
 
   await page.keyboard.press("0");
   await page.keyboard.press("g");
@@ -1136,7 +1243,7 @@ test("windows Rows: the visible ones plus an overscan of 4 (§11.2)", async ({
   expect(await viewport(page)).toEqual({
     topRow: 0,
     visibleRows: 6,
-    totalRows: 139,
+    totalRows: 147,
     cols: 23,
   });
   const indices = await renderedRowIndices(page);

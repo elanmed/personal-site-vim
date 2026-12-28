@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { MdCursor } from "#src/client/cursor.ts";
+import type { FindMotion, MdCursor } from "#src/client/cursor.ts";
 import { layoutScreenRows, type Point } from "#src/client/geometry.ts";
 import type {
   GridAction,
   GridContext,
   GridEffect,
   GridState,
+  LastFind,
 } from "#src/client/grid-state.ts";
 import {
   effectsOf,
@@ -30,6 +31,7 @@ interface StateOptions {
   pending?: string;
   message?: string | null;
   helpOpen?: boolean;
+  lastFind?: LastFind | null;
 }
 
 interface ContextOptions {
@@ -57,6 +59,10 @@ function cursor(mdRow: number, mdCol: number): MdCursor {
   return { mdRow, mdCol, desiredColumn: mdCol };
 }
 
+function lastFind(char: string, motion: FindMotion): LastFind {
+  return { char, motion };
+}
+
 function key(label: string): KeyPress {
   return { key: label, ctrlKey: false, metaKey: false, altKey: false };
 }
@@ -72,6 +78,7 @@ function makeState(options: StateOptions): GridState {
     pending: options.pending ?? "",
     message: options.message === undefined ? null : options.message,
     helpOpen: options.helpOpen ?? false,
+    lastFind: options.lastFind ?? null,
   };
 }
 
@@ -102,6 +109,7 @@ describe("#initialState", () => {
       pending: "",
       message: null,
       helpOpen: true,
+      lastFind: null,
     });
   });
 
@@ -112,6 +120,7 @@ describe("#initialState", () => {
       pending: "",
       message: null,
       helpOpen: false,
+      lastFind: null,
     });
   });
 });
@@ -369,7 +378,10 @@ describe("#reducer", () => {
         context,
       });
       assert.deepEqual(landed, {
-        state: makeState({ mdCursor: cursor(0, 2) }),
+        state: makeState({
+          mdCursor: cursor(0, 2),
+          lastFind: lastFind("c", "find-forward"),
+        }),
         effects: [{ type: "persist-cursor", mdCursor: cursor(0, 2) }],
       });
     });
@@ -393,6 +405,7 @@ describe("#reducer", () => {
             state: makeState({
               mdCursor: cursor(0, 1),
               message: 'no "z" on line',
+              lastFind: lastFind("z", "find-forward"),
             }),
             effects: [],
           },
@@ -400,6 +413,7 @@ describe("#reducer", () => {
             state: makeState({
               mdCursor: cursor(0, 1),
               message: 'no " " on line',
+              lastFind: lastFind(" ", "find-forward"),
             }),
             effects: [],
           },
@@ -447,11 +461,17 @@ describe("#reducer", () => {
         ),
         [
           {
-            state: makeState({ mdCursor: cursor(0, 6) }),
+            state: makeState({
+              mdCursor: cursor(0, 6),
+              lastFind: lastFind("a", "find-forward"),
+            }),
             effects: [{ type: "persist-cursor", mdCursor: cursor(0, 6) }],
           },
           {
-            state: makeState({ mdCursor: cursor(0, 9) }),
+            state: makeState({
+              mdCursor: cursor(0, 9),
+              lastFind: lastFind("a", "find-forward"),
+            }),
             effects: [{ type: "persist-cursor", mdCursor: cursor(0, 9) }],
           },
         ],
@@ -472,7 +492,10 @@ describe("#reducer", () => {
       );
 
       assert.deepEqual(result, {
-        state: makeState({ mdCursor: cursor(0, 3) }),
+        state: makeState({
+          mdCursor: cursor(0, 3),
+          lastFind: lastFind("a", "find-forward"),
+        }),
         effects: [{ type: "persist-cursor", mdCursor: cursor(0, 3) }],
       });
     });
@@ -488,7 +511,10 @@ describe("#reducer", () => {
       });
 
       assert.deepEqual(result, {
-        state: makeState({ mdCursor: cursor(0, 3) }),
+        state: makeState({
+          mdCursor: cursor(0, 3),
+          lastFind: lastFind("c", "find-till-forward"),
+        }),
         effects: [{ type: "persist-cursor", mdCursor: cursor(0, 3) }],
       });
     });
@@ -512,11 +538,17 @@ describe("#reducer", () => {
         ),
         [
           {
-            state: makeState({ mdCursor: cursor(0, 1) }),
+            state: makeState({
+              mdCursor: cursor(0, 1),
+              lastFind: lastFind("b", "find-backward"),
+            }),
             effects: [{ type: "persist-cursor", mdCursor: cursor(0, 1) }],
           },
           {
-            state: makeState({ mdCursor: cursor(0, 2) }),
+            state: makeState({
+              mdCursor: cursor(0, 2),
+              lastFind: lastFind("b", "find-till-backward"),
+            }),
             effects: [{ type: "persist-cursor", mdCursor: cursor(0, 2) }],
           },
         ],
@@ -545,6 +577,7 @@ describe("#reducer", () => {
             state: makeState({
               mdCursor: cursor(0, 0),
               message: 'no "z" on line',
+              lastFind: lastFind("z", "find-backward"),
             }),
             effects: [],
           },
@@ -552,6 +585,7 @@ describe("#reducer", () => {
             state: makeState({
               mdCursor: cursor(0, 0),
               message: 'no " " on line',
+              lastFind: lastFind(" ", "find-till-backward"),
             }),
             effects: [],
           },
@@ -575,15 +609,234 @@ describe("#reducer", () => {
         ),
         [
           {
-            state: makeState({ mdCursor: cursor(0, 3) }),
+            state: makeState({
+              mdCursor: cursor(0, 3),
+              lastFind: lastFind("a", "find-backward"),
+            }),
             effects: [{ type: "persist-cursor", mdCursor: cursor(0, 3) }],
           },
           {
-            state: makeState({ mdCursor: cursor(0, 0) }),
+            state: makeState({
+              mdCursor: cursor(0, 0),
+              lastFind: lastFind("a", "find-backward"),
+            }),
             effects: [{ type: "persist-cursor", mdCursor: cursor(0, 0) }],
           },
         ],
       );
+    });
+  });
+
+  describe("when ; repeats the last find", () => {
+    it("lands on the next match in the same direction, keeping find-or-till (§12.2)", () => {
+      const context = contextOf([rowOf("ab ac ad ae")], { cols: 12 });
+
+      assert.deepEqual(
+        (["find-forward", "find-till-forward"] as const).map((motion) =>
+          dispatchOf(
+            makeState({
+              mdCursor: cursor(0, 0),
+              lastFind: lastFind("a", motion),
+            }),
+            { type: "press", press: key(";"), repeat: false, context },
+          ),
+        ),
+        [
+          {
+            state: makeState({
+              mdCursor: cursor(0, 3),
+              lastFind: lastFind("a", "find-forward"),
+            }),
+            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 3) }],
+          },
+          {
+            state: makeState({
+              mdCursor: cursor(0, 2),
+              lastFind: lastFind("a", "find-till-forward"),
+            }),
+            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 2) }],
+          },
+        ],
+      );
+    });
+  });
+
+  describe("when ; repeats a till find", () => {
+    it("lands before the next match, past the one it landed short of (§12.2)", () => {
+      const result = dispatchOf(
+        makeState({
+          mdCursor: cursor(0, 2),
+          lastFind: lastFind("a", "find-till-forward"),
+        }),
+        {
+          type: "press",
+          press: key(";"),
+          repeat: false,
+          context: contextOf([rowOf("ab ac ad ae")], { cols: 12 }),
+        },
+      );
+
+      assert.deepEqual(result, {
+        state: makeState({
+          mdCursor: cursor(0, 5),
+          lastFind: lastFind("a", "find-till-forward"),
+        }),
+        effects: [{ type: "persist-cursor", mdCursor: cursor(0, 5) }],
+      });
+    });
+  });
+
+  describe("when a till repeat has no match beyond the one it landed short of", () => {
+    it("leaves the cursor put and quotes the character (§12.2, §13.2)", () => {
+      const result = dispatchOf(
+        makeState({
+          mdCursor: cursor(0, 2),
+          lastFind: lastFind("a", "find-till-forward"),
+        }),
+        {
+          type: "press",
+          press: key(";"),
+          repeat: false,
+          context: contextOf([rowOf("ab ac")], { cols: 10 }),
+        },
+      );
+
+      assert.deepEqual(result, {
+        state: makeState({
+          mdCursor: cursor(0, 2),
+          message: 'no "a" on line',
+          lastFind: lastFind("a", "find-till-forward"),
+        }),
+        effects: [],
+      });
+    });
+  });
+
+  describe("when , repeats the last find in the opposite direction", () => {
+    it("lands fo then , as Fo, and to then , as To (§12.2)", () => {
+      const context = contextOf([rowOf("ab ac ad ae")], { cols: 12 });
+
+      assert.deepEqual(
+        (["find-forward", "find-till-forward"] as const).map((motion) =>
+          dispatchOf(
+            makeState({
+              mdCursor: cursor(0, 6),
+              lastFind: lastFind("a", motion),
+            }),
+            { type: "press", press: key(","), repeat: false, context },
+          ),
+        ),
+        [
+          {
+            state: makeState({
+              mdCursor: cursor(0, 3),
+              lastFind: lastFind("a", "find-forward"),
+            }),
+            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 3) }],
+          },
+          {
+            state: makeState({
+              mdCursor: cursor(0, 4),
+              lastFind: lastFind("a", "find-till-forward"),
+            }),
+            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 4) }],
+          },
+        ],
+      );
+    });
+  });
+
+  describe("when ; or , is pressed before any find", () => {
+    it("leaves the cursor put and reports no previous find (§12.2, §13.2)", () => {
+      const context = contextOf([rowOf("abcd")]);
+
+      assert.deepEqual(
+        [key(";"), key(",")].map((press) =>
+          dispatchOf(makeState({ mdCursor: cursor(0, 1) }), {
+            type: "press",
+            press,
+            repeat: false,
+            context,
+          }),
+        ),
+        [
+          {
+            state: makeState({
+              mdCursor: cursor(0, 1),
+              message: "no previous find",
+            }),
+            effects: [],
+          },
+          {
+            state: makeState({
+              mdCursor: cursor(0, 1),
+              message: "no previous find",
+            }),
+            effects: [],
+          },
+        ],
+      );
+    });
+  });
+
+  describe("when a counted ; fires", () => {
+    it("lands on the count's match, or on the last match reached (§12.2)", () => {
+      const context = contextOf([rowOf("ab ac ad ae")], { cols: 12 });
+
+      assert.deepEqual(
+        ["3", "9"].map((count) =>
+          dispatchOf(
+            makeState({
+              pending: count,
+              mdCursor: cursor(0, 0),
+              lastFind: lastFind("a", "find-forward"),
+            }),
+            { type: "press", press: key(";"), repeat: false, context },
+          ),
+        ),
+        [
+          {
+            state: makeState({
+              mdCursor: cursor(0, 9),
+              lastFind: lastFind("a", "find-forward"),
+            }),
+            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 9) }],
+          },
+          {
+            state: makeState({
+              mdCursor: cursor(0, 9),
+              lastFind: lastFind("a", "find-forward"),
+            }),
+            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 9) }],
+          },
+        ],
+      );
+    });
+  });
+
+  describe("when ; finds no match ahead", () => {
+    it("leaves the cursor put and quotes the last find's character (§12.2, §13.2)", () => {
+      const result = dispatchOf(
+        makeState({
+          mdCursor: cursor(0, 1),
+          lastFind: lastFind("z", "find-forward"),
+        }),
+        {
+          type: "press",
+          press: key(";"),
+          repeat: false,
+          context: contextOf([rowOf("abcd")]),
+        },
+      );
+
+      assert.deepEqual(result, {
+        state: makeState({
+          mdCursor: cursor(0, 1),
+          message: 'no "z" on line',
+          lastFind: lastFind("z", "find-forward"),
+        }),
+        effects: [],
+      });
     });
   });
 
@@ -602,6 +855,7 @@ describe("#reducer", () => {
       assert.deepEqual(result, {
         state: makeState({
           mdCursor: { mdRow: 0, mdCol: 13, desiredColumn: 1 },
+          lastFind: lastFind("n", "find-forward"),
         }),
         effects: [
           { type: "scroll-to-row", topScreenRow: 1 },
@@ -1168,8 +1422,9 @@ describe("#selectPressHandled", () => {
       [
         selectPressHandled(state, key("j")),
         selectPressHandled(state, key("?")),
+        selectPressHandled(state, key(";")),
       ],
-      [true, true],
+      [true, true, true],
     );
   });
 

@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  FIND_MOTIONS,
   MD_ORIGIN,
   anchorMdCursor,
   clampCursorToViewport,
   clampMdCursor,
   findMdCursor,
   moveMdCursor,
+  reversedFindMotion,
   screenCellAt,
   screenCursorAtPoint,
   toMdCursor,
@@ -154,6 +156,7 @@ function findOn(
     mdCursor: MdCursor;
     cols?: number;
     count?: number;
+    repeat?: boolean;
   },
 ): MdCursor | null {
   return findMdCursor({
@@ -163,6 +166,7 @@ function findOn(
     motion: options.motion,
     char: options.char,
     count: options.count ?? 1,
+    repeat: options.repeat ?? false,
   });
 }
 
@@ -2788,6 +2792,90 @@ describe("#findMdCursor", () => {
       ],
       [null, null],
     );
+  });
+  describe("when it repeats a till find", () => {
+    it("moves past the match it landed short of (§12.2)", () => {
+      // "[a]aa"
+      //   → a repeat's till a, which lands short of the second a
+      // "a[a]a"
+      assert.deepEqual(
+        findOn([lineOf("aaa")], {
+          motion: "find-till-forward",
+          char: "a",
+          repeat: true,
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+      );
+      // "aa[a]"
+      //   → a repeat's till a backwards, which lands after the second a
+      // "a[a]a"
+      assert.deepEqual(
+        findOn([lineOf("aaa")], {
+          motion: "find-till-backward",
+          char: "a",
+          repeat: true,
+          mdCursor: { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+        }),
+        { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+      );
+    });
+
+    it("repeats its single step for the count (§12.2)", () => {
+      // "[a]aaa"
+      //   → a repeat's till a, count 2
+      // "aa[a]a"
+      assert.deepEqual(
+        findOn([lineOf("aaaa")], {
+          motion: "find-till-forward",
+          char: "a",
+          count: 2,
+          repeat: true,
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+      );
+    });
+
+    it("lands on a match beside the Cursor when repeating a forward find (§12.2)", () => {
+      // "[a]aa"
+      //   → a repeat's forward a
+      // "a[a]a"
+      assert.deepEqual(
+        findOn([lineOf("aaa")], {
+          motion: "find-forward",
+          char: "a",
+          repeat: true,
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+      );
+    });
+
+    it("misses when no match sits beyond the one it landed short of (§12.2)", () => {
+      // "[a]b"
+      //   → a repeat's till a, whose match sits beside the Cursor
+      assert.equal(
+        findOn([lineOf("ab")], {
+          motion: "find-till-forward",
+          char: "a",
+          repeat: true,
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        null,
+      );
+    });
+  });
+});
+
+describe("#reversedFindMotion", () => {
+  it("flips the find's direction and keeps find-or-till (§12.2)", () => {
+    assert.deepEqual(FIND_MOTIONS.map(reversedFindMotion), [
+      "find-backward",
+      "find-till-backward",
+      "find-forward",
+      "find-till-forward",
+    ]);
   });
 });
 

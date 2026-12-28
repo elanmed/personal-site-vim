@@ -50,12 +50,38 @@ export const FIND_MOTIONS = [
 
 export type FindMotion = (typeof FIND_MOTIONS)[number];
 
-const FIND_STEPS: Record<FindMotion, { step: number; offset: number }> = {
-  "find-forward": { step: 1, offset: 0 },
-  "find-till-forward": { step: 1, offset: -1 },
-  "find-backward": { step: -1, offset: 0 },
-  "find-till-backward": { step: -1, offset: 1 },
+interface FindStep {
+  step: number;
+  offset: number;
+  till: boolean;
+  reverse: FindMotion;
+}
+
+const FIND_STEPS: Record<FindMotion, FindStep> = {
+  "find-forward": { step: 1, offset: 0, till: false, reverse: "find-backward" },
+  "find-till-forward": {
+    step: 1,
+    offset: -1,
+    till: true,
+    reverse: "find-till-backward",
+  },
+  "find-backward": {
+    step: -1,
+    offset: 0,
+    till: false,
+    reverse: "find-forward",
+  },
+  "find-till-backward": {
+    step: -1,
+    offset: 1,
+    till: true,
+    reverse: "find-till-forward",
+  },
 };
+
+export function reversedFindMotion(motion: FindMotion): FindMotion {
+  return FIND_STEPS[motion].reverse;
+}
 
 type SingleMotion = Exclude<Motion, "line-address">;
 
@@ -78,6 +104,7 @@ export interface FindOptions {
   motion: FindMotion;
   char: string;
   count: number;
+  repeat: boolean;
 }
 
 export interface MoveOptions {
@@ -205,13 +232,14 @@ export function moveMdCursor(options: MoveOptions): MdCursor {
 }
 
 export function findMdCursor(options: FindOptions): MdCursor | null {
-  const { mdRows, screenRows, mdCursor, motion, char, count } = options;
+  const { mdRows, screenRows, mdCursor, motion, char, count, repeat } = options;
   assertAtRuntime(count >= 1);
   const mdCol = findCol(mdRowAt(mdRows, mdCursor.mdRow), {
     from: mdCursor.mdCol,
     char,
     motion,
     count,
+    repeat,
   });
   if (mdCol === null) return null;
 
@@ -448,10 +476,11 @@ function findCol(
     char: string;
     motion: FindMotion;
     count: number;
+    repeat: boolean;
   },
 ): number | null {
-  const { from, char, motion, count } = options;
-  const { step, offset } = FIND_STEPS[motion];
+  const { from, char, motion, count, repeat } = options;
+  const { step, offset, till } = FIND_STEPS[motion];
   let found: number | null = null;
   let matches = 0;
 
@@ -463,6 +492,7 @@ function findCol(
     const cell = mdRow[mdCol];
     assertAtRuntime(cell !== undefined);
     if (cell.ch !== char) continue;
+    if (repeat && till && mdCol === from + step) continue;
 
     matches++;
     found = mdCol + offset;

@@ -134,9 +134,17 @@ const KEYMAP_TABLE = [
     42,
     "| T            | to just after the previous matching character on the line  |",
   ],
+  [
+    43,
+    "| ;            | repeat the last find                                       |",
+  ],
+  [
+    44,
+    "| ,            | repeat the last find in the opposite direction             |",
+  ],
 ] as const;
 
-const BELOW_FOLD_KEYMAP_ROWS = 2;
+const BELOW_FOLD_KEYMAP_ROWS = 4;
 
 test("the homepage intro renders at its own MdRows", async ({ page }) => {
   await boot(page, { viewport: TALL_WIDE_WINDOW });

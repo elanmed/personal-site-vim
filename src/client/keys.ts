@@ -29,7 +29,11 @@ export type KeymapGroup = (typeof KEYMAP_GROUPS)[number];
 export type AppAction =
   "follow-link" | "toggle-theme" | "toggle-help" | "close-help";
 
-export type KeyAction = Motion | AppAction | FindMotion;
+export const REPEAT_ACTIONS = ["repeat-find", "repeat-find-reversed"] as const;
+
+export type RepeatAction = (typeof REPEAT_ACTIONS)[number];
+
+export type KeyAction = Motion | AppAction | FindMotion | RepeatAction;
 
 export interface KeymapEntry {
   keys: string[];
@@ -177,6 +181,18 @@ export const KEYMAP: KeymapEntry[] = [
     description: "to just after the previous matching character on the line",
     group: "find",
   },
+  {
+    keys: [";"],
+    action: "repeat-find",
+    description: "repeat the last find",
+    group: "find",
+  },
+  {
+    keys: [","],
+    action: "repeat-find-reversed",
+    description: "repeat the last find in the opposite direction",
+    group: "find",
+  },
 ];
 
 const GROUP_HEADINGS: Record<KeymapGroup, string> = {
@@ -206,6 +222,7 @@ export function groupKeymap(): KeymapGroupSection[] {
 export type KeyResolution =
   | { kind: "motion"; motion: Motion; count: number }
   | { kind: "find"; motion: FindMotion; char: string; count: number }
+  | { kind: "repeat-find"; reverse: boolean; count: number }
   | { kind: "action"; action: AppAction }
   | { kind: "pending"; pending: string }
   | { kind: "cancelled" }
@@ -292,11 +309,18 @@ export function resolveHelpKey(
 }
 
 function resolveBinding(options: {
-  action: Motion | AppAction;
+  action: Motion | AppAction | RepeatAction;
   countText: string;
 }): KeyResolution {
   const { action, countText } = options;
 
+  if (isRepeatAction(action)) {
+    return {
+      kind: "repeat-find",
+      reverse: action === "repeat-find-reversed",
+      count: countFrom(countText),
+    };
+  }
   if (!isMotion(action)) return { kind: "action", action };
 
   if (action === "document-start" || action === "document-end") {
@@ -354,6 +378,10 @@ function resolveFind(options: {
 
 function isFindMotion(action: KeyAction): action is FindMotion {
   return FIND_MOTIONS.some((motion) => motion === action);
+}
+
+function isRepeatAction(action: KeyAction): action is RepeatAction {
+  return REPEAT_ACTIONS.some((repeat) => repeat === action);
 }
 
 function splitPending(pending: string): {
