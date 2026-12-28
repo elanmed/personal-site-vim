@@ -1,30 +1,44 @@
 ---
-title: Personal site
-description: A markdown-backed personal site that renders each document as a grid of character cells, navigated with vim normal-mode keys.
+title: Elan Medoff
+description: A software engineer specializing in web and fullstack development.
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
 
 ---
 
-# Personal site
+# Hey there
 
-A markdown-backed personal site that renders each document as a grid of character cells, navigated with vim normal-mode keys.
+I'm Elan Medoff, a software engineer specializing in web and fullstack development.
 
-## Markdown in v1
+These days, I spend most of my free time writing my own implementations of popular Neovim plugins: fuzzy finders, file trees, find-and-replace tools, and more.
 
-Every **bold** word, every _italic_ phrase, some `inline code`, and a [link](https://example.com) render verbatim — syntax glyphs included.
+I currently work at Wealthfront as a web engineer!
 
-- headings, paragraphs, emphasis and strong
-- inline code, links, lists and blockquotes
-- fenced code blocks
+---
 
-1. First item
-2. Second item
+## Navigating around
 
-> Verbatim means every source character stays on the grid too.
+This supports the following vim normal-mode keybindings - and mouse movements:
 
-```ts
-const grid = "characters";
-const keys = "hjkl";
-```
+| Keys         | Action                                                     |
+| ------------ | ---------------------------------------------------------- |
+| Esc          | close the help dialog                                      |
+| t            | toggle the light and dark theme                            |
+| ?            | toggle the help dialog                                     |
+| h/ArrowLeft  | move left one character                                    |
+| j/ArrowDown  | move down one screen line                                  |
+| k/ArrowUp    | move up one screen line                                    |
+| l/ArrowRight | move right one character                                   |
+| w            | to the start of the next word                              |
+| b            | to the start of the previous word                          |
+| e            | to the end of the word                                     |
+| 0            | to the start of the screen line                            |
+| ^            | to the first non-blank character of the line               |
+| $            | to the end of the screen line                              |
+| gg           | to the first line                                          |
+| G            | to the last line                                           |
+| [count]      | repeat a motion; [count]gg and [count]G go to line [count] |
+| Ctrl-D       | scroll half a screen down                                  |
+| Ctrl-U       | scroll half a screen up                                    |
+| gf           | follow the link under the cursor                           |
