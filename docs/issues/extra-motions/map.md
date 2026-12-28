@@ -26,6 +26,11 @@ The grid's normal-mode keymap gains the character-find family (`f`/`t`/`F`/`T` p
 - [Paragraph motion landing](decisions/10-paragraph-motion-landing-RESOLVED.md): `}` lands on the blank **MdRow** closing the current **Paragraph** at column 0, `{` on the blank one above; clamped at the Document ends.
 - [Full page distance](decisions/11-full-page-distance-RESOLVED.md): `Ctrl-F`/`Ctrl-B` move `rows` **ScreenRows** by the `Ctrl-D` rule — no two-line overlap.
 - [No ADR](decisions/12-no-adr-RESOLVED.md): every decision is cheap to reverse and reads as plain vim, so the tickets are the whole record.
+- [Find highlight scope](decisions/13-find-highlight-scope-RESOLVED.md): a pending find colours the whole **MdRow** beyond the cursor, across the **ScreenRows** it wrapped onto, in the search direction.
+- [Find highlight ranks](decisions/14-find-highlight-ranks-RESOLVED.md): every **MdCell** beyond the cursor is ranked — blanks and markup glyphs included — by how many times its `ch` has occurred outward from the cursor; `F`/`T` mirror the count leftwards.
+- [Find highlight colours](decisions/15-find-highlight-colours-RESOLVED.md): rank 1 plain, 2 bold warn, 3 bold error, 4+ dimmed, via new `--find-warn` / `--find-error` theme vars; a rank overrides the cell's highlight group.
+- [Find highlight lifecycle](decisions/16-find-highlight-lifecycle-RESOLVED.md): derived from the pending sequence, shown while a find awaits its character and gone the instant it resolves — no stored state, no lingering.
+- [Where the highlight record lands](decisions/17-where-the-highlight-record-lands-RESOLVED.md): decisions 13–16 here, a new ticket `08`, and a **Find highlight** term in the glossary.
 
 ## Not yet specified
 

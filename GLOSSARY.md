@@ -65,6 +65,10 @@ _Avoid_: block, section
 A character search within one **MdRow**, landing on the **MdCell** whose `ch` is the target: `f`/`t` search forward and `F`/`T` back, `t`/`T` stopping just short of the target. `;` repeats the last **Find**, `,` repeats it backwards.
 _Avoid_: search, jump
 
+**Find highlight**:
+The colouring a pending **Find** lays over the rest of its **MdRow**: every **MdCell** beyond the **MdCursor**, outward in the search direction, ranked by how many times its `ch` has occurred so far — first, second, third, then dimmed. Gone the moment the target key resolves the find.
+_Avoid_: match highlight, find shading
+
 **Last find**:
 The character, direction and find-or-till of the most recent **Find** — what `;` and `,` replay. `f`, `t`, `F` and `T` each set it.
 _Avoid_: last search, previous match
