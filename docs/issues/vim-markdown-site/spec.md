@@ -578,6 +578,7 @@ One CSS-variable block per palette (`[data-theme="dark"]`, `[data-theme="light"]
 ## 16. Help dialog
 
 ### 16.1 Opening
+The homepage shows the keymaps inline as markdown, so `/` never auto-opens the dialog and records `localStorage.helpSeen` as true on load — the keymaps count as seen there, and a later visit to another route doesn't auto-open the dialog either.
 
 Opens automatically on the first visit — except on a `pointer: coarse` device (§12.4), where it never opens on its own. `localStorage` records that it has been seen, written when the dialog is first **closed** (not when it opens), so a reload mid-read shows it again and it never auto-opens twice. `?` reopens it at any time.
 
