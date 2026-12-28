@@ -98,6 +98,24 @@ export const KEYMAP: KeymapEntry[] = [
     group: "move",
   },
   {
+    keys: ["H"],
+    action: "viewport-top",
+    description: "to the top visible screen line",
+    group: "move",
+  },
+  {
+    keys: ["M"],
+    action: "viewport-middle",
+    description: "to the middle visible screen line",
+    group: "move",
+  },
+  {
+    keys: ["L"],
+    action: "viewport-bottom",
+    description: "to the bottom visible screen line",
+    group: "move",
+  },
+  {
     keys: ["w"],
     action: "word-forward",
     description: "to the start of the next word",

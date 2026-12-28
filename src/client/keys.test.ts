@@ -321,6 +321,36 @@ describe("#resolveKey", () => {
     );
   });
 
+  it("resolves H, M and L to the viewport motions (§12.2)", () => {
+    assert.deepEqual(
+      [
+        { pending: "", label: "H" },
+        { pending: "", label: "M" },
+        { pending: "", label: "L" },
+      ].map(resolveKey),
+      [
+        { kind: "motion", motion: "viewport-top", count: 1 },
+        { kind: "motion", motion: "viewport-middle", count: 1 },
+        { kind: "motion", motion: "viewport-bottom", count: 1 },
+      ],
+    );
+  });
+
+  it("drops a count before H, M or L", () => {
+    assert.deepEqual(
+      [
+        { pending: "3", label: "H" },
+        { pending: "2", label: "M" },
+        { pending: "9", label: "L" },
+      ].map(resolveKey),
+      [
+        { kind: "motion", motion: "viewport-top", count: 1 },
+        { kind: "motion", motion: "viewport-middle", count: 1 },
+        { kind: "motion", motion: "viewport-bottom", count: 1 },
+      ],
+    );
+  });
+
   it("holds a count before g in the pending sequence until the second g", () => {
     assert.deepEqual(resolveKey({ pending: "3", label: "g" }), {
       kind: "pending",
@@ -479,7 +509,17 @@ describe("#groupKeymap", () => {
         [
           "move",
           "Move",
-          ["h/ArrowLeft", "j/ArrowDown", "k/ArrowUp", "l/ArrowRight", "{", "}"],
+          [
+            "h/ArrowLeft",
+            "j/ArrowDown",
+            "k/ArrowUp",
+            "l/ArrowRight",
+            "{",
+            "}",
+            "H",
+            "M",
+            "L",
+          ],
         ],
         ["word", "Word", ["w", "b", "e", "ge", "W", "B", "E", "gE"]],
         ["line", "Line", ["0", "^", "$", "gg", "G", "[count]"]],

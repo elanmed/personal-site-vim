@@ -81,7 +81,17 @@ test("the help dialog is a modal dialog rendering every binding from the keymap 
 
   await expectGroup(dialog, {
     group: "move",
-    keys: ["h/ArrowLeft", "j/ArrowDown", "k/ArrowUp", "l/ArrowRight", "{", "}"],
+    keys: [
+      "h/ArrowLeft",
+      "j/ArrowDown",
+      "k/ArrowUp",
+      "l/ArrowRight",
+      "{",
+      "}",
+      "H",
+      "M",
+      "L",
+    ],
     descriptions: [
       "move left one character",
       "move down one screen line",
@@ -89,6 +99,9 @@ test("the help dialog is a modal dialog rendering every binding from the keymap 
       "move right one character",
       "to the blank line above the paragraph",
       "to the blank line closing the paragraph",
+      "to the top visible screen line",
+      "to the middle visible screen line",
+      "to the bottom visible screen line",
     ],
   });
   await expectGroup(dialog, {

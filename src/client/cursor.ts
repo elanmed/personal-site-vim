@@ -46,6 +46,9 @@ export const MOTIONS = [
   "half-page-up",
   "page-down",
   "page-up",
+  "viewport-top",
+  "viewport-middle",
+  "viewport-bottom",
 ] as const;
 
 export type Motion = (typeof MOTIONS)[number];
@@ -294,6 +297,16 @@ function moveOnce(
         mdCursor,
         rowDelta: -pageRows(viewport),
       });
+    case "viewport-top":
+      return placeAtScreenRow(screenRows, { screenRow: viewport.topScreenRow });
+    case "viewport-middle":
+      return placeAtScreenRow(screenRows, {
+        screenRow: viewport.topScreenRow + Math.floor(viewport.rows / 2),
+      });
+    case "viewport-bottom":
+      return placeAtScreenRow(screenRows, {
+        screenRow: lastVisibleScreenRow(viewport),
+      });
     case "left":
       return placeCursor(screenRows, {
         mdRow: mdCursor.mdRow,
@@ -440,13 +453,11 @@ export function clampCursorToViewport(
 ): MdCursor {
   const { mdCursor, viewport } = options;
   const screenCursor = toScreenCursor(screenRows, { mdCursor });
-  const lastVisibleScreenRow =
-    viewport.topScreenRow + Math.max(viewport.rows, 1) - 1;
   const screenRow = clampScreenRow(
     screenRows,
     Math.min(
       Math.max(screenCursor.screenRow, viewport.topScreenRow),
-      lastVisibleScreenRow,
+      lastVisibleScreenRow(viewport),
     ),
   );
   if (screenRow === screenCursor.screenRow) return mdCursor;
@@ -492,6 +503,32 @@ function landOnScreenRow(
     mdCol: cell.mdCol,
     desiredColumn: options.desiredColumn,
   };
+}
+
+function placeAtScreenRow(
+  screenRows: ScreenRow[],
+  options: { screenRow: number },
+): MdCursor {
+  const screenRow = clampScreenRow(screenRows, options.screenRow);
+  const row = screenRows[screenRow];
+  assertAtRuntime(row !== undefined);
+
+  return placeCursor(
+    screenRows,
+    clampToScreenRow(screenRows, {
+      screenRow,
+      screenCol: firstNonBlankScreenCol(row),
+    }),
+  );
+}
+
+function lastVisibleScreenRow(viewport: Viewport): number {
+  return viewport.topScreenRow + Math.max(viewport.rows, 1) - 1;
+}
+
+function firstNonBlankScreenCol(screenRow: ScreenRow): number {
+  const screenCol = screenRow.cells.findIndex((cell) => cell.ch !== " ");
+  return screenCol === -1 ? 0 : screenCol;
 }
 
 function clampScreenRow(screenRows: ScreenRow[], screenRow: number): number {

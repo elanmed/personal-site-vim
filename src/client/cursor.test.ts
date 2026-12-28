@@ -128,14 +128,19 @@ function viewport(rows: number, topScreenRow = 0): Viewport {
 
 function move(
   motion: Motion,
-  options: { mdCursor: MdCursor; rows?: number; count?: number },
+  options: {
+    mdCursor: MdCursor;
+    rows?: number;
+    topScreenRow?: number;
+    count?: number;
+  },
 ): MdCursor {
   return moveMdCursor({
     mdRows: PAGE_LINES,
     screenRows: PAGE_ROWS,
     mdCursor: options.mdCursor,
     motion,
-    viewport: viewport(options.rows ?? 6),
+    viewport: viewport(options.rows ?? 6, options.topScreenRow ?? 0),
     count: options.count ?? 1,
   });
 }
@@ -3048,6 +3053,186 @@ describe("#moveMdCursor", () => {
           count: 2,
         }),
         { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+  });
+
+  describe("when jumping within the Viewport", () => {
+    it("lands H on the viewport's first ScreenRow, at its first non-blank cell", () => {
+      // "alpha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "one "
+      // "[t]wo"
+      //   top 2, rows 3 → the "gamma" ScreenRow at md (0,11)
+      // "alpha "
+      // "beta "
+      // "[g]amma"
+      // ""
+      // "one "
+      // "two"
+      assert.deepEqual(
+        move("viewport-top", {
+          mdCursor: { mdRow: 2, mdCol: 4, desiredColumn: 0 },
+          topScreenRow: 2,
+          rows: 3,
+        }),
+        { mdRow: 0, mdCol: 11, desiredColumn: 0 },
+      );
+    });
+
+    it("clamps H at the Document's last ScreenRow", () => {
+      // "one "
+      // "t[w]o"
+      //   top 9 lands past the last ScreenRow, clamping to "two" at md (2,4)
+      // "one "
+      // "[t]wo"
+      assert.deepEqual(
+        move("viewport-top", {
+          mdCursor: { mdRow: 2, mdCol: 5, desiredColumn: 0 },
+          topScreenRow: 9,
+          rows: 3,
+        }),
+        { mdRow: 2, mdCol: 4, desiredColumn: 0 },
+      );
+    });
+
+    it("skips the landed ScreenRow's leading blanks", () => {
+      // "[ ] deep"
+      // "   "
+      // ""
+      //   top 0 → the "  deep" ScreenRow at md (0,2)
+      // "  [d]eep"
+      // "   "
+      // ""
+      assert.deepEqual(
+        moveIndented("viewport-top", {
+          mdRow: 0,
+          mdCol: 0,
+          desiredColumn: 0,
+        }),
+        { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+      );
+    });
+
+    it("falls back to the landed ScreenRow's first cell when the row is blank throughout", () => {
+      // "[a]lpha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "one "
+      // "two"
+      //   top 3 → the blank MdRow at md (1,0), desiredColumn reset to 0
+      // "alpha "
+      // "beta "
+      // "gamma"
+      // "[ ]"
+      // "one "
+      // "two"
+      assert.deepEqual(
+        move("viewport-top", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 7 },
+          topScreenRow: 3,
+          rows: 3,
+        }),
+        { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("lands M on topScreenRow + floor(rows / 2)", () => {
+      // "[a]lpha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "one "
+      // "two"
+      //   top 2, rows 5 → row 4, the "one " ScreenRow at md (2,0)
+      // "alpha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "[o]ne "
+      // "two"
+      assert.deepEqual(
+        move("viewport-middle", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 4 },
+          topScreenRow: 2,
+          rows: 5,
+        }),
+        { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("lands M on the top ScreenRow when the viewport is one ScreenRow tall", () => {
+      // "[a]lpha "
+      // "beta "
+      // "gamma"
+      //   top 0, rows 1 → screenRow 0 "alpha " at md (0,0), desiredColumn reset
+      // "[a]lpha "
+      // "beta "
+      // "gamma"
+      assert.deepEqual(
+        move("viewport-middle", {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 4 },
+          rows: 1,
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("clamps M at the Document's last ScreenRow", () => {
+      // "one "
+      // "t[w]o"
+      //   top 4, rows 4 → row 6 clamps to the "two" ScreenRow at md (2,4)
+      // "one "
+      // "[t]wo"
+      assert.deepEqual(
+        move("viewport-middle", {
+          mdCursor: { mdRow: 2, mdCol: 5, desiredColumn: 0 },
+          topScreenRow: 4,
+          rows: 4,
+        }),
+        { mdRow: 2, mdCol: 4, desiredColumn: 0 },
+      );
+    });
+
+    it("lands L on the viewport's last ScreenRow", () => {
+      // "alpha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "one "
+      // "[t]wo"
+      //   top 0, rows 2 → row 1, the "beta " ScreenRow at md (0,6)
+      // "alpha "
+      // "[b]eta "
+      // "gamma"
+      // ""
+      // "one "
+      // "two"
+      assert.deepEqual(
+        move("viewport-bottom", {
+          mdCursor: { mdRow: 2, mdCol: 4, desiredColumn: 0 },
+          rows: 2,
+        }),
+        { mdRow: 0, mdCol: 6, desiredColumn: 0 },
+      );
+    });
+
+    it("clamps L at the Document's last ScreenRow", () => {
+      // "one "
+      // "t[w]o"
+      //   top 3, rows 6 → row 8 clamps to the "two" ScreenRow at md (2,4)
+      // "one "
+      // "[t]wo"
+      assert.deepEqual(
+        move("viewport-bottom", {
+          mdCursor: { mdRow: 2, mdCol: 5, desiredColumn: 0 },
+          topScreenRow: 3,
+          rows: 6,
+        }),
+        { mdRow: 2, mdCol: 4, desiredColumn: 0 },
       );
     });
   });

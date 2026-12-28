@@ -1224,7 +1224,7 @@ test("a count addresses an MdRow with gg and G, clamping past the last row (§12
   await page.keyboard.press("9");
   await page.keyboard.press("9");
   await page.keyboard.press("G");
-  await expectStatus(page, "/  54:1    NORMAL");
+  await expectStatus(page, "/  57:1    NORMAL");
   expect(await cursorPosition(page)).toMatchObject({
     screenCol: 0,
     ch: "|",
@@ -1245,7 +1245,7 @@ test("0 alone stays line-start and absolute targets drop a count (§12.2)", asyn
   await expectStatus(page, "/   1:1    NORMAL");
 
   await page.keyboard.press("G");
-  await expectStatus(page, "/  54:1    NORMAL");
+  await expectStatus(page, "/  57:1    NORMAL");
 
   await page.keyboard.press("0");
   await page.keyboard.press("g");
@@ -1347,7 +1347,7 @@ test("windows Rows: the visible ones plus an overscan of 4 (§11.2)", async ({
   expect(await viewport(page)).toEqual({
     topRow: 0,
     visibleRows: 6,
-    totalRows: 183,
+    totalRows: 195,
     cols: 23,
   });
   const indices = await renderedRowIndices(page);
@@ -1532,6 +1532,28 @@ test("Ctrl-F and Ctrl-B scroll the Cursor's Row into view (§11.4, §12.2)", asy
   await expect.poll(async () => (await cursorPosition(page)).screenRow).toBe(0);
   await expectViewport(page, { topRow: 0 });
   await expectCursorRowVisible(page);
+});
+
+test("H, M and L jump within the viewport and drop a count (§12.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long" });
+
+  await page.keyboard.press("Control+f");
+  await expectViewport(page, { topRow: 1 });
+
+  await page.keyboard.press("3");
+  await page.keyboard.press("H");
+  await expectCursor(page, { screenRow: 1, screenCol: 0, ch: "·" });
+  await expectViewport(page, { topRow: 1 });
+
+  await page.keyboard.press("M");
+  await expectCursor(page, { screenRow: 4, screenCol: 0, ch: "-" });
+  await expectViewport(page, { topRow: 1 });
+
+  await page.keyboard.press("L");
+  await expectCursor(page, { screenRow: 6, screenCol: 0, ch: "#" });
+  await expectViewport(page, { topRow: 1 });
 });
 
 test("a scroll that ends between Rows snaps to one and clamps the Cursor into the viewport (§11.3)", async ({
