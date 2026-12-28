@@ -25,7 +25,7 @@ interface LinkCell {
 }
 
 interface StateOptions {
-  mdCursor?: MdCursor;
+  mdCursor?: MdCursor | null;
   pointerDown?: Point | null;
   pending?: string;
   message?: string | null;
@@ -63,7 +63,7 @@ function key(label: string): KeyPress {
 
 function makeState(options: StateOptions): GridState {
   return {
-    mdCursor: options.mdCursor ?? cursor(0, 0),
+    mdCursor: options.mdCursor === undefined ? cursor(0, 0) : options.mdCursor,
     pointerDown: options.pointerDown ?? null,
     pending: options.pending ?? "",
     message: options.message === undefined ? null : options.message,
@@ -98,6 +98,16 @@ describe("#initialState", () => {
       pending: "",
       message: null,
       helpOpen: true,
+    });
+  });
+
+  it("starts with no cursor on a coarse pointer", () => {
+    assert.deepEqual(initialState({ mdCursor: null, helpOpen: false }), {
+      mdCursor: null,
+      pointerDown: null,
+      pending: "",
+      message: null,
+      helpOpen: false,
     });
   });
 });
@@ -589,6 +599,138 @@ describe("#reducer", () => {
         effects: [],
       });
     });
+
+    describe("when the pointer is coarse", () => {
+      it("leaves the cursor alone and follows a link under the clicked cell", () => {
+        const rows = [
+          linkedRowOf([
+            { ch: "[", link: "/about" },
+            { ch: "a", link: "/about" },
+          ]),
+        ];
+
+        const result = dispatchOf(
+          makeState({ mdCursor: null, pointerDown: { x: 55, y: 0 } }),
+          {
+            type: "click",
+            point: { x: 55, y: 0 },
+            context: contextOf(rows),
+          },
+        );
+
+        assert.deepEqual(result, {
+          state: makeState({ mdCursor: null }),
+          effects: [{ type: "assign", route: "/about" }],
+        });
+      });
+
+      it("leaves the cursor alone on a click outside the grid", () => {
+        const result = dispatchOf(
+          makeState({ mdCursor: null, pointerDown: { x: 85, y: 0 } }),
+          {
+            type: "click",
+            point: { x: 85, y: 0 },
+            context: contextOf([rowOf("abcd")]),
+          },
+        );
+
+        assert.deepEqual(result, {
+          state: makeState({ mdCursor: null }),
+          effects: [],
+        });
+      });
+    });
+  });
+
+  describe("when a scroll settles with no cursor", () => {
+    it("leaves the state alone and still snaps the scroll", () => {
+      const state = makeState({ mdCursor: null });
+
+      const result = dispatchOf(state, {
+        type: "scroll-settled",
+        context: contextOf(rowsOf(6), { scrollTop: 15 }),
+      });
+
+      assert.deepEqual(result, {
+        state,
+        effects: [{ type: "snap-scroll", scrollTop: 20 }],
+      });
+    });
+  });
+
+  describe("when a reflow happens with no cursor", () => {
+    it("leaves the state alone, does not reveal a cursor and still snaps the scroll", () => {
+      const state = makeState({ mdCursor: null });
+
+      const result = dispatchOf(state, {
+        type: "reflow",
+        context: contextOf(rowsOf(6), { scrollTop: 15 }),
+      });
+
+      assert.deepEqual(result, {
+        state,
+        effects: [{ type: "snap-scroll", scrollTop: 20 }],
+      });
+    });
+  });
+
+  describe("when the pointer becomes coarse", () => {
+    it("drops the cursor and closes the help dialog, clearing the pending keys, message and pointer", () => {
+      const state = makeState({
+        mdCursor: cursor(1, 2),
+        pointerDown: { x: 5, y: 5 },
+        pending: "g",
+        message: "no link under cursor",
+        helpOpen: true,
+      });
+
+      const result = dispatchOf(state, { type: "cursor-mode", mdCursor: null });
+
+      assert.deepEqual(result, {
+        state: makeState({ mdCursor: null }),
+        effects: [],
+      });
+    });
+
+    it("leaves a clean state alone", () => {
+      const state = makeState({ mdCursor: null });
+
+      const result = dispatchOf(state, { type: "cursor-mode", mdCursor: null });
+
+      assert.equal(result.state, state);
+      assert.deepEqual(result.effects, []);
+    });
+  });
+
+  describe("when the pointer becomes fine", () => {
+    it("restores the cursor without persisting it", () => {
+      const state = makeState({ mdCursor: null });
+
+      const result = dispatchOf(state, {
+        type: "cursor-mode",
+        mdCursor: cursor(1, 2),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({ mdCursor: cursor(1, 2) }),
+        effects: [],
+      });
+    });
+  });
+
+  describe("when a key is pressed with no cursor", () => {
+    it("leaves the state alone and reports no effects", () => {
+      const state = makeState({ mdCursor: null });
+
+      const result = dispatchOf(state, {
+        type: "press",
+        press: key("j"),
+        repeat: false,
+        context: contextOf([rowOf("abcd")]),
+      });
+
+      assert.deepEqual(result, { state, effects: [] });
+    });
   });
 
   describe("when the dialog closes itself", () => {
@@ -652,6 +794,12 @@ describe("#selectPressHandled", () => {
       [true, true, false],
     );
   });
+
+  it("is false with no cursor", () => {
+    const state = makeState({ mdCursor: null });
+
+    assert.equal(selectPressHandled(state, key("j")), false);
+  });
 });
 
 describe("#selectStatusText", () => {
@@ -688,6 +836,18 @@ describe("#selectStatusText", () => {
         widths: { rowWidth: 2, colWidth: 2 },
       }),
       "/   1:1   NORMAL",
+    );
+  });
+
+  it("shows only the route with no cursor", () => {
+    const state = makeState({ mdCursor: null });
+
+    assert.equal(
+      selectStatusText(state, {
+        route: "/about",
+        widths: statusWidths([rowOf("a"), rowOf("abcde")]),
+      }),
+      "/about",
     );
   });
 });

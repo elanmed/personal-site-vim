@@ -9,7 +9,6 @@ import {
   toMdCursor,
   toScreenCursor,
   type MdCursor,
-  type ScreenCursor,
 } from "#src/client/cursor.ts";
 import {
   revealViewport,
@@ -32,7 +31,7 @@ const DRAG_THRESHOLD = 4;
 const NO_LINK_MESSAGE = "no link under cursor";
 
 export interface GridState {
-  mdCursor: MdCursor;
+  mdCursor: MdCursor | null;
   pointerDown: Point | null;
   pending: string;
   message: string | null;
@@ -52,6 +51,7 @@ export type GridAction =
   | { type: "reflow"; context: GridContext }
   | { type: "pointer-down"; point: Point }
   | { type: "click"; point: Point; context: GridContext }
+  | { type: "cursor-mode"; mdCursor: MdCursor | null }
   | { type: "help-closed" };
 
 export type GridEffect =
@@ -69,7 +69,7 @@ export interface StatusWidths {
 }
 
 export function initialState(options: {
-  mdCursor: MdCursor;
+  mdCursor: MdCursor | null;
   helpOpen: boolean;
 }): GridState {
   return {
@@ -99,6 +99,8 @@ export function reducer(state: GridState, action: GridAction): GridState {
       };
     case "click":
       return unchanged(state, clickState(state, action));
+    case "cursor-mode":
+      return unchanged(state, cursorModeState(state, action.mdCursor));
     case "help-closed":
       return unchanged(state, helpClosedState(state));
   }
@@ -111,13 +113,14 @@ export function effectsOf(
 ): GridEffect[] {
   const effects = actionEffects(previous, action, next);
 
-  return sameCursor(previous.mdCursor, next.mdCursor)
-    ? effects
-    : [...effects, { type: "persist-cursor", mdCursor: next.mdCursor }];
+  if (previous.mdCursor === null || next.mdCursor === null) return effects;
+  if (sameCursor(previous.mdCursor, next.mdCursor)) return effects;
+
+  return [...effects, { type: "persist-cursor", mdCursor: next.mdCursor }];
 }
 
 export function selectPressHandled(state: GridState, press: KeyPress): boolean {
-  if (isIgnoredPress(press)) return false;
+  if (state.mdCursor === null || isIgnoredPress(press)) return false;
 
   const label = keyLabel(press);
 
@@ -142,6 +145,7 @@ export function selectStatusText(
   options: { route: string; widths: StatusWidths },
 ): string {
   if (state.message !== null) return state.message;
+  if (state.mdCursor === null) return options.route;
 
   const row = String(state.mdCursor.mdRow + 1).padStart(
     options.widths.rowWidth,
@@ -170,6 +174,9 @@ function pressDecision(
   state: GridState,
   action: { press: KeyPress; repeat: boolean; context: GridContext },
 ): PressDecision {
+  const mdCursor = state.mdCursor;
+  assertAtRuntime(mdCursor !== null);
+
   if (isIgnoredPress(action.press)) return { kind: "ignored" };
 
   const label = keyLabel(action.press);
@@ -187,7 +194,7 @@ function pressDecision(
   return {
     kind: "normal",
     label,
-    settled: settleCursor(state.mdCursor, action.context),
+    settled: settleCursor(mdCursor, action.context),
     resolution: resolveKey({ pending: state.pending, label }),
     repeat: action.repeat,
   };
@@ -197,6 +204,8 @@ function pressState(
   state: GridState,
   action: { press: KeyPress; repeat: boolean; context: GridContext },
 ): GridState {
+  if (state.mdCursor === null) return state;
+
   const decision = pressDecision(state, action);
 
   if (decision.kind === "ignored") return state;
@@ -297,15 +306,16 @@ function pressState(
   };
 }
 
+interface ClickTarget {
+  mdCursor: MdCursor;
+  filler: boolean;
+}
+
 type ClickDecision =
   | { kind: "blocked" }
   | { kind: "outside"; settled: Settlement }
-  | {
-      kind: "placed";
-      settled: Settlement;
-      screenCursor: ScreenCursor;
-      filler: boolean;
-    };
+  | { kind: "coarse"; effects: GridEffect[]; target: ClickTarget | null }
+  | { kind: "placed"; settled: Settlement; target: ClickTarget };
 
 function clickDecision(
   state: GridState,
@@ -314,22 +324,42 @@ function clickDecision(
   if (state.helpOpen) return { kind: "blocked" };
   if (isDrag(state.pointerDown, action.point)) return { kind: "blocked" };
 
+  if (state.mdCursor === null) {
+    const snapped = snapScroll(action.context);
+
+    return {
+      kind: "coarse",
+      effects: snapped.effects,
+      target: clickTargetAt(action, snapped.scrollTop),
+    };
+  }
+
   const settled = settleCursor(state.mdCursor, action.context);
+  const target = clickTargetAt(action, settled.scrollTop);
+
+  return target === null
+    ? { kind: "outside", settled }
+    : { kind: "placed", settled, target };
+}
+
+function clickTargetAt(
+  action: { point: Point; context: GridContext },
+  scrollTop: number,
+): ClickTarget | null {
   const clicked = screenCursorAtPoint(action.context.screenRows, {
     point: action.point,
-    scrollTop: settled.scrollTop,
+    scrollTop,
     geometry: action.context.geometry,
   });
-
-  if (clicked === null) return { kind: "outside", settled };
+  if (clicked === null) return null;
 
   const screenRow = action.context.screenRows[clicked.screenRow];
   assertAtRuntime(screenRow !== undefined);
 
   return {
-    kind: "placed",
-    settled,
-    screenCursor: clicked,
+    mdCursor: toMdCursor(action.context.screenRows, {
+      screenCursor: clicked,
+    }),
     filler: clicked.screenCol >= screenRow.usedCols,
   };
 }
@@ -340,7 +370,7 @@ function clickState(
 ): GridState {
   const decision = clickDecision(state, action);
 
-  if (decision.kind === "blocked") {
+  if (decision.kind === "blocked" || decision.kind === "coarse") {
     return {
       mdCursor: state.mdCursor,
       pointerDown: null,
@@ -361,9 +391,7 @@ function clickState(
   }
 
   return {
-    mdCursor: toMdCursor(action.context.screenRows, {
-      screenCursor: decision.screenCursor,
-    }),
+    mdCursor: decision.target.mdCursor,
     pointerDown: null,
     pending: "",
     message: state.message,
@@ -372,10 +400,14 @@ function clickState(
 }
 
 function scrollSettledState(state: GridState, context: GridContext): GridState {
+  if (state.mdCursor === null) return state;
+
   return withMdCursor(state, settleCursor(state.mdCursor, context).mdCursor);
 }
 
 function reflowState(state: GridState, context: GridContext): GridState {
+  if (state.mdCursor === null) return state;
+
   return withMdCursor(
     state,
     anchorMdCursor(context.screenRows, { mdCursor: state.mdCursor }),
@@ -389,6 +421,19 @@ function withMdCursor(state: GridState, mdCursor: MdCursor): GridState {
     pending: state.pending,
     message: state.message,
     helpOpen: state.helpOpen,
+  };
+}
+
+function cursorModeState(
+  state: GridState,
+  mdCursor: MdCursor | null,
+): GridState {
+  return {
+    mdCursor,
+    pointerDown: null,
+    pending: "",
+    message: null,
+    helpOpen: mdCursor === null ? false : state.helpOpen,
   };
 }
 
@@ -413,13 +458,19 @@ function actionEffects(
     case "press":
       return pressEffects(previous, action, next);
     case "scroll-settled":
-      return settleCursor(previous.mdCursor, action.context).effects;
+      return previous.mdCursor === null
+        ? snapScroll(action.context).effects
+        : settleCursor(previous.mdCursor, action.context).effects;
     case "reflow":
-      return reflowEffects(action.context, { mdCursor: next.mdCursor });
+      return next.mdCursor === null
+        ? snapScroll(action.context).effects
+        : reflowEffects(action.context, { mdCursor: next.mdCursor });
     case "pointer-down":
       return [];
     case "click":
-      return clickEffects(previous, action, next);
+      return clickEffects(previous, action);
+    case "cursor-mode":
+      return [];
     case "help-closed":
       return previous === next ? [] : [{ type: "mark-help-seen" }];
   }
@@ -430,6 +481,8 @@ function pressEffects(
   action: { press: KeyPress; repeat: boolean; context: GridContext },
   next: GridState,
 ): GridEffect[] {
+  if (previous.mdCursor === null || next.mdCursor === null) return [];
+
   const decision = pressDecision(previous, action);
 
   if (decision.kind === "ignored") return [];
@@ -468,21 +521,21 @@ function pressEffects(
 function clickEffects(
   previous: GridState,
   action: { point: Point; context: GridContext },
-  next: GridState,
 ): GridEffect[] {
   const decision = clickDecision(previous, action);
 
   if (decision.kind === "blocked") return [];
+  if (decision.kind === "outside") return decision.settled.effects;
 
-  const effects: GridEffect[] = [...decision.settled.effects];
+  const effects =
+    decision.kind === "coarse" ? decision.effects : decision.settled.effects;
+  const { target } = decision;
 
-  if (decision.kind === "outside" || decision.filler) return effects;
+  if (target === null || target.filler) return effects;
 
-  const target = linkAt(action.context.mdRows, { mdCursor: next.mdCursor });
+  const link = linkAt(action.context.mdRows, { mdCursor: target.mdCursor });
 
-  if (target !== undefined) effects.push(followEffect(target));
-
-  return effects;
+  return link === undefined ? effects : [...effects, followEffect(link)];
 }
 
 interface Settlement {
@@ -588,7 +641,9 @@ function isDrag(start: Point | null, end: Point): boolean {
   );
 }
 
-function sameCursor(a: MdCursor, b: MdCursor): boolean {
+function sameCursor(a: MdCursor | null, b: MdCursor | null): boolean {
+  if (a === null || b === null) return a === b;
+
   return (
     a.mdRow === b.mdRow &&
     a.mdCol === b.mdCol &&

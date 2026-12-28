@@ -39,6 +39,7 @@ import {
 import { createGridStore } from "#src/client/grid-store.ts";
 import { loadMdCursor, storeMdCursor } from "#src/client/cursor-storage.ts";
 import { shouldAutoOpenHelp, storeHelpSeen } from "#src/client/help.ts";
+import { createCoarsePointerStore } from "#src/client/pointer.ts";
 import { groupKeymap } from "#src/client/keys.ts";
 import { type LinkBrowser } from "#src/client/links.ts";
 import { toggleTheme } from "#src/client/theme.ts";
@@ -158,12 +159,23 @@ export function Grid({ page }: GridProps) {
     layoutStore.getSnapshot,
   );
   const applyRef = useRef<(effects: GridEffect[]) => void>(() => undefined);
+  const [coarsePointerStore] = useState(() =>
+    createCoarsePointerStore({
+      matchMedia: (query) => window.matchMedia(query),
+    }),
+  );
+  const coarsePointer = useSyncExternalStore(
+    coarsePointerStore.subscribe,
+    coarsePointerStore.getSnapshot,
+  );
   const [store] = useState(() =>
     createGridStore({
       initialState: initialState({
-        mdCursor: clampMdCursor(page.lines, {
-          mdCursor: loadMdCursor({ storage: window.localStorage }),
-        }),
+        mdCursor: coarsePointer
+          ? null
+          : clampMdCursor(page.lines, {
+              mdCursor: loadMdCursor({ storage: window.localStorage }),
+            }),
         helpOpen: shouldAutoOpenHelp({
           storage: window.localStorage,
           matchMedia: (query) => window.matchMedia(query),
@@ -179,12 +191,25 @@ export function Grid({ page }: GridProps) {
   const helpOpen = state.helpOpen;
   const [topRow, setTopRow] = useState(0);
 
+  useEffect(() => {
+    store.dispatch({
+      type: "cursor-mode",
+      mdCursor: coarsePointer
+        ? null
+        : clampMdCursor(page.lines, {
+            mdCursor: loadMdCursor({ storage: window.localStorage }),
+          }),
+    });
+  }, [coarsePointer, page.lines, store]);
+
   const geometry = layout?.geometry ?? null;
   const screenRows = layout?.screenRows ?? NO_SCREEN_ROWS;
   const screenCursor = useMemo(
     () =>
-      screenRows.length === 0 ? null : toScreenCursor(screenRows, { mdCursor }),
-    [screenRows, mdCursor],
+      mdCursor === null || screenRows.length === 0
+        ? null
+        : toScreenCursor(screenRows, { mdCursor }),
+    [mdCursor, screenRows],
   );
   const cursorCell = useMemo(
     () =>
@@ -243,7 +268,8 @@ export function Grid({ page }: GridProps) {
 
   useEffect(() => {
     const scroll = scrollRef.current;
-    if (screenRows.length === 0 || scroll === null) return;
+    if (coarsePointer || mdCursor === null || screenRows.length === 0) return;
+    if (scroll === null) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
       const context = contextAt(scroll);
@@ -263,7 +289,7 @@ export function Grid({ page }: GridProps) {
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [contextAt, screenRows, state, store]);
+  }, [coarsePointer, contextAt, mdCursor, screenRows, state, store]);
 
   useEffect(() => {
     const scroll = scrollRef.current;
@@ -592,7 +618,8 @@ interface ScreenCellSpanProps {
 function ScreenCellSpan({ cell, geometry, isCursor }: ScreenCellSpanProps) {
   return (
     <span
-      data-group={isCursor ? "Cursor" : cell.group}
+      data-group={cell.group}
+      data-cursor={isCursor ? "" : undefined}
       style={{
         flexShrink: 0,
         width: geometry.cellW,

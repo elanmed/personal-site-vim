@@ -1,5 +1,6 @@
+import { isCoarsePointer } from "#src/client/pointer.ts";
+
 const HELP_SEEN_STORAGE_KEY = "helpSeen";
-const COARSE_POINTER_QUERY = "(pointer: coarse)";
 
 interface HelpStorage {
   getItem(key: string): string | null;
@@ -19,6 +20,6 @@ export function shouldAutoOpenHelp(options: {
   storage: HelpStorage;
   matchMedia: (query: string) => { matches: boolean };
 }): boolean {
-  if (options.matchMedia(COARSE_POINTER_QUERY).matches) return false;
+  if (isCoarsePointer({ matchMedia: options.matchMedia })) return false;
   return !loadHelpSeen({ storage: options.storage });
 }

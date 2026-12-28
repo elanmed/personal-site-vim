@@ -397,7 +397,7 @@ test("the help dialog opens on a first visit and records the visit when it is fi
 test.describe("on a coarse pointer", () => {
   test.use({ hasTouch: true });
 
-  test("the help dialog does not open on a first visit but ? still opens it (§16.1)", async ({
+  test("the help dialog never opens: no first-visit auto-open and ? is inert (§12.4, §16.1)", async ({
     page,
   }) => {
     await boot(page, { stored: { helpSeen: false } });
@@ -406,10 +406,7 @@ test.describe("on a coarse pointer", () => {
     expect((await storedState(page)).helpSeen).toBeNull();
 
     await page.keyboard.press("?");
-    await expect(dialog).toBeVisible();
-
-    await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
-    expect((await storedState(page)).helpSeen).toBe("true");
+    expect((await storedState(page)).helpSeen).toBeNull();
   });
 });

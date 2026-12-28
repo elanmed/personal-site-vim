@@ -434,7 +434,7 @@ interface MdCursor {
 - An empty **Line** puts the Cursor at `col: 0` on its blank Row.
 - Screen position (which **Row** of the Line, which cell in the Row) is derived from the current wrap and never stored.
 - the **desired column** is kept **unclamped** — a move that clamps it does not overwrite it — and re-applied on the next vertical move. Every horizontal move, every jump and every reflow (§10.5) sets it to the landed screen column.
-- The Cursor is stored in `localStorage` under `cursor` and restored on refresh, clamped to the Document.
+- The Cursor is stored in `localStorage` under `cursor` and restored on refresh, clamped to the Document; on a `pointer: coarse` device it is neither read nor written (§12.4).
 
 ### 12.2 Motions
 
@@ -457,11 +457,11 @@ interface MdCursor {
 
 ### 12.3 Cursor paint
 
-The Cursor's Cell renders with the `Cursor` highlight group's colours **in place of** the Char's own group, so a cursor on `markup.heading.1` reads as a solid block. Legal on any Cell, filler included. Every cell span carries its own group in `data-group`; the cursor is a separate marker attribute on the span, styled only under `@media (pointer: fine)` (§12.4). Repainted by toggling the marker on the affected cell spans — no Row re-render. The Cell pulses on a CSS animation. Sitting in a **Link run**, the Cursor underlines that whole run, wherever it wrapped (§17). The grid states the **ScreenCursor**'s position on the `data-grid` element as `data-cursor-row` and `data-cursor-col`, and the Cursor Cell's Char as `data-cursor-ch`, so the Playwright specs read the Cursor's position instead of deriving it from **ScreenCell** order (§19.3). The **ScreenRow** holding the Cursor carries `data-cursorline` and is painted with the `cursorLine` background, so the whole screenline reads as the current line; the **Gutter** and its padding cell keep their own backgrounds.
+The Cursor's Cell renders with the `Cursor` highlight group's colours **in place of** the Char's own group, and drops the Char's own weight and slant, so a cursor on `markup.heading.1`, `markup.strong` or `markup.italic` reads as a solid block. Legal on any Cell, filler included. Every cell span carries its own group in `data-group`; the cursor is a separate marker attribute on the span, styled only under `@media (pointer: fine)` (§12.4). Repainted by toggling the marker on the affected cell spans — no Row re-render. The Cell pulses on a CSS animation. Sitting in a **Link run**, the Cursor underlines that whole run, wherever it wrapped (§17). The grid states the **ScreenCursor**'s position on the `data-grid` element as `data-cursor-row` and `data-cursor-col`, and the Cursor Cell's Char as `data-cursor-ch`, so the Playwright specs read the Cursor's position instead of deriving it from **ScreenCell** order (§19.3). The **ScreenRow** holding the Cursor carries `data-cursorline` and, under `@media (pointer: fine)`, is painted with the `cursorLine` background so the whole screenline reads as the current line (§12.4); the **Gutter** and its padding cell keep their own backgrounds.
 
 ### 12.4 Coarse pointers
 
-On a touch-primary device (`@media (pointer: coarse)`) the cursor is not painted: the `Cursor` styling sits inside `@media (pointer: fine)`, so the Cell keeps its own highlight group and the pulse doesn't run. Nothing else changes — taps and keys still move the **MdCursor**, the status row still shows `line:col` (§13.1), and `localStorage.cursor` still persists (§12.1).
+On a touch-primary device (`@media (pointer: coarse)`) the Cursor does not exist: no Cell carries the `data-cursor` marker, no **ScreenRow** the `data-cursorline` marker, the grid states no `data-cursor-row`/`data-cursor-col`/`data-cursor-ch`, the `Cursor` and `cursorLine` styling sits inside `@media (pointer: fine)` so nothing paints or pulses, and `localStorage.cursor` is neither read nor written (§12.1). The keymaps are disabled — every key is inert, including `t` and `?` (§15.3, §16.1). The status row shows only the route (§13.1). Taps still work: a tap on a Cell where `gf` resolves follows the link (§17), and a tap anywhere else does nothing. Nothing else changes — scrolling, the **Gutter** and the rest of the layout behave as on a fine pointer.
 
 ---
 
@@ -474,7 +474,7 @@ On a touch-primary device (`@media (pointer: coarse)`) the cursor is not painted
 ```
 
 - `<route>` is the document's route (`/`, `/about`).
-- `<line>:<col>` is the **Cursor**'s logical position, 1-based, vim-style.
+- `<line>:<col>` is the **Cursor**'s logical position, 1-based, vim-style; on a `pointer: coarse` device the status row shows only `<route>` (§12.4).
 - `NORMAL` is the mode label.
 - The right end shows the pending key sequence as it is typed — `3`, then `3g` (§12.2) — cleared when the motion fires or the sequence is dropped; the other three fields never move.
 - The markdown source file path is not shown.
@@ -580,7 +580,7 @@ One CSS-variable block per palette (`[data-theme="dark"]`, `[data-theme="light"]
 ### 16.1 Opening
 The homepage shows the keymaps inline as markdown, so `/` never auto-opens the dialog and records `localStorage.helpSeen` as true on load — the keymaps count as seen there, and a later visit to another route doesn't auto-open the dialog either.
 
-Opens automatically on the first visit — except on a `pointer: coarse` device (§12.4), where it never opens on its own. `localStorage` records that it has been seen, written when the dialog is first **closed** (not when it opens), so a reload mid-read shows it again and it never auto-opens twice. `?` reopens it at any time.
+Opens automatically on the first visit — except on a `pointer: coarse` device (§12.4), where keys are inert and it never opens at all. `localStorage` records that it has been seen, written when the dialog is first **closed** (not when it opens), so a reload mid-read shows it again and it never auto-opens twice. `?` reopens it at any time on a fine pointer.
 
 ### 16.2 Content
 
@@ -604,8 +604,8 @@ While open the grid is inert: no motions, no scroll, no scroll-end snapping, no 
 
 One gesture: a **single left click**.
 
-- Clicking a Cell where `gf` resolves moves the **Cursor** to that Cell (desired column = the clicked screen column) and follows the link — same resolution rule and same navigation handler as `gf`; on an external link the new tab opens and the Cursor stays on the clicked Cell.
-- Clicking any other Cell moves the **Cursor** to that Cell's `(line, col)` and sets the desired column to the clicked screen column.
+- Clicking a Cell where `gf` resolves moves the **Cursor** to that Cell (desired column = the clicked screen column) and follows the link — same resolution rule and same navigation handler as `gf`; on an external link the new tab opens and the Cursor stays on the clicked Cell. On a `pointer: coarse` device the Cursor does not exist and only the link follows (§12.4).
+- Clicking any other Cell moves the **Cursor** to that Cell's `(line, col)` and sets the desired column to the clicked screen column; on a `pointer: coarse` device it does nothing (§12.4).
 - A click on a filler Cell (a Row tail, an empty Line) clamps to the last **Char** of that Row (col 0 for an empty Line).
 - A click on the status Row or outside the grid does nothing.
 - A click on the Gutter does nothing (§10.6).

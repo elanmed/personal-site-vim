@@ -479,7 +479,9 @@ test("paints Cells from the dark palette variables keyed by group name (§4.4, �
   await boot(page, { colorScheme: "dark", viewport: WIDE_WINDOW });
 
   const line = page.locator('[data-row][data-line="0"]');
-  const marker = page.locator('[data-group="punctuation.special"]').first();
+  const marker = page
+    .locator('[data-group="punctuation.special"]:not([data-cursor])')
+    .first();
   const heading = line.locator('[data-group="markup.heading.1"]').first();
   const strong = page.locator('[data-group="markup.strong"]').first();
 
@@ -497,12 +499,12 @@ test("paints Cells from the dark palette variables keyed by group name (§4.4, �
   );
 });
 
-test("paints the Cursor group on the Cursor's Cell in place of the Char's own group (§12.3)", async ({
+test("paints the Cursor group over the Cursor's Cell while its span keeps its own data-group (§12.3)", async ({
   page,
 }) => {
   await boot(page, { colorScheme: "dark" });
 
-  const painted = page.locator('[data-group="Cursor"]');
+  const painted = page.locator("[data-cursor]");
 
   await expect(painted).toHaveCount(1);
   expect(await painted.textContent()).toBe("#");
@@ -510,7 +512,9 @@ test("paints the Cursor group on the Cursor's Cell in place of the Char's own gr
   const row = page.locator('[data-row="0"]');
   const cells = row.locator("span[data-group]");
 
-  expect(await cells.nth(0).getAttribute("data-group")).toBe("Cursor");
+  expect(await cells.nth(0).getAttribute("data-group")).toBe(
+    "punctuation.special",
+  );
   expect(await cells.nth(2).getAttribute("data-group")).toBe(
     "markup.heading.1",
   );
@@ -579,14 +583,59 @@ test("e repeats from one word's last Cell to the next word's last Cell (§12.2)"
 test("the Cursor Cell pulses (§12.3)", async ({ page }) => {
   await boot(page);
 
-  const animation = await page
-    .locator('[data-group="Cursor"]')
-    .evaluate((el) => ({
-      name: getComputedStyle(el).animationName,
-      duration: getComputedStyle(el).animationDuration,
-    }));
+  const animation = await page.locator("[data-cursor]").evaluate((el) => ({
+    name: getComputedStyle(el).animationName,
+    duration: getComputedStyle(el).animationDuration,
+  }));
 
   expect(animation).toEqual({ name: "cursor-pulse", duration: "1.8s" });
+});
+
+async function paintedCursorStyle(page: Page) {
+  return page.locator("[data-cursor]").evaluate((el) => ({
+    fontWeight: getComputedStyle(el).fontWeight,
+    fontStyle: getComputedStyle(el).fontStyle,
+    color: getComputedStyle(el).color,
+    backgroundColor: getComputedStyle(el).backgroundColor,
+  }));
+}
+
+test("the Cursor's Cell drops the Char's own weight and slant (§12.3)", async ({
+  page,
+}) => {
+  await boot(page, { colorScheme: "dark", viewport: WIDE_WINDOW });
+
+  const painted = {
+    fontWeight: "400",
+    fontStyle: "normal",
+    color: "rgb(29, 31, 33)",
+    backgroundColor: "rgb(197, 200, 198)",
+  };
+  const strong = await page
+    .locator('[data-group="markup.strong"]')
+    .first()
+    .boundingBox();
+  expect(strong).not.toBeNull();
+  if (strong === null) return;
+
+  await page.mouse.click(
+    strong.x + strong.width / 2,
+    strong.y + strong.height / 2,
+  );
+  expect(await paintedCursorStyle(page)).toEqual(painted);
+
+  const italic = await page
+    .locator('[data-group="markup.italic"]')
+    .first()
+    .boundingBox();
+  expect(italic).not.toBeNull();
+  if (italic === null) return;
+
+  await page.mouse.click(
+    italic.x + italic.width / 2,
+    italic.y + italic.height / 2,
+  );
+  expect(await paintedCursorStyle(page)).toEqual(painted);
 });
 
 test("$ stops at the current ScreenRow's last Cell (§12.2)", async ({
@@ -1237,6 +1286,12 @@ async function clickCellAt(page: Page, options: { row: number; col: number }) {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 
+async function tapCellAt(page: Page, options: { row: number; col: number }) {
+  const box = await cellBox(page, options);
+  if (box === null) return;
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+}
+
 async function clickMidScroll(
   page: Page,
   options: { rows: number; col: number },
@@ -1435,4 +1490,67 @@ test("text selection is disabled and drag, right click and middle click do not m
     },
   );
   await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "#" });
+});
+
+test.describe("on a coarse pointer", () => {
+  test.use({ hasTouch: true });
+
+  test("no Cell carries a cursor marker, no ScreenRow a cursorline, and the grid states no cursor position (§12.3, §12.4)", async ({
+    page,
+  }) => {
+    await boot(page, { colorScheme: "dark" });
+
+    await expect(page.locator("[data-cursor]")).toHaveCount(0);
+    await expect(page.locator("[data-cursorline]")).toHaveCount(0);
+    expect(
+      await page.locator("[data-grid]").evaluate((el) => ({
+        row: el.getAttribute("data-cursor-row"),
+        col: el.getAttribute("data-cursor-col"),
+        ch: el.getAttribute("data-cursor-ch"),
+      })),
+    ).toEqual({ row: null, col: null, ch: null });
+    await expectStatus(page, "/");
+  });
+
+  test("every key is inert: no motion, no theme toggle, no help dialog (§12.4)", async ({
+    page,
+  }) => {
+    await boot(page, { colorScheme: "dark", stored: { helpSeen: false } });
+
+    for (const key of ["j", "l", "t", "?", "w", "G", "g", "g", "Control+d"]) {
+      await page.keyboard.press(key);
+    }
+
+    await expect(page.locator("dialog[data-help]")).toBeHidden();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expectStatus(page, "/");
+    await expect(page.locator("[data-cursor]")).toHaveCount(0);
+    expect(await storedState(page)).toEqual({
+      theme: null,
+      helpSeen: null,
+      cursor: null,
+    });
+  });
+
+  test("taps do not move or persist a cursor, and a tap on a link Cell still follows the link (§12.4)", async ({
+    page,
+  }) => {
+    await boot(page, { path: "/links", viewport: WIDE_WINDOW });
+
+    await tapCellAt(page, { row: 0, col: 2 });
+    await expectStatus(page, "/links");
+    await expect(page.locator("[data-cursor]")).toHaveCount(0);
+
+    const navigated = page.waitForURL((url) => url.pathname === "/");
+    await tapCellAt(page, { row: 2, col: 1 });
+    await navigated;
+
+    expect(new URL(page.url()).pathname).toBe("/");
+    await expect(page.locator("[data-cursor]")).toHaveCount(0);
+    expect(await storedState(page)).toEqual({
+      theme: null,
+      helpSeen: "true",
+      cursor: null,
+    });
+  });
 });
