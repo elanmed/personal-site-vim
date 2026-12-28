@@ -18,6 +18,23 @@ import {
 
 test.use({ viewport: NARROW_WINDOW });
 
+const PROBE_TEXT = "AAAAAAAAAA";
+
+function withoutFontPreloads(html: string): string {
+  return html
+    .split("<link")
+    .map((chunk, index) => {
+      const prefix = index === 0 ? "" : "<link";
+      const tagEnd = chunk.indexOf(">");
+      if (tagEnd === -1) return prefix + chunk;
+      const tag = chunk.slice(0, tagEnd);
+      const isFontPreload =
+        tag.includes('rel="preload"') && tag.includes('as="font"');
+      return isFontPreload ? chunk.slice(tagEnd + 1) : prefix + chunk;
+    })
+    .join("");
+}
+
 async function rowCellTexts(page: Page, selector: string): Promise<string[]> {
   return page
     .locator(selector)
@@ -29,6 +46,44 @@ async function rowCellTexts(page: Page, selector: string): Promise<string[]> {
         ).join(""),
       ),
     );
+}
+
+interface BoxMetrics {
+  width: number;
+  height: number;
+}
+
+async function probeMetrics(
+  page: Page,
+  fontFamily: string,
+): Promise<BoxMetrics> {
+  return page.evaluate(
+    ({ family, text }) => {
+      const probe = document.createElement("span");
+      probe.style.cssText = `position: absolute; visibility: hidden; white-space: pre; font-family: ${family}; font-size: 20px`;
+      probe.textContent = text;
+      document.body.append(probe);
+      const rect = probe.getBoundingClientRect();
+      probe.remove();
+      return { width: rect.width, height: rect.height };
+    },
+    { family: fontFamily, text: PROBE_TEXT },
+  );
+}
+
+async function measureCell(page: Page): Promise<BoxMetrics> {
+  return page
+    .locator("[data-row] span[data-group]")
+    .first()
+    .evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return { width: rect.width, height: rect.height };
+    });
+}
+
+function expectCellMatchesProbe(cell: BoxMetrics, probe: BoxMetrics): void {
+  expect(cell.width).toBe(probe.width / PROBE_TEXT.length + 1);
+  expect(cell.height).toBe(probe.height + 8);
 }
 
 const PARAGRAPH =
@@ -81,25 +136,65 @@ test("a paragraph wraps greedily with no prefix and loses no chars (§10.2)", as
   expect(texts.map((text) => text.trimEnd()).join(" ")).toBe(PARAGRAPH);
 });
 
-test("re-measures cellH once the grid font has loaded (§10.1)", async ({
+test("the first painted grid already carries the grid font's cellW and cellH without relying on the preloads (§10.1, decision 23)", async ({
   page,
 }) => {
+  await page.route("**/", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      contentType: "text/html",
+      body: withoutFontPreloads(await response.text()),
+    });
+  });
+  await page.addInitScript(() => {
+    const watcher = new MutationObserver(() => {
+      const root = document.getElementById("root");
+      const cell = document.querySelector("[data-row] span[data-group]");
+      if (root === null || cell === null) return;
+      if (root.getAttribute("data-app-ready") === null) return;
+
+      watcher.disconnect();
+      const rect = cell.getBoundingClientRect();
+      root.setAttribute("data-first-paint-width", String(rect.width));
+      root.setAttribute("data-first-paint-height", String(rect.height));
+    });
+    watcher.observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+    });
+  });
+
   await boot(page);
 
+  const painted = await page.locator("#root").evaluate((el) => {
+    const width = el.getAttribute("data-first-paint-width");
+    const height = el.getAttribute("data-first-paint-height");
+    return width === null || height === null
+      ? null
+      : { width: Number(width), height: Number(height) };
+  });
   await page.evaluate(() => document.fonts.ready);
+  const font = await probeMetrics(page, '"Comic Mono", monospace');
 
-  const probeHeight = await page
-    .locator('[aria-hidden="true"]')
-    .evaluate((el) => el.getBoundingClientRect().height);
-  const rows = page.locator("[data-row]");
-  const first = await rows
-    .nth(0)
-    .evaluate((el) => el.getBoundingClientRect().top);
-  const second = await rows
-    .nth(1)
-    .evaluate((el) => el.getBoundingClientRect().top);
+  expect(painted).not.toBeNull();
+  if (painted === null) return;
 
-  expect(second - first).toBe(probeHeight + 8);
+  expectCellMatchesProbe(painted, font);
+});
+
+test("a failed grid font load still renders the grid in the fallback stack (§9, decision 23)", async ({
+  page,
+}) => {
+  await page.route("**/fonts/*.ttf", (route) => route.abort());
+
+  await boot(page);
+
+  const fallback = await probeMetrics(page, "monospace");
+  const cell = await measureCell(page);
+
+  expect(cell.width).toBeCloseTo(fallback.width / PROBE_TEXT.length + 1, 1);
+  expect(cell.height).toBeCloseTo(fallback.height + 8, 1);
 });
 
 test("each Cell is padded beyond the font box with the char centred (§10.1)", async ({
@@ -130,8 +225,7 @@ test("each Cell is padded beyond the font box with the char centred (§10.1)", a
       };
     });
 
-  expect(metrics.height).toBe(probe.height + 8);
-  expect(metrics.width).toBe(probe.width / "AAAAAAAAAA".length + 1);
+  expectCellMatchesProbe(metrics, probe);
   expect(metrics.textCentreY).toBeCloseTo(metrics.cellCentreY, 0);
   expect(metrics.textCentreX).toBeCloseTo(metrics.cellCentreX, 0);
 });

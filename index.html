@@ -4,6 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="/favicon.svg" />
+    <link
+      rel="preload"
+      as="font"
+      type="font/ttf"
+      href="/fonts/ComicMono.ttf"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/ttf"
+      href="/fonts/ComicMono-Bold.ttf"
+      crossorigin
+    />
     <!--page-title-->
     <!--page-head-->
     <style>
@@ -12,14 +26,14 @@
         src: url("/fonts/ComicMono.ttf") format("truetype");
         font-weight: 400;
         font-style: normal;
-        font-display: swap;
+        font-display: block;
       }
       @font-face {
         font-family: "Comic Mono";
         src: url("/fonts/ComicMono-Bold.ttf") format("truetype");
         font-weight: 700;
         font-style: normal;
-        font-display: swap;
+        font-display: block;
       }
 
       [data-theme="dark"] {
