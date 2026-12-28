@@ -116,6 +116,12 @@ export const KEYMAP: KeymapEntry[] = [
     group: "word",
   },
   {
+    keys: ["ge"],
+    action: "word-end-back",
+    description: "to the end of the previous word",
+    group: "word",
+  },
+  {
     keys: ["0"],
     action: "line-start",
     description: "to the start of the screen line",

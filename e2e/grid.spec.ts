@@ -666,6 +666,27 @@ test("e repeats from one word's last Cell to the next word's last Cell (§12.2)"
   await expectCursor(page, { screenRow: 0, screenCol: 10, ch: "." });
 });
 
+test("ge moves to the previous word's last Cell and a count repeats the step (§12.2)", async ({
+  page,
+}) => {
+  await boot(page);
+
+  await page.keyboard.press("e");
+  await page.keyboard.press("e");
+  await page.keyboard.press("e");
+  await page.keyboard.press("e");
+  await expectCursor(page, { screenRow: 0, screenCol: 13, ch: "v" });
+
+  await page.keyboard.press("g");
+  await page.keyboard.press("e");
+  await expectCursor(page, { screenRow: 0, screenCol: 10, ch: "." });
+
+  await page.keyboard.press("2");
+  await page.keyboard.press("g");
+  await page.keyboard.press("e");
+  await expectCursor(page, { screenRow: 0, screenCol: 2, ch: "[" });
+});
+
 test("} and { step across paragraphs and clamp at the Document's ends (§12.2)", async ({
   page,
 }) => {
@@ -1180,7 +1201,7 @@ test("a count addresses an MdRow with gg and G, clamping past the last row (§12
   await page.keyboard.press("9");
   await page.keyboard.press("9");
   await page.keyboard.press("G");
-  await expectStatus(page, "/  49:1    NORMAL");
+  await expectStatus(page, "/  50:1    NORMAL");
   expect(await cursorPosition(page)).toMatchObject({
     screenCol: 0,
     ch: "|",
@@ -1201,7 +1222,7 @@ test("0 alone stays line-start and absolute targets drop a count (§12.2)", asyn
   await expectStatus(page, "/   1:1    NORMAL");
 
   await page.keyboard.press("G");
-  await expectStatus(page, "/  49:1    NORMAL");
+  await expectStatus(page, "/  50:1    NORMAL");
 
   await page.keyboard.press("0");
   await page.keyboard.press("g");
@@ -1303,7 +1324,7 @@ test("windows Rows: the visible ones plus an overscan of 4 (§11.2)", async ({
   expect(await viewport(page)).toEqual({
     topRow: 0,
     visibleRows: 6,
-    totalRows: 163,
+    totalRows: 167,
     cols: 23,
   });
   const indices = await renderedRowIndices(page);

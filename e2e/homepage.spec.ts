@@ -92,70 +92,74 @@ const KEYMAP_TABLE = [
   ],
   [
     32,
-    "| 0            | to the start of the screen line                            |",
+    "| ge           | to the end of the previous word                            |",
   ],
   [
     33,
-    "| ^            | to the first non-blank character of the line               |",
+    "| 0            | to the start of the screen line                            |",
   ],
   [
     34,
-    "| $            | to the end of the screen line                              |",
+    "| ^            | to the first non-blank character of the line               |",
   ],
   [
     35,
-    "| gg           | to the first line                                          |",
+    "| $            | to the end of the screen line                              |",
   ],
   [
     36,
-    "| G            | to the last line                                           |",
+    "| gg           | to the first line                                          |",
   ],
   [
     37,
-    "| [count]      | repeat a motion; [count]gg and [count]G go to line [count] |",
+    "| G            | to the last line                                           |",
   ],
   [
     38,
-    "| Ctrl-D       | scroll half a screen down                                  |",
+    "| [count]      | repeat a motion; [count]gg and [count]G go to line [count] |",
   ],
   [
     39,
-    "| Ctrl-U       | scroll half a screen up                                    |",
+    "| Ctrl-D       | scroll half a screen down                                  |",
   ],
   [
     40,
-    "| Ctrl-F       | scroll a full screen down                                  |",
+    "| Ctrl-U       | scroll half a screen up                                    |",
   ],
   [
     41,
-    "| Ctrl-B       | scroll a full screen up                                    |",
+    "| Ctrl-F       | scroll a full screen down                                  |",
   ],
   [
     42,
-    "| gf           | follow the link under the cursor                           |",
+    "| Ctrl-B       | scroll a full screen up                                    |",
   ],
   [
     43,
-    "| f            | to the next matching character on the line                 |",
+    "| gf           | follow the link under the cursor                           |",
   ],
   [
     44,
-    "| t            | to just before the next matching character on the line     |",
+    "| f            | to the next matching character on the line                 |",
   ],
   [
     45,
-    "| F            | to the previous matching character on the line             |",
+    "| t            | to just before the next matching character on the line     |",
   ],
   [
     46,
-    "| T            | to just after the previous matching character on the line  |",
+    "| F            | to the previous matching character on the line             |",
   ],
   [
     47,
-    "| ;            | repeat the last find                                       |",
+    "| T            | to just after the previous matching character on the line  |",
   ],
   [
     48,
+    "| ;            | repeat the last find                                       |",
+  ],
+  [
+    49,
     "| ,            | repeat the last find in the opposite direction             |",
   ],
 ] as const;

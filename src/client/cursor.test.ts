@@ -1786,6 +1786,174 @@ describe("#moveMdCursor", () => {
         { mdRow: 0, mdCol: 1, desiredColumn: 1 },
       );
     });
+    it("takes ge from a Word's middle MdCell to the previous Word's last MdCell", () => {
+      // "alpha "
+      // "b[e]ta "
+      // "gamma"
+      //   → desiredColumn 4
+      // "alph[a] "
+      // "beta "
+      // "gamma"
+      assert.deepEqual(
+        move("word-end-back", {
+          mdCursor: { mdRow: 0, mdCol: 7, desiredColumn: 1 },
+        }),
+        { mdRow: 0, mdCol: 4, desiredColumn: 4 },
+      );
+    });
+
+    it("takes ge from a Word's first MdCell to the previous Word's last MdCell", () => {
+      // "alpha "
+      // "[b]eta "
+      // "gamma"
+      //   → desiredColumn 4
+      // "alph[a] "
+      // "beta "
+      // "gamma"
+      assert.deepEqual(
+        move("word-end-back", {
+          mdCursor: { mdRow: 0, mdCol: 6, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 4, desiredColumn: 4 },
+      );
+    });
+
+    it("takes ge across a blank MdRow to the previous Word's last MdCell", () => {
+      // "alpha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "[o]ne "
+      // "two"
+      //   → desiredColumn 4
+      // "alpha "
+      // "beta "
+      // "gamm[a]"
+      // ""
+      // "one "
+      // "two"
+      assert.deepEqual(
+        move("word-end-back", {
+          mdCursor: { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 15, desiredColumn: 4 },
+      );
+    });
+
+    it("clamps ge at the Document's first MdCell", () => {
+      // "a[l]pha beta gamma"
+      //   → desiredColumn 0
+      // "[a]lpha beta gamma"
+      assert.deepEqual(
+        move("word-end-back", {
+          mdCursor: { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("repeats ge with a count, moving two Words back", () => {
+      // "alpha "
+      // "beta "
+      // "gam[m]a"
+      //   2ge → desiredColumn 4
+      // "alph[a] "
+      // "beta "
+      // "gamma"
+      assert.deepEqual(
+        move("word-end-back", {
+          mdCursor: { mdRow: 0, mdCol: 13, desiredColumn: 2 },
+          count: 2,
+        }),
+        { mdRow: 0, mdCol: 4, desiredColumn: 4 },
+      );
+    });
+
+    it("stops a ge count at the Document's first MdCell", () => {
+      // "alpha "
+      // "b[e]ta "
+      // "gamma"
+      //   9ge → desiredColumn 0
+      // "[a]lpha "
+      // "beta "
+      // "gamma"
+      assert.deepEqual(
+        move("word-end-back", {
+          mdCursor: { mdRow: 0, mdCol: 7, desiredColumn: 1 },
+          count: 9,
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("takes ge from a keyword to the previous punctuation Word's last MdCell", () => {
+      // "foo([b]ar)"
+      //   → desiredColumn 3
+      // "foo[(]bar)"
+      assert.deepEqual(
+        moveOn(PUNCTUATION_LINES, {
+          motion: "word-end-back",
+          mdCursor: { mdRow: 0, mdCol: 4, desiredColumn: 4 },
+        }),
+        { mdRow: 0, mdCol: 3, desiredColumn: 3 },
+      );
+    });
+
+    it("takes ge from a punctuation Word to the previous keyword Word's last MdCell", () => {
+      // "foo[(]bar)"
+      //   → desiredColumn 2
+      // "fo[o](bar)"
+      assert.deepEqual(
+        moveOn(PUNCTUATION_LINES, {
+          motion: "word-end-back",
+          mdCursor: { mdRow: 0, mdCol: 3, desiredColumn: 3 },
+        }),
+        { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+      );
+    });
+
+    it("takes ge across a multi-cell punctuation Word to its last MdCell", () => {
+      // "-->[x]"
+      //   → desiredColumn 2
+      // "--[-]x"
+      assert.deepEqual(
+        moveOn(ARROW_LINES, {
+          motion: "word-end-back",
+          mdCursor: { mdRow: 0, mdCol: 3, desiredColumn: 3 },
+        }),
+        { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+      );
+    });
+
+    it("takes ge from a blank MdCell to the previous Word's last MdCell", () => {
+      // "ab[ ] "
+      // "cd"
+      //   → desiredColumn 1
+      // "a[b]  "
+      // "cd"
+      assert.deepEqual(
+        moveOn(TRAILING_SPACES_LINES, {
+          motion: "word-end-back",
+          mdCursor: { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+        }),
+        { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+      );
+    });
+
+    it("takes ge from an MdRow's first MdCell across trailing blanks to the previous Word", () => {
+      // "ab  "
+      // "[c]d"
+      //   → desiredColumn 1
+      // "a[b]  "
+      // "cd"
+      assert.deepEqual(
+        moveOn(TRAILING_SPACES_LINES, {
+          motion: "word-end-back",
+          mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+      );
+    });
   });
 
   describe("when moving by paragraph", () => {

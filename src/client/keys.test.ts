@@ -328,6 +328,22 @@ describe("#resolveKey", () => {
     });
   });
 
+  it("resolves ge to the word-end-back motion", () => {
+    assert.deepEqual(resolveKey({ pending: "g", label: "e" }), {
+      kind: "motion",
+      motion: "word-end-back",
+      count: 1,
+    });
+  });
+
+  it("repeats ge with a count", () => {
+    assert.deepEqual(resolveKey({ pending: "2g", label: "e" }), {
+      kind: "motion",
+      motion: "word-end-back",
+      count: 2,
+    });
+  });
+
   it("addresses an MdRow with count gg", () => {
     assert.deepEqual(resolveKey({ pending: "5g", label: "g" }), {
       kind: "motion",
@@ -431,7 +447,7 @@ describe("#groupKeymap", () => {
           "Move",
           ["h/ArrowLeft", "j/ArrowDown", "k/ArrowUp", "l/ArrowRight", "{", "}"],
         ],
-        ["word", "Word", ["w", "b", "e"]],
+        ["word", "Word", ["w", "b", "e", "ge"]],
         ["line", "Line", ["0", "^", "$", "gg", "G", "[count]"]],
         ["scroll", "Scroll", ["Ctrl-D", "Ctrl-U", "Ctrl-F", "Ctrl-B"]],
         ["links", "Links", ["gf"]],

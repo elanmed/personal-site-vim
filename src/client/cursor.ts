@@ -32,6 +32,7 @@ export const MOTIONS = [
   "word-forward",
   "word-back",
   "word-end",
+  "word-end-back",
   "paragraph-forward",
   "paragraph-back",
   "document-start",
@@ -97,6 +98,7 @@ export const COUNTED_MOTIONS: ReadonlySet<Motion> = new Set<Motion>([
   "word-forward",
   "word-back",
   "word-end",
+  "word-end-back",
   "paragraph-forward",
   "paragraph-back",
   "half-page-down",
@@ -329,6 +331,8 @@ function moveOnce(
       return placeCursor(screenRows, wordBack(mdRows, mdCursor));
     case "word-end":
       return placeCursor(screenRows, wordEnd(mdRows, mdCursor));
+    case "word-end-back":
+      return placeCursor(screenRows, wordEndBack(mdRows, mdCursor));
     case "paragraph-forward":
       return placeCursor(screenRows, paragraphForward(mdRows, mdCursor));
     case "paragraph-back":
@@ -562,6 +566,10 @@ function cellIsBlank(mdRow: MdRow, mdCol: number): boolean {
   return cellWordClass(mdRow, mdCol) === "blank";
 }
 
+function cellIsNonBlank(mdRow: MdRow, mdCol: number): boolean {
+  return mdCol < mdRow.length && !cellIsBlank(mdRow, mdCol);
+}
+
 function firstCell(mdRows: MdRow[]): MdPosition {
   for (let mdRow = 0; mdRow < mdRows.length; mdRow++) {
     if (mdRowAt(mdRows, mdRow).length > 0) return { mdRow, mdCol: 0 };
@@ -595,7 +603,7 @@ function wordForward(mdRows: MdRow[], from: MdPosition): MdPosition {
   const fromRow = mdRowAt(mdRows, from.mdRow);
   let mdCol = from.mdCol;
 
-  if (mdCol < fromRow.length && !cellIsBlank(fromRow, mdCol)) {
+  if (cellIsNonBlank(fromRow, mdCol)) {
     mdCol = runEnd(fromRow, mdCol) + 1;
   }
 
@@ -614,12 +622,41 @@ function wordForward(mdRows: MdRow[], from: MdPosition): MdPosition {
 }
 
 function wordBack(mdRows: MdRow[], from: MdPosition): MdPosition {
-  let mdCol = from.mdCol - 1;
+  return scanBack(mdRows, {
+    from,
+    startMdCol: from.mdCol - 1,
+    land: runStart,
+  });
+}
+
+function wordEndBack(mdRows: MdRow[], from: MdPosition): MdPosition {
+  const fromRow = mdRowAt(mdRows, from.mdRow);
+  const startMdCol = cellIsNonBlank(fromRow, from.mdCol)
+    ? runStart(fromRow, from.mdCol) - 1
+    : from.mdCol - 1;
+
+  return scanBack(mdRows, {
+    from,
+    startMdCol,
+    land: runEnd,
+  });
+}
+
+function scanBack(
+  mdRows: MdRow[],
+  options: {
+    from: MdPosition;
+    startMdCol: number;
+    land: (mdRow: MdRow, mdCol: number) => number;
+  },
+): MdPosition {
+  const { from, startMdCol, land } = options;
+  let mdCol = startMdCol;
 
   for (let mdRow = from.mdRow; mdRow >= 0; mdRow--) {
     const row = mdRowAt(mdRows, mdRow);
     while (mdCol >= 0 && cellIsBlank(row, mdCol)) mdCol--;
-    if (mdCol >= 0) return { mdRow, mdCol: runStart(row, mdCol) };
+    if (mdCol >= 0) return { mdRow, mdCol: land(row, mdCol) };
     if (mdRow > 0) mdCol = mdRowAt(mdRows, mdRow - 1).length - 1;
   }
 

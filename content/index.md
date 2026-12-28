@@ -35,6 +35,7 @@ This supports the following vim normal-mode keybindings - and mouse movements:
 | w            | to the start of the next word                              |
 | b            | to the start of the previous word                          |
 | e            | to the end of the word                                     |
+| ge           | to the end of the previous word                            |
 | 0            | to the start of the screen line                            |
 | ^            | to the first non-blank character of the line               |
 | $            | to the end of the screen line                              |
