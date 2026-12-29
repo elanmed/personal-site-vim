@@ -36,14 +36,12 @@ import {
   interruptsGlide,
   selectStatusText,
   statusWidths,
-  type GlideCursorEffect,
   type GridEffect,
 } from "#src/client/grid-state.ts";
 import { createGridStore } from "#src/client/grid-store.ts";
-import { loadMdCursor, storeMdCursor } from "#src/client/cursor-storage.ts";
+import { loadMdCursor } from "#src/client/cursor-storage.ts";
 import {
   shouldAutoOpenHelp,
-  storeHelpSeen,
   storeKeymapsSeenOnHomepage,
 } from "#src/client/help.ts";
 import { createCoarsePointerStore } from "#src/client/pointer.ts";
@@ -52,7 +50,6 @@ import {
   activeLinkColumns,
   linkAt,
   linkRunSegments,
-  type LinkBrowser,
 } from "#src/client/links.ts";
 import {
   glideDuration,
@@ -60,13 +57,16 @@ import {
   glideTransform,
   shouldGlide,
 } from "#src/client/glide.ts";
-import { toggleTheme } from "#src/client/theme.ts";
 import { assertAtRuntime } from "#src/shared/asserts.ts";
 import type { Page, ScreenCell } from "#src/shared/types.ts";
 import { tryCatch } from "#src/shared/utils.ts";
 import { useGridContext } from "#src/client/use-grid-context.ts";
 import { useGridKeyboard } from "#src/client/use-grid-keyboard.ts";
 import { useGridScroll } from "#src/client/use-grid-scroll.ts";
+import {
+  prefersReducedMotion,
+  useGridEffectApply,
+} from "#src/client/use-grid-effect-apply.ts";
 
 const PROBE_TEXT = "AAAAAAAAAA";
 const GRID_PADDING = 8;
@@ -75,15 +75,6 @@ const CELL_WIDTH_PADDING = 1;
 const CELL_HEIGHT_PADDING = 8;
 const NO_SCREEN_ROWS: ScreenRow[] = [];
 const HELP_SECTIONS = groupKeymap();
-const LINK_BROWSER: LinkBrowser = {
-  assign: (route: string) => {
-    window.location.assign(route);
-  },
-  openExternal: (url: string) => {
-    window.open(url, "_blank", "noopener");
-  },
-};
-
 const NO_ACTIVE_TARGETS: readonly string[] = [];
 
 interface FindHighlight {
@@ -122,69 +113,6 @@ interface Glide {
   fromPixel: Point;
   toPixel: Point;
   durationMs: number;
-}
-
-interface ApplyEffectsOptions {
-  scroll: HTMLDivElement;
-  cellH: number;
-  scrollToOffset: (offset: number) => void;
-  glideCursor: (effect: GlideCursorEffect) => void;
-}
-
-function applyEffects(
-  effects: GridEffect[],
-  options: ApplyEffectsOptions,
-): void {
-  for (const effect of effects) {
-    switch (effect.type) {
-      case "snap-scroll":
-        snapScroll(options.scroll, effect.scrollTop);
-        break;
-      case "scroll-to-row":
-        options.scrollToOffset(effect.topScreenRow * options.cellH);
-        break;
-      case "assign":
-        LINK_BROWSER.assign(effect.route);
-        break;
-      case "open-external":
-        LINK_BROWSER.openExternal(effect.url);
-        break;
-      case "toggle-theme":
-        toggleTheme({
-          root: document.documentElement,
-          storage: window.localStorage,
-        });
-        break;
-      case "persist-cursor":
-        storeMdCursor({
-          storage: window.localStorage,
-          mdCursor: effect.mdCursor,
-        });
-        break;
-      case "mark-help-seen":
-        storeHelpSeen({ storage: window.localStorage });
-        break;
-      case "glide-cursor":
-        options.glideCursor(effect);
-        break;
-    }
-  }
-}
-
-// The scroll box eases onto the Row boundary itself: the browser's smooth
-// scroll yields to a wheel, a touch or a new scroll and lands on the offset
-// exactly (§11.3).
-function prefersReducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function snapScroll(scroll: HTMLDivElement, offset: number): void {
-  if (prefersReducedMotion()) {
-    scroll.scrollTop = offset;
-    return;
-  }
-
-  scroll.scrollTo({ top: offset, behavior: "smooth" });
 }
 
 interface GridProps {
@@ -304,37 +232,31 @@ export function Grid({ page }: GridProps) {
     overscan: OVERSCAN,
   });
 
-  useLayoutEffect(() => {
-    applyRef.current = (effects) => {
-      if (geometry === null) return;
-      const scroll = scrollRef.current;
-      if (scroll === null) return;
+  useGridEffectApply({
+    applyRef,
+    geometry,
+    scrollRef,
+    scrollToOffset: (offset) => {
+      virtualizer.scrollToOffset(offset, { align: "start" });
+    },
+    glideCursor: (effect) => {
+      assertAtRuntime(geometry !== null);
+      if (
+        !shouldGlide({
+          reducedMotion: prefersReducedMotion(),
+          coarsePointer,
+          helpOpen,
+        })
+      ) {
+        return;
+      }
 
-      applyEffects(effects, {
-        scroll,
-        cellH: geometry.cellH,
-        scrollToOffset: (offset) => {
-          virtualizer.scrollToOffset(offset, { align: "start" });
-        },
-        glideCursor: (effect) => {
-          if (
-            !shouldGlide({
-              reducedMotion: prefersReducedMotion(),
-              coarsePointer,
-              helpOpen,
-            })
-          ) {
-            return;
-          }
-
-          setGlide({
-            fromPixel: glideOffset(effect.from, { geometry }),
-            toPixel: glideOffset(effect.to, { geometry }),
-            durationMs: glideDuration(effect.from, effect.to),
-          });
-        },
+      setGlide({
+        fromPixel: glideOffset(effect.from, { geometry }),
+        toPixel: glideOffset(effect.to, { geometry }),
+        durationMs: glideDuration(effect.from, effect.to),
       });
-    };
+    },
   });
 
   const contextAt = useGridContext({

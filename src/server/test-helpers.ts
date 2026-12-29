@@ -135,6 +135,26 @@ export function fakeStorage(entries: [string, string][] = []) {
   };
 }
 
+export interface FakeScrollBox {
+  scrollTop: number;
+  smoothScrolls: { top: number; behavior: string }[];
+  scrollTo: (options: { top: number; behavior: "smooth" }) => void;
+}
+
+export function fakeScrollBox(scrollTop: number): FakeScrollBox {
+  const smoothScrolls: { top: number; behavior: string }[] = [];
+  const scroll: FakeScrollBox = {
+    scrollTop,
+    smoothScrolls,
+    scrollTo: (options) => {
+      smoothScrolls.push(options);
+      scroll.scrollTop = options.top;
+    },
+  };
+
+  return scroll;
+}
+
 export const testFs = makeFakeFsDeps();
 
 export const testRoutes = new Set(["/", "/about", "/blog", "/blog/post"]);

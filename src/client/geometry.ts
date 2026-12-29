@@ -61,6 +61,26 @@ export function snapScrollOffset(
   return { topScreenRow, scrollTop: topScreenRow * options.cellH };
 }
 
+export interface SnapScrollBox {
+  scrollTop: number;
+  scrollTo(options: { top: number; behavior: "smooth" }): void;
+}
+
+// The scroll box eases onto the Row boundary itself: the browser's smooth
+// scroll yields to a wheel, a touch or a new scroll and lands on the offset
+// exactly (§11.3).
+export function snapScroll(
+  scroll: SnapScrollBox,
+  options: { offset: number; reducedMotion: boolean },
+): void {
+  if (options.reducedMotion) {
+    scroll.scrollTop = options.offset;
+    return;
+  }
+
+  scroll.scrollTo({ top: options.offset, behavior: "smooth" });
+}
+
 export type ScrollAnchor = "top" | "middle" | "bottom";
 
 export interface ScrollTopOptions {

@@ -11,6 +11,7 @@ import {
   recomputeScreenLayout,
   revealViewport,
   scrollTopForAnchor,
+  snapScroll,
   snapScrollOffset,
   watchDevicePixelRatio,
   wrap,
@@ -20,6 +21,7 @@ import {
   type ScreenLayout,
   type ScreenRow,
 } from "#src/client/geometry.ts";
+import { fakeScrollBox } from "#src/server/test-helpers.ts";
 import type { MdRow, ScreenCell } from "#src/shared/types.ts";
 
 describe("#fitScreenGeometry", () => {
@@ -188,6 +190,30 @@ describe("#snapScrollOffset", () => {
   });
 });
 
+describe("#snapScroll", () => {
+  it("jumps the scroll box to the offset when motion is reduced", () => {
+    const scroll = fakeScrollBox(40);
+
+    snapScroll(scroll, { offset: 240, reducedMotion: true });
+
+    assert.deepEqual(
+      { scrollTop: scroll.scrollTop, smoothScrolls: scroll.smoothScrolls },
+      { scrollTop: 240, smoothScrolls: [] },
+    );
+  });
+
+  it("scrolls the scroll box smoothly to the offset otherwise", () => {
+    const scroll = fakeScrollBox(40);
+
+    snapScroll(scroll, { offset: 240, reducedMotion: false });
+
+    assert.deepEqual(
+      { scrollTop: scroll.scrollTop, smoothScrolls: scroll.smoothScrolls },
+      { scrollTop: 240, smoothScrolls: [{ top: 240, behavior: "smooth" }] },
+    );
+  });
+});
+
 describe("#scrollTopForAnchor", () => {
   it("puts the cursor's ScreenRow at the top, middle or bottom of the Viewport", () => {
     assert.deepEqual(
@@ -353,7 +379,6 @@ describe("#gutterText", () => {
     );
   });
 });
-
 function lineOf(text: string): MdRow {
   return Array.from(text, (ch) => ({ ch, group: "text" as const }));
 }
