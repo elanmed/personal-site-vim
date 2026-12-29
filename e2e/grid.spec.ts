@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   boot,
   cursorPosition,
@@ -77,6 +77,24 @@ async function measureCell(page: Page): Promise<BoxMetrics> {
 function expectCellMatchesProbe(cell: BoxMetrics, probe: BoxMetrics): void {
   expect(cell.width).toBe(probe.width / PROBE_TEXT.length + 1);
   expect(cell.height).toBe(probe.height + 8);
+}
+
+async function rowFindRanks(
+  page: Page,
+  rowIndex: number,
+): Promise<(string | null)[]> {
+  return page
+    .locator(`[data-row="${String(rowIndex)}"] span[data-group]`)
+    .evaluateAll((els) => els.map((el) => el.getAttribute("data-find-rank")));
+}
+
+async function cellPaint(
+  cell: Locator,
+): Promise<{ color: string; fontWeight: string }> {
+  return cell.evaluate((el) => ({
+    color: getComputedStyle(el).color,
+    fontWeight: getComputedStyle(el).fontWeight,
+  }));
 }
 
 const PARAGRAPH =
@@ -974,6 +992,255 @@ test("a reload or a route change forgets the last find (§12.2)", async ({
   await gotoRoute(page, "/blog");
   await page.keyboard.press(";");
   await expectStatus(page, "no previous find");
+});
+
+test("a pending find ranks the Cells beyond the Cursor, its count ranks the same, and it clears when the find lands (§12.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/links" });
+  await page.keyboard.press("7");
+  await page.keyboard.press("G");
+  await expectCursor(page, { screenRow: 8, screenCol: 0, ch: "[" });
+
+  const ranked = [
+    null,
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "2",
+    "1",
+    "1",
+    "2",
+    "2",
+    "1",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+  ];
+
+  await page.keyboard.press("f");
+  await expect(page.locator("[data-status-pending]")).toHaveText("f");
+  expect(await rowFindRanks(page, 8)).toEqual(ranked);
+
+  await page.keyboard.press("e");
+  await expectCursor(page, { screenRow: 8, screenCol: 4, ch: "e" });
+  expect(await page.locator("[data-find-rank]").count()).toBe(0);
+
+  await page.keyboard.press("7");
+  await page.keyboard.press("G");
+  await page.keyboard.press("3");
+  await page.keyboard.press("f");
+  await expect(page.locator("[data-status-pending]")).toHaveText("3f");
+  expect(await rowFindRanks(page, 8)).toEqual(ranked);
+});
+
+test("a pending find clears when it misses or cancels (§12.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/links" });
+  await page.keyboard.press("7");
+  await page.keyboard.press("G");
+
+  await page.keyboard.press("f");
+  await expect(page.locator("[data-find-rank]").first()).toBeVisible();
+  await page.keyboard.press("z");
+  await expectStatus(page, 'no "z" on line');
+  expect(await page.locator("[data-find-rank]").count()).toBe(0);
+
+  await page.keyboard.press("f");
+  await expect(page.locator("[data-find-rank]").first()).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("[data-status-pending]")).toHaveText("");
+  expect(await page.locator("[data-find-rank]").count()).toBe(0);
+
+  await page.keyboard.press("f");
+  await expect(page.locator("[data-find-rank]").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-status-pending]")).toHaveText("");
+  expect(await page.locator("[data-find-rank]").count()).toBe(0);
+});
+
+test("a pending backward find ranks outward leftwards with the nearest match at rank 1 (§12.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/links" });
+  await page.keyboard.press("7");
+  await page.keyboard.press("G");
+  await page.keyboard.press("$");
+  await expectCursor(page, { screenRow: 8, screenCol: 15, ch: ")" });
+
+  const ranked = [
+    "1",
+    "1",
+    "1",
+    "2",
+    "2",
+    "1",
+    "1",
+    "1",
+    "1",
+    "2",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+  ];
+
+  await page.keyboard.press("F");
+  expect(await rowFindRanks(page, 8)).toEqual(ranked);
+
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("[data-status-pending]")).toHaveText("");
+  await page.keyboard.press("T");
+  expect(await rowFindRanks(page, 8)).toEqual(ranked);
+});
+
+test("a pending find ranks across every ScreenRow of a wrapped MdRow (§12.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/links" });
+  await expectCursor(page, { screenRow: 0, screenCol: 0, ch: "*" });
+
+  await page.keyboard.press("f");
+
+  expect(await rowFindRanks(page, 1)).toEqual([
+    "2",
+    "1",
+    "4",
+    "1",
+    "1",
+    "2",
+    "4",
+    "2",
+    "2",
+    "2",
+    "2",
+    "4",
+    "2",
+    "2",
+    "3",
+    "4",
+    "2",
+    "3",
+    "2",
+    "4",
+    null,
+    null,
+    null,
+    null,
+  ]);
+  expect(await rowFindRanks(page, 2)).toEqual([
+    "3",
+    "1",
+    "2",
+    "1",
+    "1",
+    "3",
+    "3",
+    "3",
+    "2",
+    "3",
+    "2",
+    "2",
+    "3",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+  ]);
+});
+
+test("the find highlight paints its four ranks over each Cell's own group (§12.2)", async ({
+  page,
+}) => {
+  await boot(page, { colorScheme: "dark" });
+  await page.keyboard.press("5");
+  await page.keyboard.press("G");
+  await page.keyboard.press("f");
+
+  const heading = page.locator('[data-row][data-line="4"] span[data-group]');
+
+  expect(await heading.nth(3).getAttribute("data-group")).toBe(
+    "markup.heading.1",
+  );
+  expect(await heading.nth(3).getAttribute("data-find-rank")).toBe("1");
+  expect(await cellPaint(heading.nth(3))).toEqual({
+    color: "rgb(197, 200, 198)",
+    fontWeight: "400",
+  });
+
+  expect(await heading.nth(10).getAttribute("data-find-rank")).toBe("3");
+  expect(await cellPaint(heading.nth(10))).toEqual({
+    color: "rgb(204, 102, 102)",
+    fontWeight: "400",
+  });
+
+  await page.keyboard.press("7");
+  await page.keyboard.press("G");
+  await page.keyboard.press("f");
+
+  expect(await cellPaint(page.locator('[data-find-rank="2"]').first())).toEqual(
+    {
+      color: "rgb(240, 198, 116)",
+      fontWeight: "400",
+    },
+  );
+
+  expect(await cellPaint(page.locator('[data-find-rank="4"]').first())).toEqual(
+    {
+      color: "rgb(150, 152, 150)",
+      fontWeight: "400",
+    },
+  );
+});
+
+test("a pending find survives a scroll and a reflow (§12.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/links" });
+  await page.keyboard.press("7");
+  await page.keyboard.press("G");
+  await page.keyboard.press("f");
+
+  const eCell = page.locator('[data-row="8"] span[data-group]').nth(4);
+  await expect(eCell).toHaveAttribute("data-find-rank", "1");
+
+  await wheelRows(page, 1);
+  await expect(eCell).toHaveAttribute("data-find-rank", "1");
+  await expect(page.locator("[data-status-pending]")).toHaveText("f");
+
+  await page.setViewportSize(TALL_NARROW_WINDOW);
+  await expectCursor(page, { screenRow: 8, screenCol: 0, ch: "[" });
+  await expect.poll(() => eCell.getAttribute("data-find-rank")).toBe("1");
+  await expect(page.locator("[data-status-pending]")).toHaveText("f");
 });
 
 test("the Cursor Cell pulses (§12.3)", async ({ page }) => {

@@ -6,6 +6,7 @@ import {
   anchorMdCursor,
   clampCursorToViewport,
   clampMdCursor,
+  findHighlightRanks,
   findMdCursor,
   moveMdCursor,
   reversedFindMotion,
@@ -3965,6 +3966,111 @@ describe("#findMdCursor", () => {
         null,
       );
     });
+  });
+});
+
+describe("#findHighlightRanks", () => {
+  it("ranks each ch by its occurrences outward from the Cursor in the search direction", () => {
+    // "[a]baca"
+    //   forward ranks: b 1, a 1, c 1, a 2
+    assert.deepEqual(
+      findHighlightRanks(lineOf("abaca"), {
+        fromMdCol: 0,
+        motion: "find-forward",
+      }),
+      [null, 1, 1, 1, 2],
+    );
+  });
+
+  it("leaves the Cursor's own cell and the cells behind it unranked", () => {
+    // "ab[a]ca"
+    //   forward ranks only: c 1, a 1
+    assert.deepEqual(
+      findHighlightRanks(lineOf("abaca"), {
+        fromMdCol: 2,
+        motion: "find-forward",
+      }),
+      [null, null, null, 1, 1],
+    );
+  });
+
+  it("counts blanks and markup glyphs as findable characters", () => {
+    // "[a] b*c*d"
+    //   forward ranks: blank 1, b 1, * 1, c 1, * 2, d 1
+    assert.deepEqual(
+      findHighlightRanks(lineOf("a b*c*d"), {
+        fromMdCol: 0,
+        motion: "find-forward",
+      }),
+      [null, 1, 1, 1, 1, 2, 1],
+    );
+  });
+
+  it("caps every fourth and later occurrence at rank 4", () => {
+    // "[a]aaaaa"
+    //   forward ranks: 1, 2, 3, 4, 4, 4
+    assert.deepEqual(
+      findHighlightRanks(lineOf("aaaaaaa"), {
+        fromMdCol: 0,
+        motion: "find-forward",
+      }),
+      [null, 1, 2, 3, 4, 4, 4],
+    );
+  });
+
+  it("ranks outward leftwards behind the Cursor for a backward find", () => {
+    // "abaca[a]"
+    //   backward ranks: a 1, c 1, a 2, b 1, a 3
+    assert.deepEqual(
+      findHighlightRanks(lineOf("abacaa"), {
+        fromMdCol: 5,
+        motion: "find-backward",
+      }),
+      [3, 1, 2, 1, 1, null],
+    );
+  });
+
+  it("ranks a till find the same way as its find counterpart", () => {
+    // "[a]baca"
+    //   forward till ranks: b 1, a 1, c 1, a 2
+    // "abac[a]"
+    //   backward till ranks: c 1, a 1, b 1, a 2
+    assert.deepEqual(
+      [
+        findHighlightRanks(lineOf("abaca"), {
+          fromMdCol: 0,
+          motion: "find-till-forward",
+        }),
+        findHighlightRanks(lineOf("abaca"), {
+          fromMdCol: 4,
+          motion: "find-till-backward",
+        }),
+      ],
+      [
+        [null, 1, 1, 1, 2],
+        [2, 1, 1, 1, null],
+      ],
+    );
+  });
+
+  it("ranks nothing when the Cursor sits at the end in the search direction", () => {
+    // "ab[a]"
+    //   forward has no cells beyond the Cursor
+    assert.deepEqual(
+      findHighlightRanks(lineOf("aba"), {
+        fromMdCol: 2,
+        motion: "find-forward",
+      }),
+      [null, null, null],
+    );
+  });
+
+  it("ranks nothing for an empty MdRow", () => {
+    // "[ ]"
+    assert.deepEqual(
+      findHighlightRanks([], { fromMdCol: 0, motion: "find-forward" }),
+      [],
+    );
   });
 });
 

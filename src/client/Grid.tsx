@@ -23,8 +23,11 @@ import {
 } from "#src/client/geometry.ts";
 import {
   clampMdCursor,
+  findHighlightRanks,
   screenCellAt,
   toScreenCursor,
+  type FindHighlightRank,
+  type FindHighlightRanks,
   type ScreenCursor,
 } from "#src/client/cursor.ts";
 import {
@@ -44,7 +47,7 @@ import {
   storeKeymapsSeenOnHomepage,
 } from "#src/client/help.ts";
 import { createCoarsePointerStore } from "#src/client/pointer.ts";
-import { groupKeymap } from "#src/client/keys.ts";
+import { groupKeymap, pendingFindMotion } from "#src/client/keys.ts";
 import {
   activeLinkColumns,
   linkAt,
@@ -52,6 +55,7 @@ import {
   type LinkBrowser,
 } from "#src/client/links.ts";
 import { toggleTheme } from "#src/client/theme.ts";
+import { assertAtRuntime } from "#src/shared/asserts.ts";
 import type { Page, ScreenCell } from "#src/shared/types.ts";
 import { tryCatch } from "#src/shared/utils.ts";
 
@@ -73,6 +77,11 @@ const LINK_BROWSER: LinkBrowser = {
 };
 
 const NO_ACTIVE_TARGETS: readonly string[] = [];
+
+interface FindHighlight {
+  mdRow: number;
+  ranks: FindHighlightRanks;
+}
 
 function decodeRoute(pathname: string): string {
   const decoded = tryCatch(() => decodeURIComponent(pathname));
@@ -382,6 +391,22 @@ export function Grid({ page }: GridProps) {
     containerRef.current?.focus();
   }, [helpOpen]);
 
+  const findHighlight = useMemo((): FindHighlight | null => {
+    if (mdCursor === null) return null;
+    const motion = pendingFindMotion(state.pending);
+    if (motion === null) return null;
+    const mdRow = page.lines[mdCursor.mdRow];
+    if (mdRow === undefined) return null;
+
+    return {
+      mdRow: mdCursor.mdRow,
+      ranks: findHighlightRanks(mdRow, {
+        fromMdCol: mdCursor.mdCol,
+        motion,
+      }),
+    };
+  }, [mdCursor, page.lines, state.pending]);
+
   const widths = useMemo(() => statusWidths(page.lines), [page.lines]);
 
   useLayoutEffect(() => {
@@ -538,6 +563,7 @@ export function Grid({ page }: GridProps) {
               geometry={layout.geometry}
               cursor={screenCursor}
               activeTargets={activeTargets}
+              findHighlight={findHighlight}
             />
           )}
         </div>
@@ -570,6 +596,7 @@ interface RowViewsProps {
   geometry: ScreenGeometry;
   cursor: ScreenCursor | null;
   activeTargets: readonly string[];
+  findHighlight: FindHighlight | null;
 }
 
 function RowViews({
@@ -578,6 +605,7 @@ function RowViews({
   geometry,
   cursor,
   activeTargets,
+  findHighlight,
 }: RowViewsProps) {
   return (
     <>
@@ -592,6 +620,10 @@ function RowViews({
             .size > 0
             ? activeTargets
             : NO_ACTIVE_TARGETS;
+        const findRanks =
+          findHighlight?.mdRow === screenRow.fromMdRow
+            ? findHighlight.ranks
+            : null;
 
         return (
           <RowView
@@ -603,6 +635,7 @@ function RowViews({
             cursorCol={cursorCol}
             cursorLine={cursor?.screenRow === item.index}
             activeTargets={rowActiveTargets}
+            findRanks={findRanks}
             gutter={gutterText(screenRow, {
               previous: screenRows[item.index - 1],
               gutterCols: geometry.gutterCols,
@@ -622,6 +655,7 @@ interface RowViewProps {
   cursorCol: number | null;
   cursorLine: boolean;
   activeTargets: readonly string[];
+  findRanks: FindHighlightRanks | null;
   gutter: string;
 }
 
@@ -633,6 +667,7 @@ const RowView = memo(function RowView({
   cursorCol,
   cursorLine,
   activeTargets,
+  findRanks,
   gutter,
 }: RowViewProps) {
   const activeCols = activeLinkColumns(
@@ -684,17 +719,33 @@ const RowView = memo(function RowView({
           geometry={geometry}
           isCursor={cellIndex === cursorCol}
           isActiveLink={activeCols.has(cellIndex)}
+          findRank={
+            findRanks !== null && cellIndex < screenRow.usedCols
+              ? findRankAt(findRanks, screenRow.fromMdCol + cellIndex)
+              : null
+          }
         />
       ))}
     </div>
   );
 });
 
+function findRankAt(
+  ranks: FindHighlightRanks,
+  mdCol: number,
+): FindHighlightRank | null {
+  const rank = ranks[mdCol];
+  assertAtRuntime(rank !== undefined);
+
+  return rank;
+}
+
 interface ScreenCellSpanProps {
   cell: ScreenCell;
   geometry: ScreenGeometry;
   isCursor: boolean;
   isActiveLink: boolean;
+  findRank: FindHighlightRank | null;
 }
 
 function ScreenCellSpan({
@@ -702,6 +753,7 @@ function ScreenCellSpan({
   geometry,
   isCursor,
   isActiveLink,
+  findRank,
 }: ScreenCellSpanProps) {
   return (
     <span
@@ -709,6 +761,7 @@ function ScreenCellSpan({
       data-link={cell.link}
       data-link-active={isActiveLink ? "" : undefined}
       data-cursor={isCursor ? "" : undefined}
+      data-find-rank={findRank ?? undefined}
       style={{
         flexShrink: 0,
         width: geometry.cellW,

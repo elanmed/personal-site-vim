@@ -95,6 +95,40 @@ export function reversedFindMotion(motion: FindMotion): FindMotion {
   return FIND_STEPS[motion].reverse;
 }
 
+export type FindHighlightRank = 1 | 2 | 3 | 4;
+
+export type FindHighlightRanks = readonly (FindHighlightRank | null)[];
+
+export function findHighlightRanks(
+  mdRow: MdRow,
+  options: { fromMdCol: number; motion: FindMotion },
+): FindHighlightRanks {
+  const ranks: (FindHighlightRank | null)[] = mdRow.map(() => null);
+  const { step } = FIND_STEPS[options.motion];
+  const seen = new Map<string, number>();
+
+  for (
+    let mdCol = options.fromMdCol + step;
+    mdCol >= 0 && mdCol < mdRow.length;
+    mdCol += step
+  ) {
+    const cell = mdRow[mdCol];
+    assertAtRuntime(cell !== undefined);
+    const count = (seen.get(cell.ch) ?? 0) + 1;
+    seen.set(cell.ch, count);
+    ranks[mdCol] = rankFor(count);
+  }
+
+  return ranks;
+}
+
+function rankFor(count: number): FindHighlightRank {
+  if (count === 1) return 1;
+  if (count === 2) return 2;
+  if (count === 3) return 3;
+  return 4;
+}
+
 type SingleMotion = Exclude<Motion, "line-address">;
 
 export const COUNTED_MOTIONS: ReadonlySet<Motion> = new Set<Motion>([

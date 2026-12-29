@@ -366,6 +366,10 @@ export function resolveKey(options: ResolveOptions): KeyResolution {
   return { kind: "unmatched", message: `unknown key: ${label}` };
 }
 
+export function pendingFindMotion(pending: string): FindMotion | null {
+  return findAwaiting(splitPending(pending).partial);
+}
+
 export function resolveHelpKey(
   label: string,
 ): "close-help" | "toggle-help" | null {

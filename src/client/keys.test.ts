@@ -4,6 +4,7 @@ import {
   groupKeymap,
   isIgnoredPress,
   keyLabel,
+  pendingFindMotion,
   resolveHelpKey,
   resolveKey,
 } from "#src/client/keys.ts";
@@ -474,6 +475,30 @@ describe("#resolveKey", () => {
       kind: "unmatched",
       message: "unknown key: [",
     });
+  });
+});
+
+describe("#pendingFindMotion", () => {
+  it("names the find a pending key sequence is waiting for a target on", () => {
+    assert.deepEqual(["f", "t", "F", "T", "3f", "2T"].map(pendingFindMotion), [
+      "find-forward",
+      "find-till-forward",
+      "find-backward",
+      "find-till-backward",
+      "find-forward",
+      "find-till-backward",
+    ]);
+  });
+
+  it("returns null for a count alone or a sequence that is not awaiting a find target", () => {
+    assert.deepEqual(["", "3", "g", "3g", "gf", "fa"].map(pendingFindMotion), [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ]);
   });
 });
 
