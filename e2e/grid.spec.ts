@@ -90,10 +90,11 @@ async function rowFindRanks(
 
 async function cellPaint(
   cell: Locator,
-): Promise<{ color: string; fontWeight: string }> {
+): Promise<{ color: string; fontWeight: string; fontStyle: string }> {
   return cell.evaluate((el) => ({
     color: getComputedStyle(el).color,
     fontWeight: getComputedStyle(el).fontWeight,
+    fontStyle: getComputedStyle(el).fontStyle,
   }));
 }
 
@@ -1297,12 +1298,14 @@ test("the find highlight paints its four ranks over each Cell's own group (§12.
   expect(await cellPaint(heading.nth(3))).toEqual({
     color: "rgb(197, 200, 198)",
     fontWeight: "400",
+    fontStyle: "normal",
   });
 
   expect(await heading.nth(10).getAttribute("data-find-rank")).toBe("3");
   expect(await cellPaint(heading.nth(10))).toEqual({
     color: "rgb(204, 102, 102)",
     fontWeight: "400",
+    fontStyle: "normal",
   });
 
   await page.keyboard.press("7");
@@ -1313,6 +1316,7 @@ test("the find highlight paints its four ranks over each Cell's own group (§12.
     {
       color: "rgb(240, 198, 116)",
       fontWeight: "400",
+      fontStyle: "normal",
     },
   );
 
@@ -1320,8 +1324,58 @@ test("the find highlight paints its four ranks over each Cell's own group (§12.
     {
       color: "rgb(150, 152, 150)",
       fontWeight: "400",
+      fontStyle: "normal",
     },
   );
+});
+
+test("a pending find keeps each Cell's own weight and slant (§12.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long", colorScheme: "dark" });
+  await page.keyboard.press("1");
+  await page.keyboard.press("9");
+  await page.keyboard.press("G");
+  await page.keyboard.press("f");
+
+  const bold = page
+    .locator('[data-group="markup.strong"][data-find-rank]')
+    .first();
+  const boldWarn = page
+    .locator('[data-group="markup.strong"][data-find-rank="2"]')
+    .first();
+  const italic = page
+    .locator('[data-group="markup.italic"][data-find-rank="3"]')
+    .first();
+  const plain = page.locator('[data-group="text"][data-find-rank="2"]').nth(1);
+
+  expect(await bold.textContent()).toBe("b");
+  expect(await cellPaint(bold)).toEqual({
+    color: "rgb(197, 200, 198)",
+    fontWeight: "700",
+    fontStyle: "normal",
+  });
+
+  expect(await boldWarn.textContent()).toBe("o");
+  expect(await cellPaint(boldWarn)).toEqual({
+    color: "rgb(240, 198, 116)",
+    fontWeight: "700",
+    fontStyle: "normal",
+  });
+
+  expect(await italic.textContent()).toBe("t");
+  expect(await cellPaint(italic)).toEqual({
+    color: "rgb(204, 102, 102)",
+    fontWeight: "400",
+    fontStyle: "italic",
+  });
+
+  expect(await plain.textContent()).toBe("e");
+  expect(await cellPaint(plain)).toEqual({
+    color: "rgb(240, 198, 116)",
+    fontWeight: "400",
+    fontStyle: "normal",
+  });
 });
 
 test("a pending find survives a scroll and a reflow (§12.2)", async ({
