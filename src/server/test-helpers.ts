@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { mock } from "node:test";
 import { fsDeps } from "#src/server/deps.ts";
 import type { Context } from "#src/server/middleware.ts";
-import type { Page } from "#src/shared/types.ts";
+import type { MdRow, Page } from "#src/shared/types.ts";
 
 interface FakeDirent {
   name: string;
@@ -29,6 +29,10 @@ interface FakeFsDeps {
 }
 
 const EXCLUDED_KEYS = ["_files", "_dirs", "_restore"];
+
+export function lineOf(text: string): MdRow {
+  return Array.from(text, (ch) => ({ ch, group: "text" as const }));
+}
 
 export function makeErrnoError(
   code: string,

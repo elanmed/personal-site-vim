@@ -21,7 +21,7 @@ import {
   type ScreenLayout,
   type ScreenRow,
 } from "#src/client/geometry.ts";
-import { fakeScrollBox } from "#src/server/test-helpers.ts";
+import { fakeScrollBox, lineOf } from "#src/server/test-helpers.ts";
 import type { MdRow, ScreenCell } from "#src/shared/types.ts";
 
 describe("#fitScreenGeometry", () => {
@@ -379,10 +379,6 @@ describe("#gutterText", () => {
     );
   });
 });
-function lineOf(text: string): MdRow {
-  return Array.from(text, (ch) => ({ ch, group: "text" as const }));
-}
-
 function cellsOf(text: string, cols: number): ScreenCell[] {
   return Array.from(text.padEnd(cols, " "), (ch) => ({
     ch,

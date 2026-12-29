@@ -22,7 +22,6 @@ import {
   type ScreenRow,
 } from "#src/client/geometry.ts";
 import {
-  clampMdCursor,
   findHighlightRanks,
   screenCellAt,
   toScreenCursor,
@@ -39,7 +38,6 @@ import {
   type GridEffect,
 } from "#src/client/grid-state.ts";
 import { createGridStore } from "#src/client/grid-store.ts";
-import { loadMdCursor } from "#src/client/cursor-storage.ts";
 import {
   shouldAutoOpenHelp,
   storeKeymapsSeenOnHomepage,
@@ -61,6 +59,10 @@ import { assertAtRuntime } from "#src/shared/asserts.ts";
 import type { Page, ScreenCell } from "#src/shared/types.ts";
 import { tryCatch } from "#src/shared/utils.ts";
 import { useGridContext } from "#src/client/use-grid-context.ts";
+import {
+  mdCursorForPointer,
+  useGridCursorMode,
+} from "#src/client/use-grid-cursor-mode.ts";
 import { useGridKeyboard } from "#src/client/use-grid-keyboard.ts";
 import { useGridScroll } from "#src/client/use-grid-scroll.ts";
 import {
@@ -155,11 +157,11 @@ export function Grid({ page }: GridProps) {
   const [store] = useState(() =>
     createGridStore({
       initialState: initialState({
-        mdCursor: coarsePointer
-          ? null
-          : clampMdCursor(page.lines, {
-              mdCursor: loadMdCursor({ storage: window.localStorage }),
-            }),
+        mdCursor: mdCursorForPointer({
+          coarsePointer,
+          mdRows: page.lines,
+          storage: window.localStorage,
+        }),
         helpOpen: shouldAutoOpenHelp({
           storage: window.localStorage,
           matchMedia: (query) => window.matchMedia(query),
@@ -181,16 +183,12 @@ export function Grid({ page }: GridProps) {
     storeKeymapsSeenOnHomepage({ storage: window.localStorage, route });
   }, [route]);
 
-  useEffect(() => {
-    store.dispatch({
-      type: "cursor-mode",
-      mdCursor: coarsePointer
-        ? null
-        : clampMdCursor(page.lines, {
-            mdCursor: loadMdCursor({ storage: window.localStorage }),
-          }),
-    });
-  }, [coarsePointer, page.lines, store]);
+  useGridCursorMode({
+    coarsePointer,
+    mdRows: page.lines,
+    storage: window.localStorage,
+    store,
+  });
 
   const geometry = layout?.geometry ?? null;
   const screenRows = layout?.screenRows ?? NO_SCREEN_ROWS;

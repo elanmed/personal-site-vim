@@ -24,14 +24,11 @@ import {
   type ScreenGeometry,
   type Viewport,
 } from "#src/client/geometry.ts";
+import { lineOf } from "#src/server/test-helpers.ts";
 import type { MdRow } from "#src/shared/types.ts";
 
 // Test comments draw each ScreenRow on its own line and bracket the
 // cursor's MdCell; "[ ]" is col 0 of an empty or all-blank row, "→" a move.
-
-function lineOf(text: string): MdRow {
-  return Array.from(text, (ch) => ({ ch, group: "text" as const }));
-}
 
 // cols 6:
 // "alpha "
