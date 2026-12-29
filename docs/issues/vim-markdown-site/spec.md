@@ -438,7 +438,7 @@ interface MdCursor {
 
 ### 12.2 Motions
 
-- **`j` / `k`** — one **Row** down/up in the flattened Row list (crossing Lines), landing at `min(rowStart + desiredColumn, rowLastChar)`. Clamped at the Document's first/last Row. No `gj`/`gk`.
+- **`j` / `k`** — one **Row** down/up in the flattened Row list (crossing Lines), landing at `min(rowStart + desiredColumn, rowLastChar)`. Clamped at the Document's first/last Row.
 - **`h` / `l`** — walk the logical Char sequence: `l` at a Row's last cell continues to the next Row's first cell (`col + 1` in the Line), `h` crosses back. Clamped at the Line's ends — no virtual column past the last Char.
 - **Arrow keys** — `ArrowLeft` `ArrowRight` `ArrowUp` `ArrowDown` are the same bindings as `h` `l` `k` `j`, listed beside them (§16.2).
 - **`^`** — targets the logical **Line**: first non-blank Char (last Char on an all-blank Line, col 0 on an empty Line). **`0` / `$`** target the **ScreenRow**: `0` → its first Cell, `$` → its last Cell. Each sets the desired column to the landed screen column.

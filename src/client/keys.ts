@@ -68,13 +68,13 @@ export const KEYMAP: KeymapEntry[] = [
     group: "move",
   },
   {
-    keys: ["j", "ArrowDown"],
+    keys: ["j", "gj", "ArrowDown"],
     action: "down",
     description: "move down one screen line",
     group: "move",
   },
   {
-    keys: ["k", "ArrowUp"],
+    keys: ["k", "gk", "ArrowUp"],
     action: "up",
     description: "move up one screen line",
     group: "move",
@@ -107,6 +107,18 @@ export const KEYMAP: KeymapEntry[] = [
     keys: [")"],
     action: "sentence-forward",
     description: "to the start of the next sentence",
+    group: "move",
+  },
+  {
+    keys: ["+", "Enter"],
+    action: "row-forward",
+    description: "to the first non-blank character of the next line",
+    group: "move",
+  },
+  {
+    keys: ["-"],
+    action: "row-back",
+    description: "to the first non-blank character of the previous line",
     group: "move",
   },
   {
@@ -176,7 +188,7 @@ export const KEYMAP: KeymapEntry[] = [
     group: "word",
   },
   {
-    keys: ["0"],
+    keys: ["0", "g0"],
     action: "line-start",
     description: "to the start of the screen line",
     group: "line",
@@ -188,7 +200,7 @@ export const KEYMAP: KeymapEntry[] = [
     group: "line",
   },
   {
-    keys: ["$"],
+    keys: ["$", "g$"],
     action: "line-end",
     description: "to the end of the screen line",
     group: "line",
@@ -203,6 +215,12 @@ export const KEYMAP: KeymapEntry[] = [
     keys: ["G"],
     action: "document-end",
     description: "to the last line",
+    group: "line",
+  },
+  {
+    keys: ["g_"],
+    action: "row-last-non-blank",
+    description: "to the last non-blank character of the line",
     group: "line",
   },
   {

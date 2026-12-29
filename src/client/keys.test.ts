@@ -104,10 +104,10 @@ describe("#resolveKey", () => {
     });
   });
 
-  it("reads a key after a pending g as a fresh key", () => {
-    assert.deepEqual(resolveKey({ pending: "g", label: "j" }), {
+  it("reads a key after a pending g as a fresh key when it forms no binding", () => {
+    assert.deepEqual(resolveKey({ pending: "g", label: "h" }), {
       kind: "motion",
-      motion: "down",
+      motion: "left",
       count: 1,
     });
   });
@@ -335,6 +335,70 @@ describe("#resolveKey", () => {
     );
   });
 
+  it("resolves +, Enter and - to the MdRow motions (§12.2)", () => {
+    assert.deepEqual(
+      [
+        { pending: "", label: "+" },
+        { pending: "", label: "Enter" },
+        { pending: "", label: "-" },
+      ].map(resolveKey),
+      [
+        { kind: "motion", motion: "row-forward", count: 1 },
+        { kind: "motion", motion: "row-forward", count: 1 },
+        { kind: "motion", motion: "row-back", count: 1 },
+      ],
+    );
+  });
+
+  it("repeats +, Enter and - with a count", () => {
+    assert.deepEqual(
+      [
+        { pending: "2", label: "+" },
+        { pending: "3", label: "Enter" },
+        { pending: "4", label: "-" },
+      ].map(resolveKey),
+      [
+        { kind: "motion", motion: "row-forward", count: 2 },
+        { kind: "motion", motion: "row-forward", count: 3 },
+        { kind: "motion", motion: "row-back", count: 4 },
+      ],
+    );
+  });
+
+  it("resolves g_ to the last non-blank of the MdRow, dropping a count", () => {
+    assert.deepEqual(
+      [
+        { pending: "g", label: "_" },
+        { pending: "3g", label: "_" },
+      ].map(resolveKey),
+      [
+        { kind: "motion", motion: "row-last-non-blank", count: 1 },
+        { kind: "motion", motion: "row-last-non-blank", count: 1 },
+      ],
+    );
+  });
+
+  it("resolves gj, gk, g0 and g$ as aliases of j, k, 0 and $ (§12.2)", () => {
+    assert.deepEqual(
+      [
+        { pending: "g", label: "j" },
+        { pending: "g", label: "k" },
+        { pending: "g", label: "0" },
+        { pending: "g", label: "$" },
+        { pending: "2g", label: "j" },
+        { pending: "3g", label: "0" },
+      ].map(resolveKey),
+      [
+        { kind: "motion", motion: "down", count: 1 },
+        { kind: "motion", motion: "up", count: 1 },
+        { kind: "motion", motion: "line-start", count: 1 },
+        { kind: "motion", motion: "line-end", count: 1 },
+        { kind: "motion", motion: "down", count: 2 },
+        { kind: "motion", motion: "line-start", count: 1 },
+      ],
+    );
+  });
+
   it("resolves Ctrl-F and Ctrl-B to the page motions (§12.2)", () => {
     assert.deepEqual(
       [
@@ -489,9 +553,9 @@ describe("#resolveKey", () => {
   });
 
   it("drops a stray count before a key that forms no binding", () => {
-    assert.deepEqual(resolveKey({ pending: "3g", label: "j" }), {
+    assert.deepEqual(resolveKey({ pending: "3g", label: "H" }), {
       kind: "motion",
-      motion: "down",
+      motion: "viewport-top",
       count: 1,
     });
   });
@@ -562,20 +626,22 @@ describe("#groupKeymap", () => {
           "Move",
           [
             "h/ArrowLeft",
-            "j/ArrowDown",
-            "k/ArrowUp",
+            "j/gj/ArrowDown",
+            "k/gk/ArrowUp",
             "l/ArrowRight",
             "{",
             "}",
             "(",
             ")",
+            "+/Enter",
+            "-",
             "H",
             "M",
             "L",
           ],
         ],
         ["word", "Word", ["w", "b", "e", "ge", "W", "B", "E", "gE"]],
-        ["line", "Line", ["0", "^", "$", "gg", "G", "[count]"]],
+        ["line", "Line", ["0/g0", "^", "$/g$", "gg", "G", "g_", "[count]"]],
         ["scroll", "Scroll", ["Ctrl-D", "Ctrl-U", "Ctrl-F", "Ctrl-B"]],
         ["links", "Links", ["gf"]],
         ["find", "Find", ["f", "t", "F", "T", ";", ","]],

@@ -2958,6 +2958,263 @@ describe("#moveMdCursor", () => {
     });
   });
 
+  describe("when moving by MdRow", () => {
+    it("lands + and Enter on the first non-blank MdCell of the next MdRow", () => {
+      // "a[b]"
+      // "[ ]"
+      // "  cd"
+      //   → desiredColumn 0
+      // "ab"
+      // "[ ]"
+      // "  cd"
+      assert.deepEqual(
+        moveOn([lineOf("ab"), [], lineOf("  cd")], {
+          motion: "row-forward",
+          mdCursor: { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+        }),
+        { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+      );
+      // "ab"
+      // "[ ]"
+      // "  cd"
+      //   → desiredColumn 2
+      // "ab"
+      // ""
+      // "  [c]d"
+      assert.deepEqual(
+        moveOn([lineOf("ab"), [], lineOf("  cd")], {
+          motion: "row-forward",
+          mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 2, mdCol: 2, desiredColumn: 2 },
+      );
+    });
+
+    it("lands - on the first non-blank MdCell of the previous MdRow", () => {
+      // "  cd"
+      // "a[b]"
+      //   → desiredColumn 2
+      // "  [c]d"
+      // "ab"
+      assert.deepEqual(
+        moveOn([lineOf("  cd"), lineOf("ab")], {
+          motion: "row-back",
+          mdCursor: { mdRow: 1, mdCol: 1, desiredColumn: 1 },
+        }),
+        { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+      );
+    });
+
+    it("lands on the last MdCell of an all-blank MdRow and col 0 of an empty one", () => {
+      // "a[b]"
+      // "   "
+      //   → desiredColumn 2
+      // "ab"
+      // "  [ ]"
+      assert.deepEqual(
+        moveOn([lineOf("ab"), lineOf("   ")], {
+          motion: "row-forward",
+          mdCursor: { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+        }),
+        { mdRow: 1, mdCol: 2, desiredColumn: 2 },
+      );
+      // "a[b]"
+      // "[ ]"
+      //   → desiredColumn 0
+      // "ab"
+      // "[ ]"
+      assert.deepEqual(
+        moveOn([lineOf("ab"), []], {
+          motion: "row-forward",
+          mdCursor: { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+        }),
+        { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("clamps + and - at the Document's ends, landing on the boundary MdRow's first non-blank", () => {
+      // "alpha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "one "
+      // "tw[o]"
+      //   → + clamps to the last MdRow's first non-blank, desiredColumn 0
+      // "alpha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "[o]ne "
+      // "two"
+      assert.deepEqual(
+        move("row-forward", {
+          mdCursor: { mdRow: 2, mdCol: 6, desiredColumn: 2 },
+        }),
+        { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+      );
+      // "al[p]ha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "one "
+      // "two"
+      //   → - clamps to the first MdRow's first non-blank, desiredColumn 0
+      // "[a]lpha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "one "
+      // "two"
+      assert.deepEqual(
+        move("row-back", {
+          mdCursor: { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("repeats + and - with a count, stopping at the Document's ends", () => {
+      // "al[p]ha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "one "
+      // "two"
+      //   → 2+ lands on the last MdRow's first non-blank
+      // "alpha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "[o]ne "
+      // "two"
+      assert.deepEqual(
+        move("row-forward", {
+          mdCursor: { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+          count: 2,
+        }),
+        { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+      );
+      // "al[p]ha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "one "
+      // "two"
+      //   → 9+ clamps on the last MdRow's first non-blank
+      // "alpha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "[o]ne "
+      // "two"
+      assert.deepEqual(
+        move("row-forward", {
+          mdCursor: { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+          count: 9,
+        }),
+        { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+      );
+      // "alpha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "one "
+      // "tw[o]"
+      //   → 2- lands on the first MdRow's first non-blank
+      // "[a]lpha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "one "
+      // "two"
+      assert.deepEqual(
+        move("row-back", {
+          mdCursor: { mdRow: 2, mdCol: 6, desiredColumn: 2 },
+          count: 2,
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("lands g_ on the MdRow's last non-blank MdCell, resetting desiredColumn", () => {
+      // "al[p]ha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "one "
+      // "two"
+      //   → g_ lands on the "gamma" ScreenRow's last cell at screen col 4
+      // "alpha "
+      // "beta "
+      // "gamm[a]"
+      assert.deepEqual(
+        move("row-last-non-blank", {
+          mdCursor: { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+        }),
+        { mdRow: 0, mdCol: 15, desiredColumn: 4 },
+      );
+      // "alpha "
+      // "beta "
+      // "gamma"
+      // ""
+      // "[o]ne "
+      // "two"
+      //   → g_ lands on "two"'s last cell at screen col 2
+      // "one "
+      // "tw[o]"
+      assert.deepEqual(
+        move("row-last-non-blank", {
+          mdCursor: { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 2, mdCol: 6, desiredColumn: 2 },
+      );
+    });
+
+    it("lands g_ on the MdRow's last MdCell when it is blank throughout", () => {
+      // "ab"
+      // "[ ]  "
+      //   → the all-blank MdRow's last MdCell, desiredColumn 2
+      // "ab"
+      // "  [ ]"
+      assert.deepEqual(
+        moveOn([lineOf("ab"), lineOf("   ")], {
+          motion: "row-last-non-blank",
+          mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 1, mdCol: 2, desiredColumn: 2 },
+      );
+      // "ab"
+      // "[ ]"
+      //   → the empty MdRow at col 0, desiredColumn 0
+      // "ab"
+      // "[ ]"
+      assert.deepEqual(
+        moveOn([lineOf("ab"), []], {
+          motion: "row-last-non-blank",
+          mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("drops a count on g_", () => {
+      // "al[p]ha "
+      // "beta "
+      // "gamma"
+      //   → 3g_ lands as one g_ does
+      // "alpha "
+      // "beta "
+      // "gamm[a]"
+      assert.deepEqual(
+        move("row-last-non-blank", {
+          mdCursor: { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+          count: 3,
+        }),
+        { mdRow: 0, mdCol: 15, desiredColumn: 4 },
+      );
+    });
+  });
+
   describe("when jumping to the Document's ends", () => {
     it("takes gg to the first MdRow's first non-blank MdCell", () => {
       // "  deep"

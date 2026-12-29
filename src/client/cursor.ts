@@ -41,6 +41,9 @@ export const MOTIONS = [
   "paragraph-back",
   "sentence-forward",
   "sentence-back",
+  "row-forward",
+  "row-back",
+  "row-last-non-blank",
   "document-start",
   "document-end",
   "line-address",
@@ -154,6 +157,8 @@ export const COUNTED_MOTIONS: ReadonlySet<Motion> = new Set<Motion>([
   "paragraph-back",
   "sentence-forward",
   "sentence-back",
+  "row-forward",
+  "row-back",
   "half-page-down",
   "half-page-up",
   "page-down",
@@ -455,6 +460,23 @@ function moveOnce(
       return placeCursor(screenRows, paragraphForward(mdRows, mdCursor));
     case "paragraph-back":
       return placeCursor(screenRows, paragraphBack(mdRows, mdCursor));
+    case "row-forward":
+      return placeAtMdRow({
+        mdRows,
+        screenRows,
+        mdRow: Math.min(mdCursor.mdRow + 1, mdRows.length - 1),
+      });
+    case "row-back":
+      return placeAtMdRow({
+        mdRows,
+        screenRows,
+        mdRow: Math.max(mdCursor.mdRow - 1, 0),
+      });
+    case "row-last-non-blank":
+      return placeCursor(screenRows, {
+        mdRow: mdCursor.mdRow,
+        mdCol: lastNonBlank(mdRowAt(mdRows, mdCursor.mdRow)),
+      });
     case "document-start":
       return placeAtMdRow({ mdRows, screenRows, mdRow: 0 });
     case "document-end":
@@ -688,9 +710,22 @@ function lastCol(mdRow: MdRow): number {
   return Math.max(mdRow.length - 1, 0);
 }
 
-function firstNonBlank(mdRow: MdRow): number {
-  const mdCol = mdRow.findIndex((cell) => cell.ch !== " ");
+function nonBlankCol(mdRow: MdRow, mdCol: number): number {
   return mdCol === -1 ? lastCol(mdRow) : mdCol;
+}
+
+function firstNonBlank(mdRow: MdRow): number {
+  return nonBlankCol(
+    mdRow,
+    mdRow.findIndex((cell) => cell.ch !== " "),
+  );
+}
+
+function lastNonBlank(mdRow: MdRow): number {
+  return nonBlankCol(
+    mdRow,
+    mdRow.findLastIndex((cell) => cell.ch !== " "),
+  );
 }
 
 type WordClass = "keyword" | "punctuation" | "blank";

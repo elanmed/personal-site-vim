@@ -798,6 +798,74 @@ test(") and ( step across Sentences and clamp at the Document's ends (§12.2)", 
   await expectStatus(page, "/long    9:1    NORMAL");
 });
 
+test("+, - and Enter step across MdRows and clamp at the Document's ends (§12.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/links" });
+  await expectStatus(page, "/links  1:1   NORMAL");
+
+  await page.keyboard.press("+");
+  await expectStatus(page, "/links  2:1   NORMAL");
+
+  await page.keyboard.press("Enter");
+  await expectStatus(page, "/links  3:1   NORMAL");
+
+  await page.keyboard.press("-");
+  await expectStatus(page, "/links  2:1   NORMAL");
+
+  await page.keyboard.press("2");
+  await page.keyboard.press("+");
+  await expectStatus(page, "/links  4:1   NORMAL");
+
+  await page.keyboard.press("2");
+  await page.keyboard.press("Enter");
+  await expectStatus(page, "/links  6:1   NORMAL");
+
+  await page.keyboard.press("9");
+  await page.keyboard.press("G");
+  await page.keyboard.press("+");
+  await expectStatus(page, "/links  9:1   NORMAL");
+
+  await page.keyboard.press("1");
+  await page.keyboard.press("G");
+  await page.keyboard.press("-");
+  await expectStatus(page, "/links  1:1   NORMAL");
+});
+
+test("g_ lands on the MdRow's last non-blank and gj, gk, g0, g$ alias j, k, 0, $ (§12.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/links" });
+  await page.keyboard.press("7");
+  await page.keyboard.press("G");
+  await expectStatus(page, "/links  7:1   NORMAL");
+
+  await page.keyboard.press("$");
+  await page.keyboard.press("g");
+  await page.keyboard.press("0");
+  await expectStatus(page, "/links  7:1   NORMAL");
+
+  await page.keyboard.press("g");
+  await page.keyboard.press("$");
+  await expectStatus(page, "/links  7:16  NORMAL");
+
+  await page.keyboard.press("3");
+  await page.keyboard.press("g");
+  await page.keyboard.press("_");
+  await expectStatus(page, "/links  7:16  NORMAL");
+
+  await page.keyboard.press("g");
+  await page.keyboard.press("k");
+  await expectStatus(page, "/links  6:1   NORMAL");
+
+  await page.keyboard.press("g");
+  await page.keyboard.press("j");
+  await expectStatus(page, "/links  7:16  NORMAL");
+
+  await page.keyboard.press("j");
+  await expectStatus(page, "/links  8:1   NORMAL");
+});
+
 test("f and t land on the next matching Cell and a count repeats the find (§12.2)", async ({
   page,
 }) => {
@@ -1525,7 +1593,7 @@ test("a count addresses an MdRow with gg and G, clamping past the last row (§12
   await page.keyboard.press("9");
   await page.keyboard.press("9");
   await page.keyboard.press("G");
-  await expectStatus(page, "/  59:1    NORMAL");
+  await expectStatus(page, "/  62:1    NORMAL");
   expect(await cursorPosition(page)).toMatchObject({
     screenCol: 0,
     ch: "|",
@@ -1546,7 +1614,7 @@ test("0 alone stays line-start and absolute targets drop a count (§12.2)", asyn
   await expectStatus(page, "/   1:1    NORMAL");
 
   await page.keyboard.press("G");
-  await expectStatus(page, "/  59:1    NORMAL");
+  await expectStatus(page, "/  62:1    NORMAL");
 
   await page.keyboard.press("0");
   await page.keyboard.press("g");
@@ -1648,7 +1716,7 @@ test("windows Rows: the visible ones plus an overscan of 4 (§11.2)", async ({
   expect(await viewport(page)).toEqual({
     topRow: 0,
     visibleRows: 6,
-    totalRows: 203,
+    totalRows: 215,
     cols: 23,
   });
   const indices = await renderedRowIndices(page);
