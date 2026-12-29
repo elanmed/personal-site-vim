@@ -8,6 +8,7 @@ import {
   gutterText,
   gutterWidth,
   layoutScreenRows,
+  measureGrid,
   recomputeScreenLayout,
   revealViewport,
   scrollTopForAnchor,
@@ -23,6 +24,36 @@ import {
 } from "#src/client/geometry.ts";
 import { fakeScrollBox, lineOf } from "#src/server/test-helpers.ts";
 import type { MdRow, ScreenCell } from "#src/shared/types.ts";
+
+function fakeMeasureElements() {
+  return {
+    container: { clientHeight: 100 },
+    scroll: { clientWidth: 800 },
+    probe: { getBoundingClientRect: () => ({ width: 90, height: 12 }) },
+  };
+}
+
+describe("#measureGrid", () => {
+  it("yields nothing when the container, the scroll box or the probe is missing", () => {
+    const { container, scroll, probe } = fakeMeasureElements();
+
+    assert.deepEqual(
+      [
+        measureGrid({ container: null, scroll, probe }),
+        measureGrid({ container, scroll: null, probe }),
+        measureGrid({ container, scroll, probe: null }),
+      ],
+      [null, null, null],
+    );
+  });
+
+  it("measures the cell size from the probe and the box from the scroll and the container", () => {
+    assert.deepEqual(measureGrid(fakeMeasureElements()), {
+      cellSize: { cellW: 10, cellH: 20 },
+      box: { width: 800, height: 84 },
+    });
+  });
+});
 
 describe("#fitScreenGeometry", () => {
   it("derives cols and rows from the container box, keeping one cellH for the status Row (§10.1)", () => {

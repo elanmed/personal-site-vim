@@ -10,12 +10,14 @@ import {
   useSyncExternalStore,
 } from "@tanstack/redact";
 import {
+  CELL_WIDTH_PADDING,
   createScreenLayoutStore,
+  GRID_PADDING,
   gutterBandCols,
   gutterText,
   gutterWidth,
-  type CellSize,
-  type ContainerBox,
+  measureGrid,
+  PROBE_TEXT,
   type Point,
   type ScreenGeometry,
   type ScreenRow,
@@ -71,11 +73,7 @@ import {
   useGridEffectApply,
 } from "#src/client/use-grid-effect-apply.ts";
 
-const PROBE_TEXT = "AAAAAAAAAA";
-const GRID_PADDING = 8;
 const OVERSCAN = 4;
-const CELL_WIDTH_PADDING = 1;
-const CELL_HEIGHT_PADDING = 8;
 const NO_SCREEN_ROWS: ScreenRow[] = [];
 const HELP_SECTIONS = groupKeymap();
 const NO_ACTIVE_TARGETS: readonly string[] = [];
@@ -88,28 +86,6 @@ interface FindHighlight {
 function decodeRoute(pathname: string): string {
   const decoded = tryCatch(() => decodeURIComponent(pathname));
   return decoded.ok ? decoded.value : pathname;
-}
-
-function measureGrid(elements: {
-  container: HTMLDivElement | null;
-  scroll: HTMLDivElement | null;
-  probe: HTMLSpanElement | null;
-}): { cellSize: CellSize; box: ContainerBox } | null {
-  const { container, scroll, probe } = elements;
-  if (container === null || scroll === null || probe === null) return null;
-
-  const probeRect = probe.getBoundingClientRect();
-
-  return {
-    cellSize: {
-      cellW: probeRect.width / PROBE_TEXT.length + CELL_WIDTH_PADDING,
-      cellH: probeRect.height + CELL_HEIGHT_PADDING,
-    },
-    box: {
-      width: scroll.clientWidth,
-      height: container.clientHeight - GRID_PADDING * 2,
-    },
-  };
 }
 
 interface Glide {

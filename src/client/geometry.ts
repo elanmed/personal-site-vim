@@ -81,6 +81,42 @@ export function snapScroll(
   scroll.scrollTo({ top: options.offset, behavior: "smooth" });
 }
 
+export const PROBE_TEXT = "AAAAAAAAAA";
+export const GRID_PADDING = 8;
+export const CELL_WIDTH_PADDING = 1;
+const CELL_HEIGHT_PADDING = 8;
+
+export interface MeasureGridElements {
+  container: { clientHeight: number } | null;
+  scroll: { clientWidth: number } | null;
+  probe: { getBoundingClientRect(): { width: number; height: number } } | null;
+}
+
+export interface GridMeasurement {
+  cellSize: CellSize;
+  box: ContainerBox;
+}
+
+export function measureGrid(
+  elements: MeasureGridElements,
+): GridMeasurement | null {
+  const { container, scroll, probe } = elements;
+  if (container === null || scroll === null || probe === null) return null;
+
+  const probeRect = probe.getBoundingClientRect();
+
+  return {
+    cellSize: {
+      cellW: probeRect.width / PROBE_TEXT.length + CELL_WIDTH_PADDING,
+      cellH: probeRect.height + CELL_HEIGHT_PADDING,
+    },
+    box: {
+      width: scroll.clientWidth,
+      height: container.clientHeight - GRID_PADDING * 2,
+    },
+  };
+}
+
 export type ScrollAnchor = "top" | "middle" | "bottom";
 
 export interface ScrollTopOptions {
@@ -384,7 +420,7 @@ export interface ScreenLayoutStore {
 
 export interface CreateScreenLayoutStoreOptions {
   mdRows: MdRow[];
-  measure: () => { cellSize: CellSize; box: ContainerBox } | null;
+  measure: () => GridMeasurement | null;
 }
 
 export function createScreenLayoutStore(
