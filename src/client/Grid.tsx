@@ -14,7 +14,6 @@ import {
   gutterBandCols,
   gutterText,
   gutterWidth,
-  snapScrollOffset,
   watchDevicePixelRatio,
   type CellSize,
   type ContainerBox,
@@ -38,7 +37,6 @@ import {
   selectStatusText,
   statusWidths,
   type GlideCursorEffect,
-  type GridContext,
   type GridEffect,
 } from "#src/client/grid-state.ts";
 import { createGridStore } from "#src/client/grid-store.ts";
@@ -68,13 +66,13 @@ import type { Page, ScreenCell } from "#src/shared/types.ts";
 import { tryCatch } from "#src/shared/utils.ts";
 import { useGridContext } from "#src/client/use-grid-context.ts";
 import { useGridKeyboard } from "#src/client/use-grid-keyboard.ts";
+import { useGridScroll } from "#src/client/use-grid-scroll.ts";
 
 const PROBE_TEXT = "AAAAAAAAAA";
 const GRID_PADDING = 8;
 const OVERSCAN = 4;
 const CELL_WIDTH_PADDING = 1;
 const CELL_HEIGHT_PADDING = 8;
-const SCROLL_IDLE_MS = 120;
 const NO_SCREEN_ROWS: ScreenRow[] = [];
 const HELP_SECTIONS = groupKeymap();
 const LINK_BROWSER: LinkBrowser = {
@@ -249,7 +247,6 @@ export function Grid({ page }: GridProps) {
   const state = useSyncExternalStore(store.subscribe, store.getState);
   const mdCursor = state.mdCursor;
   const helpOpen = state.helpOpen;
-  const [topRow, setTopRow] = useState(0);
   const [hoveredTarget, setHoveredTarget] = useState<string | null>(null);
 
   useLayoutEffect(() => {
@@ -354,14 +351,6 @@ export function Grid({ page }: GridProps) {
     setGlide(null);
   }, []);
 
-  const publishTopRow = useCallback((context: GridContext) => {
-    setTopRow(
-      snapScrollOffset(context.scrollTop, {
-        cellH: context.geometry.cellH,
-      }).topScreenRow,
-    );
-  }, []);
-
   useGridKeyboard({
     coarsePointer,
     mdCursor,
@@ -370,45 +359,6 @@ export function Grid({ page }: GridProps) {
     contextAt,
     store,
   });
-
-  useEffect(() => {
-    const scroll = scrollRef.current;
-    if (helpOpen || scroll === null) return;
-
-    let idleTimer: number | null = null;
-    const clearIdleTimer = () => {
-      if (idleTimer === null) return;
-      window.clearTimeout(idleTimer);
-      idleTimer = null;
-    };
-    const settleNow = () => {
-      clearIdleTimer();
-      const context = contextAt(scroll);
-      if (context === null) return;
-
-      publishTopRow(context);
-      store.dispatch({ type: "scroll-settled", context });
-    };
-    const onScroll = () => {
-      clearIdleTimer();
-      const context = contextAt(scroll);
-      if (context !== null) publishTopRow(context);
-      idleTimer = window.setTimeout(settleNow, SCROLL_IDLE_MS);
-    };
-
-    scroll.addEventListener("scrollend", settleNow);
-    scroll.addEventListener("scroll", onScroll);
-    window.addEventListener("wheel", endGlide);
-    window.addEventListener("touchmove", endGlide);
-
-    return () => {
-      scroll.removeEventListener("scrollend", settleNow);
-      scroll.removeEventListener("scroll", onScroll);
-      window.removeEventListener("wheel", endGlide);
-      window.removeEventListener("touchmove", endGlide);
-      clearIdleTimer();
-    };
-  }, [contextAt, endGlide, helpOpen, publishTopRow, store]);
 
   useEffect(() => {
     if (helpOpen) return;
@@ -478,17 +428,15 @@ export function Grid({ page }: GridProps) {
     });
   }, [layoutStore, contextAt, virtualizer, helpOpen, store]);
 
-  useLayoutEffect(() => {
-    const scroll = scrollRef.current;
-    if (scroll === null) return;
-    const context = contextAt(scroll);
-    if (context === null) return;
-
-    publishTopRow(context);
-    if (helpOpen) return;
-
-    store.dispatch({ type: "scroll-settled", context });
-  }, [helpOpen, contextAt, publishTopRow, store]);
+  const topRow = useGridScroll({
+    scrollRef,
+    helpOpen,
+    contextAt,
+    store,
+    endGlide,
+    glideTarget: window,
+    timers: window,
+  });
 
   useLayoutEffect(() => {
     if (layout === null) return;
