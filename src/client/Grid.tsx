@@ -14,7 +14,6 @@ import {
   gutterBandCols,
   gutterText,
   gutterWidth,
-  watchDevicePixelRatio,
   type CellSize,
   type ContainerBox,
   type Point,
@@ -64,6 +63,7 @@ import {
   useGridCursorMode,
 } from "#src/client/use-grid-cursor-mode.ts";
 import { useGridKeyboard } from "#src/client/use-grid-keyboard.ts";
+import { useGridLayoutRefresh } from "#src/client/use-grid-layout-refresh.ts";
 import { useGridReflow } from "#src/client/use-grid-reflow.ts";
 import { useGridScroll } from "#src/client/use-grid-scroll.ts";
 import {
@@ -308,28 +308,7 @@ export function Grid({ page }: GridProps) {
       ? null
       : { glide, geometry: layout.geometry, ch: cursorCell.ch };
 
-  useLayoutEffect(() => {
-    const container = containerRef.current;
-    if (container === null) return;
-
-    const observer = new ResizeObserver(layoutStore.refresh);
-    observer.observe(container);
-
-    const stopDprWatch = watchDevicePixelRatio({
-      currentDpr: () => window.devicePixelRatio,
-      matchMedia: (query) => window.matchMedia(query),
-      onChange: layoutStore.refresh,
-    });
-
-    void document.fonts.ready.then(layoutStore.refresh);
-
-    layoutStore.refresh();
-
-    return () => {
-      observer.disconnect();
-      stopDprWatch();
-    };
-  }, [layoutStore]);
+  useGridLayoutRefresh({ containerRef, layoutStore });
 
   useGridReflow({
     layoutStore,
