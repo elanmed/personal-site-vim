@@ -80,119 +80,127 @@ const KEYMAP_TABLE = [
   ],
   [
     29,
-    "| H            | to the top visible screen line                             |",
+    "| (            | to the start of the current sentence                       |",
   ],
   [
     30,
-    "| M            | to the middle visible screen line                          |",
+    "| )            | to the start of the next sentence                          |",
   ],
   [
     31,
-    "| L            | to the bottom visible screen line                          |",
+    "| H            | to the top visible screen line                             |",
   ],
   [
     32,
-    "| w            | to the start of the next word                              |",
+    "| M            | to the middle visible screen line                          |",
   ],
   [
     33,
-    "| b            | to the start of the previous word                          |",
+    "| L            | to the bottom visible screen line                          |",
   ],
   [
     34,
-    "| e            | to the end of the word                                     |",
+    "| w            | to the start of the next word                              |",
   ],
   [
     35,
-    "| ge           | to the end of the previous word                            |",
+    "| b            | to the start of the previous word                          |",
   ],
   [
     36,
-    "| W            | to the start of the next WORD                              |",
+    "| e            | to the end of the word                                     |",
   ],
   [
     37,
-    "| B            | to the start of the previous WORD                          |",
+    "| ge           | to the end of the previous word                            |",
   ],
   [
     38,
-    "| E            | to the end of the WORD                                     |",
+    "| W            | to the start of the next WORD                              |",
   ],
   [
     39,
-    "| gE           | to the end of the previous WORD                            |",
+    "| B            | to the start of the previous WORD                          |",
   ],
   [
     40,
-    "| 0            | to the start of the screen line                            |",
+    "| E            | to the end of the WORD                                     |",
   ],
   [
     41,
-    "| ^            | to the first non-blank character of the line               |",
+    "| gE           | to the end of the previous WORD                            |",
   ],
   [
     42,
-    "| $            | to the end of the screen line                              |",
+    "| 0            | to the start of the screen line                            |",
   ],
   [
     43,
-    "| gg           | to the first line                                          |",
+    "| ^            | to the first non-blank character of the line               |",
   ],
   [
     44,
-    "| G            | to the last line                                           |",
+    "| $            | to the end of the screen line                              |",
   ],
   [
     45,
-    "| [count]      | repeat a motion; [count]gg and [count]G go to line [count] |",
+    "| gg           | to the first line                                          |",
   ],
   [
     46,
-    "| Ctrl-D       | scroll half a screen down                                  |",
+    "| G            | to the last line                                           |",
   ],
   [
     47,
-    "| Ctrl-U       | scroll half a screen up                                    |",
+    "| [count]      | repeat a motion; [count]gg and [count]G go to line [count] |",
   ],
   [
     48,
-    "| Ctrl-F       | scroll a full screen down                                  |",
+    "| Ctrl-D       | scroll half a screen down                                  |",
   ],
   [
     49,
-    "| Ctrl-B       | scroll a full screen up                                    |",
+    "| Ctrl-U       | scroll half a screen up                                    |",
   ],
   [
     50,
-    "| gf           | follow the link under the cursor                           |",
+    "| Ctrl-F       | scroll a full screen down                                  |",
   ],
   [
     51,
-    "| f            | to the next matching character on the line                 |",
+    "| Ctrl-B       | scroll a full screen up                                    |",
   ],
   [
     52,
-    "| t            | to just before the next matching character on the line     |",
+    "| gf           | follow the link under the cursor                           |",
   ],
   [
     53,
-    "| F            | to the previous matching character on the line             |",
+    "| f            | to the next matching character on the line                 |",
   ],
   [
     54,
-    "| T            | to just after the previous matching character on the line  |",
+    "| t            | to just before the next matching character on the line     |",
   ],
   [
     55,
-    "| ;            | repeat the last find                                       |",
+    "| F            | to the previous matching character on the line             |",
   ],
   [
     56,
+    "| T            | to just after the previous matching character on the line  |",
+  ],
+  [
+    57,
+    "| ;            | repeat the last find                                       |",
+  ],
+  [
+    58,
     "| ,            | repeat the last find in the opposite direction             |",
   ],
 ] as const;
 
-const BELOW_FOLD_KEYMAP_ROWS = 16;
+const BELOW_FOLD_KEYMAP_ROWS = 18;
 
 test("the homepage intro renders at its own MdRows", async ({ page }) => {
   await boot(page, { viewport: TALL_WIDE_WINDOW });

@@ -122,6 +122,13 @@ const PARAGRAPH_LINES: MdRow[] = [
   [],
   lineOf("gh"),
 ];
+// cols 20:
+// "One. Two! Three?"
+// "Next one. Last"
+const SENTENCE_LINES: MdRow[] = [
+  lineOf("One. Two! Three?"),
+  lineOf("Next one. Last"),
+];
 
 function viewport(rows: number, topScreenRow = 0): Viewport {
   return { topScreenRow, rows };
@@ -2577,6 +2584,376 @@ describe("#moveMdCursor", () => {
           count: 9,
         }),
         { mdRow: 5, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+  });
+
+  describe("when moving by sentence", () => {
+    it("takes ) to the first non-blank MdCell of the next Sentence, crossing MdRows", () => {
+      // "O[n]e. Two! Three?"
+      // "Next one. Last"
+      //   → desiredColumn 5
+      // "One. [T]wo! Three?"
+      // "Next one. Last"
+      assert.deepEqual(
+        moveOn(SENTENCE_LINES, {
+          cols: 20,
+          motion: "sentence-forward",
+          mdCursor: { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+        }),
+        { mdRow: 0, mdCol: 5, desiredColumn: 5 },
+      );
+      // "One. Two! Th[r]ee?"
+      // "Next one. Last"
+      //   → desiredColumn 0
+      // "One. Two! Three?"
+      // "[N]ext one. Last"
+      assert.deepEqual(
+        moveOn(SENTENCE_LINES, {
+          cols: 20,
+          motion: "sentence-forward",
+          mdCursor: { mdRow: 0, mdCol: 12, desiredColumn: 2 },
+        }),
+        { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("takes ( to the first non-blank MdCell of the current Sentence, or of the previous one when already there", () => {
+      // "One[.] Two! Three?"
+      // "Next one. Last"
+      //   → desiredColumn 0
+      // "[O]ne. Two! Three?"
+      // "Next one. Last"
+      assert.deepEqual(
+        moveOn(SENTENCE_LINES, {
+          cols: 20,
+          motion: "sentence-back",
+          mdCursor: { mdRow: 0, mdCol: 3, desiredColumn: 3 },
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+      // "One. Two! [T]hree?"
+      // "Next one. Last"
+      //   → desiredColumn 5
+      // "One. [T]wo! Three?"
+      // "Next one. Last"
+      assert.deepEqual(
+        moveOn(SENTENCE_LINES, {
+          cols: 20,
+          motion: "sentence-back",
+          mdCursor: { mdRow: 0, mdCol: 10, desiredColumn: 10 },
+        }),
+        { mdRow: 0, mdCol: 5, desiredColumn: 5 },
+      );
+      // "One. Two! Three?"
+      // "[N]ext one. Last"
+      //   → desiredColumn 10
+      // "One. Two! [T]hree?"
+      // "Next one. Last"
+      assert.deepEqual(
+        moveOn(SENTENCE_LINES, {
+          cols: 20,
+          motion: "sentence-back",
+          mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 10, desiredColumn: 10 },
+      );
+      // "One.[ ]Two! Three?"
+      // "Next one. Last"
+      //   → desiredColumn 0
+      // "[O]ne. Two! Three?"
+      // "Next one. Last"
+      assert.deepEqual(
+        moveOn(SENTENCE_LINES, {
+          cols: 20,
+          motion: "sentence-back",
+          mdCursor: { mdRow: 0, mdCol: 4, desiredColumn: 4 },
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("lands on the first non-blank MdCell of an indented Sentence", () => {
+      // "  [O]ne. Two!"
+      //   → desiredColumn 7
+      // "  One. [T]wo!"
+      assert.deepEqual(
+        moveOn([lineOf("  One. Two!")], {
+          cols: 20,
+          motion: "sentence-forward",
+          mdCursor: { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+        }),
+        { mdRow: 0, mdCol: 7, desiredColumn: 7 },
+      );
+      // "  One. Tw[o]!"
+      //   → desiredColumn 7
+      // "  One. [T]wo!"
+      assert.deepEqual(
+        moveOn([lineOf("  One. Two!")], {
+          cols: 20,
+          motion: "sentence-back",
+          mdCursor: { mdRow: 0, mdCol: 9, desiredColumn: 9 },
+        }),
+        { mdRow: 0, mdCol: 7, desiredColumn: 7 },
+      );
+      // "  [O]ne. Two!"
+      //   → desiredColumn 0
+      // "[ ] One. Two!"
+      assert.deepEqual(
+        moveOn([lineOf("  One. Two!")], {
+          cols: 20,
+          motion: "sentence-back",
+          mdCursor: { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+      // "Prev."
+      // "[ ] One. Two!"
+      //   → desiredColumn 0
+      // "[P]rev."
+      // "  One. Two!"
+      assert.deepEqual(
+        moveOn([lineOf("Prev."), lineOf("  One. Two!")], {
+          cols: 20,
+          motion: "sentence-back",
+          mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("takes ) from the Document's leading blanks to its first Sentence", () => {
+      // "[ ] One. Two!"
+      //   → desiredColumn 2
+      // "  [O]ne. Two!"
+      assert.deepEqual(
+        moveOn([lineOf("  One. Two!")], {
+          cols: 20,
+          motion: "sentence-forward",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+      );
+    });
+
+    it("clamps ( at the Document's first MdCell from its leading blanks", () => {
+      // "[ ] One. Two!"
+      //   → desiredColumn 0
+      // "[ ] One. Two!"
+      assert.deepEqual(
+        moveOn([lineOf("  One. Two!")], {
+          cols: 20,
+          motion: "sentence-back",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("keeps a Sentence spanning MdRows whole for ( and )", () => {
+      // "One two"
+      // "[t]hree. Four"
+      //   → desiredColumn 0
+      // "[O]ne two"
+      // "three. Four"
+      assert.deepEqual(
+        moveOn([lineOf("One two"), lineOf("three. Four")], {
+          cols: 20,
+          motion: "sentence-back",
+          mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+      // "One two"
+      // "thr[e]e. Four"
+      //   → desiredColumn 0
+      // "[O]ne two"
+      // "three. Four"
+      assert.deepEqual(
+        moveOn([lineOf("One two"), lineOf("three. Four")], {
+          cols: 20,
+          motion: "sentence-back",
+          mdCursor: { mdRow: 1, mdCol: 3, desiredColumn: 3 },
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+      // "One two"
+      // "[t]hree. Four"
+      //   → desiredColumn 7
+      // "One two"
+      // "three. [F]our"
+      assert.deepEqual(
+        moveOn([lineOf("One two"), lineOf("three. Four")], {
+          cols: 20,
+          motion: "sentence-forward",
+          mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 1, mdCol: 7, desiredColumn: 7 },
+      );
+    });
+
+    it("ends a Sentence at a terminator followed by closing cells then a blank or the end of the row", () => {
+      // '[H]e said "Hi." Next'
+      //   → desiredColumn 14
+      // 'He said "Hi." [N]ext'
+      assert.deepEqual(
+        moveOn([lineOf('He said "Hi." Next')], {
+          cols: 30,
+          motion: "sentence-forward",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 14, desiredColumn: 14 },
+      );
+      // "[H]i.) Next"
+      //   → desiredColumn 5
+      // "Hi.) [N]ext"
+      assert.deepEqual(
+        moveOn([lineOf("Hi.) Next")], {
+          cols: 30,
+          motion: "sentence-forward",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 5, desiredColumn: 5 },
+      );
+      // "[H]i.] Next"
+      //   → desiredColumn 5
+      // "Hi.] [N]ext"
+      assert.deepEqual(
+        moveOn([lineOf("Hi.] Next")], {
+          cols: 30,
+          motion: "sentence-forward",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 5, desiredColumn: 5 },
+      );
+      // "[H]i.' Next"
+      //   → desiredColumn 5
+      // "Hi.' [N]ext"
+      assert.deepEqual(
+        moveOn([lineOf("Hi.' Next")], {
+          cols: 30,
+          motion: "sentence-forward",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 5, desiredColumn: 5 },
+      );
+      // "[O]ne."
+      // "Two"
+      //   → desiredColumn 0
+      // "One."
+      // "[T]wo"
+      assert.deepEqual(
+        moveOn([lineOf("One."), lineOf("Two")], {
+          cols: 20,
+          motion: "sentence-forward",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("does not end a Sentence at a . inside a run like https://x.y", () => {
+      // "[S]ee https://x.y/z. Then"
+      //   → desiredColumn 19
+      // "See https://x.y/z. [T]hen"
+      assert.deepEqual(
+        moveOn([lineOf("See https://x.y/z. Then")], {
+          cols: 30,
+          motion: "sentence-forward",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 19, desiredColumn: 19 },
+      );
+    });
+
+    it("bounds a Sentence at a blank MdRow", () => {
+      // "[A]lpha beta"
+      // ""
+      // ". Beta"
+      //   → desiredColumn 0
+      // "Alpha beta"
+      // ""
+      // "[.] Beta"
+      assert.deepEqual(
+        moveOn([lineOf("Alpha beta"), [], lineOf(". Beta")], {
+          motion: "sentence-forward",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+      );
+      // "Alpha beta"
+      // ""
+      // "[.] Beta"
+      //   → desiredColumn 2
+      // "Alpha beta"
+      // ""
+      // ". [B]eta"
+      assert.deepEqual(
+        moveOn([lineOf("Alpha beta"), [], lineOf(". Beta")], {
+          motion: "sentence-forward",
+          mdCursor: { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 2, mdCol: 2, desiredColumn: 2 },
+      );
+    });
+
+    it("repeats the step with a count and resets the desired column", () => {
+      // "[O]ne. Two! Three?"
+      // "Next one. Last"
+      //   → desiredColumn 10
+      // "One. Two! [T]hree?"
+      // "Next one. Last"
+      assert.deepEqual(
+        moveOn(SENTENCE_LINES, {
+          cols: 20,
+          motion: "sentence-forward",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+          count: 2,
+        }),
+        { mdRow: 0, mdCol: 10, desiredColumn: 10 },
+      );
+      // "One. Two! Three?"
+      // "[N]ext one. Last"
+      //   → desiredColumn 5
+      // "One. [T]wo! Three?"
+      // "Next one. Last"
+      assert.deepEqual(
+        moveOn(SENTENCE_LINES, {
+          cols: 20,
+          motion: "sentence-back",
+          mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+          count: 2,
+        }),
+        { mdRow: 0, mdCol: 5, desiredColumn: 5 },
+      );
+    });
+
+    it("clamps ) at the Document's last MdCell and ( at its first", () => {
+      // "One. Two! Three?"
+      // "Next one. [L]ast"
+      //   → desiredColumn 13
+      // "One. Two! Three?"
+      // "Next one. Las[t]"
+      assert.deepEqual(
+        moveOn(SENTENCE_LINES, {
+          cols: 20,
+          motion: "sentence-forward",
+          mdCursor: { mdRow: 1, mdCol: 10, desiredColumn: 10 },
+        }),
+        { mdRow: 1, mdCol: 13, desiredColumn: 13 },
+      );
+      // "[O]ne. Two! Three?"
+      // "Next one. Last"
+      //   → desiredColumn 0
+      // "[O]ne. Two! Three?"
+      // "Next one. Last"
+      assert.deepEqual(
+        moveOn(SENTENCE_LINES, {
+          cols: 20,
+          motion: "sentence-back",
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
       );
     });
   });

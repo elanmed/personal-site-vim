@@ -309,6 +309,32 @@ describe("#resolveKey", () => {
     );
   });
 
+  it("resolves ( and ) to the sentence motions (§12.2)", () => {
+    assert.deepEqual(
+      [
+        { pending: "", label: ")" },
+        { pending: "", label: "(" },
+      ].map(resolveKey),
+      [
+        { kind: "motion", motion: "sentence-forward", count: 1 },
+        { kind: "motion", motion: "sentence-back", count: 1 },
+      ],
+    );
+  });
+
+  it("repeats ( and ) with a count", () => {
+    assert.deepEqual(
+      [
+        { pending: "2", label: ")" },
+        { pending: "3", label: "(" },
+      ].map(resolveKey),
+      [
+        { kind: "motion", motion: "sentence-forward", count: 2 },
+        { kind: "motion", motion: "sentence-back", count: 3 },
+      ],
+    );
+  });
+
   it("resolves Ctrl-F and Ctrl-B to the page motions (§12.2)", () => {
     assert.deepEqual(
       [
@@ -541,6 +567,8 @@ describe("#groupKeymap", () => {
             "l/ArrowRight",
             "{",
             "}",
+            "(",
+            ")",
             "H",
             "M",
             "L",

@@ -32,6 +32,8 @@ This supports the following vim normal-mode keybindings - and mouse movements:
 | l/ArrowRight | move right one character                                   |
 | {            | to the blank line above the paragraph                      |
 | }            | to the blank line closing the paragraph                    |
+| (            | to the start of the current sentence                       |
+| )            | to the start of the next sentence                          |
 | H            | to the top visible screen line                             |
 | M            | to the middle visible screen line                          |
 | L            | to the bottom visible screen line                          |

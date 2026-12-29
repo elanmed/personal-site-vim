@@ -39,6 +39,8 @@ export const MOTIONS = [
   "WORD-end-back",
   "paragraph-forward",
   "paragraph-back",
+  "sentence-forward",
+  "sentence-back",
   "document-start",
   "document-end",
   "line-address",
@@ -52,6 +54,10 @@ export const MOTIONS = [
 ] as const;
 
 export type Motion = (typeof MOTIONS)[number];
+
+const SENTENCE_MOTIONS = ["sentence-forward", "sentence-back"] as const;
+
+type SentenceMotion = (typeof SENTENCE_MOTIONS)[number];
 
 export const FIND_MOTIONS = [
   "find-forward",
@@ -129,7 +135,7 @@ function rankFor(count: number): FindHighlightRank {
   return 4;
 }
 
-type SingleMotion = Exclude<Motion, "line-address">;
+type SingleMotion = Exclude<Motion, "line-address" | SentenceMotion>;
 
 export const COUNTED_MOTIONS: ReadonlySet<Motion> = new Set<Motion>([
   "down",
@@ -146,6 +152,8 @@ export const COUNTED_MOTIONS: ReadonlySet<Motion> = new Set<Motion>([
   "WORD-end-back",
   "paragraph-forward",
   "paragraph-back",
+  "sentence-forward",
+  "sentence-back",
   "half-page-down",
   "half-page-up",
   "page-down",
@@ -268,17 +276,40 @@ export function moveMdCursor(options: MoveOptions): MdCursor {
   if (motion === "line-address") {
     return moveToLineAddress({ mdRows, screenRows, count });
   }
+  if (isSentenceMotion(motion)) {
+    return moveBySentence({ mdRows, screenRows, mdCursor, motion, count });
+  }
 
   const steps = COUNTED_MOTIONS.has(motion) ? count : 1;
+
+  return repeatMove({
+    mdCursor,
+    count: steps,
+    step: (cursor) =>
+      moveOnce({
+        mdRows,
+        screenRows,
+        mdCursor: cursor,
+        motion,
+        viewport,
+      }),
+  });
+}
+
+function isSentenceMotion(motion: Motion): motion is SentenceMotion {
+  return SENTENCE_MOTIONS.some((sentenceMotion) => sentenceMotion === motion);
+}
+
+function repeatMove(options: {
+  mdCursor: MdCursor;
+  count: number;
+  step: (mdCursor: MdCursor) => MdCursor;
+}): MdCursor {
+  const { mdCursor, count, step } = options;
   let cursor = mdCursor;
-  for (let step = 0; step < steps; step++) {
-    const next = moveOnce({
-      mdRows,
-      screenRows,
-      mdCursor: cursor,
-      motion,
-      viewport,
-    });
+
+  for (let index = 0; index < count; index++) {
+    const next = step(cursor);
     if (sameMdCursor(cursor, next)) break;
     cursor = next;
   }
@@ -835,6 +866,128 @@ function paragraphBack(mdRows: MdRow[], from: MdPosition): MdPosition {
 
 function rowIsBlank(mdRow: MdRow): boolean {
   return mdRow.every((cell) => cell.ch === " ");
+}
+
+const SENTENCE_TERMINATORS = new Set([".", "!", "?"]);
+const SENTENCE_CLOSERS = new Set([")", "]", '"', "'"]);
+
+interface MoveBySentenceOptions {
+  mdRows: MdRow[];
+  screenRows: ScreenRow[];
+  mdCursor: MdCursor;
+  motion: SentenceMotion;
+  count: number;
+}
+
+interface SentenceNavigationOptions {
+  mdRows: MdRow[];
+  starts: MdPosition[];
+  from: MdPosition;
+}
+
+function moveBySentence(options: MoveBySentenceOptions): MdCursor {
+  const { mdRows, screenRows, mdCursor, motion, count } = options;
+  const starts = sentenceStarts(mdRows);
+
+  return repeatMove({
+    mdCursor,
+    count,
+    step: (cursor) => {
+      const position =
+        motion === "sentence-forward"
+          ? sentenceForward({ mdRows, starts, from: cursor })
+          : sentenceBack({ mdRows, starts, from: cursor });
+
+      return placeCursor(screenRows, position);
+    },
+  });
+}
+
+function sentenceForward(options: SentenceNavigationOptions): MdPosition {
+  const { mdRows, starts, from } = options;
+  const current = lastSentenceIndex(starts, from);
+  const next = current === -1 ? starts[0] : starts[current + 1];
+
+  return next ?? clampToDocumentEnd(mdRows, from);
+}
+
+function sentenceBack(options: SentenceNavigationOptions): MdPosition {
+  const { mdRows, starts, from } = options;
+  const current = lastSentenceIndex(starts, from);
+  if (current === -1) return clampToDocumentStart(mdRows, from);
+
+  const start = starts[current];
+  assertAtRuntime(start !== undefined);
+  if (start.mdRow !== from.mdRow || start.mdCol !== from.mdCol) return start;
+
+  const previous = starts[current - 1];
+  return previous ?? clampToDocumentStart(mdRows, from);
+}
+
+function lastSentenceIndex(starts: MdPosition[], from: MdPosition): number {
+  let found = -1;
+
+  for (let index = 0; index < starts.length; index++) {
+    const start = starts[index];
+    assertAtRuntime(start !== undefined);
+    if (comesBefore(from, start)) break;
+    found = index;
+  }
+
+  return found;
+}
+
+function sentenceStarts(mdRows: MdRow[]): MdPosition[] {
+  const starts: MdPosition[] = [];
+  let inSentence = false;
+
+  for (let mdRow = 0; mdRow < mdRows.length; mdRow++) {
+    const row = mdRowAt(mdRows, mdRow);
+    if (rowIsBlank(row)) {
+      inSentence = false;
+      continue;
+    }
+
+    for (let mdCol = 0; mdCol < row.length; mdCol++) {
+      const cell = row[mdCol];
+      assertAtRuntime(cell !== undefined);
+      if (!inSentence) {
+        if (cell.ch === " ") continue;
+        starts.push({ mdRow, mdCol });
+        inSentence = true;
+      }
+
+      const end = sentenceEnd(row, mdCol);
+      if (end !== null) {
+        mdCol = end;
+        inSentence = false;
+      }
+    }
+  }
+
+  return starts;
+}
+
+function sentenceEnd(mdRow: MdRow, mdCol: number): number | null {
+  const cell = mdRow[mdCol];
+  assertAtRuntime(cell !== undefined);
+  if (!SENTENCE_TERMINATORS.has(cell.ch)) return null;
+
+  let end = mdCol;
+  while (end + 1 < mdRow.length) {
+    const next = mdRow[end + 1];
+    assertAtRuntime(next !== undefined);
+    if (!SENTENCE_CLOSERS.has(next.ch)) break;
+    end++;
+  }
+
+  if (end + 1 < mdRow.length) {
+    const after = mdRow[end + 1];
+    assertAtRuntime(after !== undefined);
+    if (after.ch !== " ") return null;
+  }
+
+  return end;
 }
 
 function runStart(mdRow: MdRow, options: CellRunOptions): number {
