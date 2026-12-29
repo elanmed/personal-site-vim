@@ -72,15 +72,16 @@ export interface ScrollTopOptions {
 
 export function scrollTopForAnchor(options: ScrollTopOptions): number {
   const rows = Math.max(options.rows, 1);
-  const offset =
-    options.anchor === "top"
-      ? 0
-      : options.anchor === "middle"
-        ? Math.floor(rows / 2)
-        : rows - 1;
+  const offset = anchorRowOffset(options.anchor, rows);
   const maxTop = Math.max(options.screenRowCount - rows, 0);
 
   return Math.min(Math.max(options.cursorScreenRow - offset, 0), maxTop);
+}
+
+function anchorRowOffset(anchor: ScrollAnchor, rows: number): number {
+  if (anchor === "top") return 0;
+  if (anchor === "middle") return Math.floor(rows / 2);
+  return rows - 1;
 }
 
 const GUTTER_PAD_COLS = 1;
