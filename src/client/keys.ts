@@ -242,15 +242,53 @@ export const KEYMAP: KeymapEntry[] = [
     group: "scroll",
   },
   {
-    keys: ["Ctrl-F"],
+    keys: ["Ctrl-F", "Space"],
     action: "page-down",
     description: "scroll a full screen down",
     group: "scroll",
   },
   {
-    keys: ["Ctrl-B"],
+    keys: ["Ctrl-B", "Backspace"],
     action: "page-up",
     description: "scroll a full screen up",
+    group: "scroll",
+  },
+  {
+    keys: ["zt"],
+    action: "scroll-top",
+    description: "scroll the cursor's screen line to the top",
+    group: "scroll",
+  },
+  {
+    keys: ["zz"],
+    action: "scroll-middle",
+    description: "scroll the cursor's screen line to the middle",
+    group: "scroll",
+  },
+  {
+    keys: ["zb"],
+    action: "scroll-bottom",
+    description: "scroll the cursor's screen line to the bottom",
+    group: "scroll",
+  },
+  {
+    keys: ["z<CR>"],
+    action: "scroll-top-land",
+    description: "scroll the cursor's screen line to the top, first non-blank",
+    group: "scroll",
+  },
+  {
+    keys: ["z."],
+    action: "scroll-middle-land",
+    description:
+      "scroll the cursor's screen line to the middle, first non-blank",
+    group: "scroll",
+  },
+  {
+    keys: ["z-"],
+    action: "scroll-bottom-land",
+    description:
+      "scroll the cursor's screen line to the bottom, first non-blank",
     group: "scroll",
   },
   {
@@ -355,6 +393,7 @@ export function keyLabel(press: KeyPress): string {
   if (press.ctrlKey) {
     return `Ctrl-${press.key.toUpperCase()}`;
   }
+  if (press.key === " ") return "Space";
   if (press.key === "Escape") return "Esc";
 
   return press.key;
@@ -374,11 +413,12 @@ export function resolveKey(options: ResolveOptions): KeyResolution {
   const find = findAwaiting(partial);
   if (find !== null) return resolveFind({ motion: find, countText, label });
 
-  const combined = partial + label;
+  const typed = partial + label;
+  const combined = canonicalKey(typed);
   const binding = bindingFor(combined);
   if (binding !== undefined && binding.action !== null) {
     if (isFindMotion(binding.action)) {
-      return { kind: "pending", pending: countText + combined };
+      return { kind: "pending", pending: countText + typed };
     }
     return resolveBinding({ action: binding.action, countText });
   }
@@ -386,10 +426,10 @@ export function resolveKey(options: ResolveOptions): KeyResolution {
   const waiting = KEYMAP.some(
     (candidate) =>
       candidate.action !== null &&
-      candidate.keys.some((key) => key.startsWith(combined)),
+      candidate.keys.some((key) => key.startsWith(typed)),
   );
   if (waiting) {
-    return { kind: "pending", pending: countText + combined };
+    return { kind: "pending", pending: countText + typed };
   }
 
   if (partial !== "") return resolveKey({ pending: "", label });
@@ -449,9 +489,17 @@ function countFrom(countText: string): number {
 }
 
 function bindingFor(keys: string): KeymapEntry | undefined {
+  const canonical = canonicalKey(keys);
+
   return KEYMAP.find(
-    (candidate) => candidate.action !== null && candidate.keys.includes(keys),
+    (candidate) =>
+      candidate.action !== null &&
+      candidate.keys.some((key) => canonicalKey(key) === canonical),
   );
+}
+
+function canonicalKey(key: string): string {
+  return key.replace("<CR>", "Enter");
 }
 
 function findAwaiting(partial: string): FindMotion | null {
@@ -468,7 +516,7 @@ function resolveFind(options: {
   countText: string;
   label: string;
 }): KeyResolution {
-  const chars = Array.from(options.label);
+  const chars = Array.from(findChar(options.label));
   if (chars.length !== 1) return { kind: "cancelled" };
 
   const char = chars[0];
@@ -480,6 +528,10 @@ function resolveFind(options: {
     char,
     count: countFrom(options.countText),
   };
+}
+
+function findChar(label: string): string {
+  return label === "Space" ? " " : label;
 }
 
 function isFindMotion(action: KeyAction): action is FindMotion {

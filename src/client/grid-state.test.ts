@@ -1113,6 +1113,202 @@ describe("#reducer", () => {
     });
   });
 
+  describe("when zt, zz or zb is pressed", () => {
+    it("puts the cursor's ScreenRow at the viewport's top and leaves the cursor put", () => {
+      const state = makeState({ mdCursor: cursor(2, 0), pending: "z" });
+
+      const result = dispatchOf(state, {
+        type: "press",
+        press: key("t"),
+        repeat: false,
+        context: contextOf(rowsOf(10)),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({ mdCursor: cursor(2, 0) }),
+        effects: [{ type: "scroll-to-row", topScreenRow: 2 }],
+      });
+    });
+
+    it("puts the cursor's ScreenRow at the viewport's centre", () => {
+      const state = makeState({ mdCursor: cursor(2, 0), pending: "z" });
+
+      const result = dispatchOf(state, {
+        type: "press",
+        press: key("z"),
+        repeat: false,
+        context: contextOf(rowsOf(10)),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({ mdCursor: cursor(2, 0) }),
+        effects: [{ type: "scroll-to-row", topScreenRow: 1 }],
+      });
+    });
+
+    it("puts the cursor's ScreenRow at the viewport's bottom", () => {
+      const state = makeState({ mdCursor: cursor(2, 0), pending: "z" });
+
+      const result = dispatchOf(state, {
+        type: "press",
+        press: key("b"),
+        repeat: false,
+        context: contextOf(rowsOf(10), { scrollTop: 20 }),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({ mdCursor: cursor(2, 0) }),
+        effects: [{ type: "scroll-to-row", topScreenRow: 0 }],
+      });
+    });
+
+    it("clamps the scroll at the Document's last scrollable ScreenRow", () => {
+      const state = makeState({ mdCursor: cursor(8, 0), pending: "z" });
+
+      const result = dispatchOf(state, {
+        type: "press",
+        press: key("t"),
+        repeat: false,
+        context: contextOf(rowsOf(10), { scrollTop: 60 }),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({ mdCursor: cursor(8, 0) }),
+        effects: [{ type: "scroll-to-row", topScreenRow: 7 }],
+      });
+    });
+
+    it("asks for no scroll when the screen row is already at that position", () => {
+      const state = makeState({ mdCursor: cursor(2, 0), pending: "z" });
+
+      const result = dispatchOf(state, {
+        type: "press",
+        press: key("b"),
+        repeat: false,
+        context: contextOf(rowsOf(10)),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({ mdCursor: cursor(2, 0) }),
+        effects: [],
+      });
+    });
+  });
+
+  describe("when z<CR>, z. or z- is pressed", () => {
+    const rows = [
+      rowOf("abcd"),
+      rowOf("efgh"),
+      rowOf("ijkl"),
+      rowOf("mnop"),
+      rowOf("qrst"),
+      rowOf("uvwx"),
+    ];
+
+    it("scrolls to the top and lands on the Row's first non-blank, resetting the desired column", () => {
+      const state = makeState({ mdCursor: cursor(2, 2), pending: "z" });
+
+      const result = dispatchOf(state, {
+        type: "press",
+        press: key("Enter"),
+        repeat: false,
+        context: contextOf(rows),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({
+          mdCursor: { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+        }),
+        effects: [
+          { type: "scroll-to-row", topScreenRow: 2 },
+          {
+            type: "glide-cursor",
+            from: { screenRow: 2, screenCol: 2 },
+            to: { screenRow: 2, screenCol: 0 },
+          },
+          {
+            type: "persist-cursor",
+            mdCursor: { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+          },
+        ],
+      });
+    });
+
+    it("scrolls to the middle and lands on the Row's first non-blank", () => {
+      const state = makeState({ mdCursor: cursor(2, 2), pending: "z" });
+
+      const result = dispatchOf(state, {
+        type: "press",
+        press: key("."),
+        repeat: false,
+        context: contextOf(rows),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({
+          mdCursor: { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+        }),
+        effects: [
+          { type: "scroll-to-row", topScreenRow: 1 },
+          {
+            type: "glide-cursor",
+            from: { screenRow: 2, screenCol: 2 },
+            to: { screenRow: 2, screenCol: 0 },
+          },
+          {
+            type: "persist-cursor",
+            mdCursor: { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+          },
+        ],
+      });
+    });
+
+    it("scrolls to the bottom and lands on the Row's first non-blank", () => {
+      const state = makeState({ mdCursor: cursor(2, 2), pending: "z" });
+
+      const result = dispatchOf(state, {
+        type: "press",
+        press: key("-"),
+        repeat: false,
+        context: contextOf(rows, { scrollTop: 20 }),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({
+          mdCursor: { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+        }),
+        effects: [
+          { type: "scroll-to-row", topScreenRow: 0 },
+          {
+            type: "glide-cursor",
+            from: { screenRow: 2, screenCol: 2 },
+            to: { screenRow: 2, screenCol: 0 },
+          },
+          {
+            type: "persist-cursor",
+            mdCursor: { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+          },
+        ],
+      });
+    });
+
+    it("adds no reveal scroll when the land leaves the cursor where it already sits", () => {
+      const state = makeState({ mdCursor: cursor(2, 0), pending: "z" });
+
+      const result = dispatchOf(state, {
+        type: "press",
+        press: key("Enter"),
+        repeat: false,
+        context: contextOf(rows),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({ mdCursor: cursor(2, 0) }),
+        effects: [{ type: "scroll-to-row", topScreenRow: 2 }],
+      });
+    });
+  });
+
   describe("when the theme key is pressed", () => {
     it("asks to toggle the theme", () => {
       const result = dispatchOf(makeState({ pending: "g" }), {

@@ -11,6 +11,7 @@ import {
   moveMdCursor,
   reversedFindMotion,
   screenCellAt,
+  scrollAnchorOf,
   screenCursorAtPoint,
   toMdCursor,
   toScreenCursor,
@@ -3872,6 +3873,107 @@ describe("#moveMdCursor", () => {
     });
   });
 
+  describe("when scrolling the cursor's ScreenRow", () => {
+    it("leaves the Cursor's cell and desired column unmoved for zt, zz and zb", () => {
+      // "alpha "
+      // "be[t]a "
+      // "gamma"
+      // ""
+      // "one "
+      // "two"
+      //   zt, zz and zb scroll only; cursor stays at md (0,8), desiredColumn 5 kept
+      const mdCursor = { mdRow: 0, mdCol: 8, desiredColumn: 5 };
+      assert.deepEqual(
+        (["scroll-top", "scroll-middle", "scroll-bottom"] as const).map(
+          (motion) => move(motion, { mdCursor }),
+        ),
+        [mdCursor, mdCursor, mdCursor],
+      );
+    });
+
+    it("lands on the first non-blank of the cursor's ScreenRow for z<CR>, z. and z-", () => {
+      // "alpha "
+      // "be[t]a "
+      // "gamma"
+      // ""
+      // "one "
+      // "two"
+      //   landing on the "beta " ScreenRow moves to "b" at md (0,6), desiredColumn 0
+      assert.deepEqual(
+        (
+          [
+            "scroll-top-land",
+            "scroll-middle-land",
+            "scroll-bottom-land",
+          ] as const
+        ).map((motion) =>
+          move(motion, {
+            mdCursor: { mdRow: 0, mdCol: 8, desiredColumn: 5 },
+          }),
+        ),
+        [
+          { mdRow: 0, mdCol: 6, desiredColumn: 0 },
+          { mdRow: 0, mdCol: 6, desiredColumn: 0 },
+          { mdRow: 0, mdCol: 6, desiredColumn: 0 },
+        ],
+      );
+    });
+
+    it("skips the landed ScreenRow's leading blanks and resets the desired column", () => {
+      // "  d[e]ep"
+      // "   "
+      // ""
+      //   z<CR> lands on "d" at md (0,2), desiredColumn 2
+      // "  [d]eep"
+      // "   "
+      // ""
+      assert.deepEqual(
+        moveIndented("scroll-top-land", {
+          mdRow: 0,
+          mdCol: 4,
+          desiredColumn: 4,
+        }),
+        { mdRow: 0, mdCol: 2, desiredColumn: 2 },
+      );
+    });
+
+    it("lands on a continuation ScreenRow's first non-blank cell", () => {
+      // "abcd"
+      // "efgh"
+      // " i[j]"
+      //   z. lands on "i" at md (0,9), desiredColumn 1
+      // "abcd"
+      // "efgh"
+      // " [i]j"
+      assert.deepEqual(
+        moveOn(LONG_TOKEN_LINES, {
+          cols: 4,
+          motion: "scroll-middle-land",
+          mdCursor: { mdRow: 0, mdCol: 10, desiredColumn: 2 },
+        }),
+        { mdRow: 0, mdCol: 9, desiredColumn: 1 },
+      );
+    });
+
+    it("falls back to the ScreenRow's first cell when it is blank throughout", () => {
+      // "  deep"
+      // "[ ]"
+      // ""
+      //   z- lands on col 0 of the blank ScreenRow at md (1,0), desiredColumn 0
+      // "  deep"
+      // "[ ]"
+      // ""
+      assert.deepEqual(
+        moveIndented("scroll-bottom-land", {
+          mdRow: 1,
+          mdCol: 0,
+          desiredColumn: 2,
+        }),
+        { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+  });
+
   describe("when the Document is one empty MdRow", () => {
     it("keeps the MdCursor at col 0 on a vertical move", () => {
       // "[ ]" (single empty MdRow)
@@ -4704,6 +4806,26 @@ describe("#findHighlightRanks", () => {
     assert.deepEqual(
       findHighlightRanks([], { fromMdCol: 0, motion: "find-forward" }),
       [],
+    );
+  });
+});
+
+describe("#scrollAnchorOf", () => {
+  it("maps the six scroll motions to top, middle or bottom, and everything else to null", () => {
+    const motions = [
+      "scroll-top",
+      "scroll-middle",
+      "scroll-bottom",
+      "scroll-top-land",
+      "scroll-middle-land",
+      "scroll-bottom-land",
+      "down",
+      "page-down",
+    ] as const;
+
+    assert.deepEqual(
+      motions.map((motion) => scrollAnchorOf(motion)),
+      ["top", "middle", "bottom", "top", "middle", "bottom", null, null],
     );
   });
 });

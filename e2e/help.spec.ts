@@ -141,12 +141,29 @@ test("the help dialog is a modal dialog rendering every binding from the keymap 
   });
   await expectGroup(dialog, {
     group: "scroll",
-    keys: ["Ctrl-D", "Ctrl-U", "Ctrl-F", "Ctrl-B"],
+    keys: [
+      "Ctrl-D",
+      "Ctrl-U",
+      "Ctrl-F/Space",
+      "Ctrl-B/Backspace",
+      "zt",
+      "zz",
+      "zb",
+      "z<CR>",
+      "z.",
+      "z-",
+    ],
     descriptions: [
       "scroll half a screen down",
       "scroll half a screen up",
       "scroll a full screen down",
       "scroll a full screen up",
+      "scroll the cursor's screen line to the top",
+      "scroll the cursor's screen line to the middle",
+      "scroll the cursor's screen line to the bottom",
+      "scroll the cursor's screen line to the top, first non-blank",
+      "scroll the cursor's screen line to the middle, first non-blank",
+      "scroll the cursor's screen line to the bottom, first non-blank",
     ],
   });
   await expectGroup(dialog, {
@@ -315,6 +332,9 @@ test("every key other than the close keys is ignored while the help dialog is op
     "Control+d",
     "Control+f",
     "Control+b",
+    "Space",
+    "Backspace",
+    "z",
   ]) {
     await page.keyboard.press(key);
   }

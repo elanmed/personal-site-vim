@@ -8,14 +8,17 @@ import {
   moveMdCursor,
   reversedFindMotion,
   screenCursorAtPoint,
+  scrollAnchorOf,
   toMdCursor,
   toScreenCursor,
   type FindMotion,
   type MdCursor,
+  type Motion,
   type ScreenCursor,
 } from "#src/client/cursor.ts";
 import {
   revealViewport,
+  scrollTopForAnchor,
   snapScrollOffset,
   type Point,
   type ScreenGeometry,
@@ -604,6 +607,16 @@ function pressEffects(
     }
   }
 
+  if (resolution.kind === "motion") {
+    const scrolled = scrollMotionEffect(action.context, {
+      motion: resolution.motion,
+      mdCursor: next.mdCursor,
+      topScreenRow: settled.topScreenRow,
+    });
+
+    if (scrolled !== null) effects.push(scrolled);
+  }
+
   if (resolution.kind === "motion" || isFindResolution(resolution)) {
     const revealed = revealEffect(action.context, {
       mdCursor: next.mdCursor,
@@ -621,6 +634,29 @@ function pressEffects(
   }
 
   return effects;
+}
+
+function scrollMotionEffect(
+  context: GridContext,
+  options: { motion: Motion; mdCursor: MdCursor; topScreenRow: number },
+): GridEffect | null {
+  const anchor = scrollAnchorOf(options.motion);
+  if (anchor === null) return null;
+  if (context.screenRows.length === 0) return null;
+
+  const cursorScreenRow = toScreenCursor(context.screenRows, {
+    mdCursor: options.mdCursor,
+  }).screenRow;
+  const topScreenRow = scrollTopForAnchor({
+    anchor,
+    cursorScreenRow,
+    rows: context.geometry.rows,
+    screenRowCount: context.screenRows.length,
+  });
+
+  return topScreenRow === options.topScreenRow
+    ? null
+    : { type: "scroll-to-row", topScreenRow };
 }
 
 function glideEffect(

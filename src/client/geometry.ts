@@ -61,6 +61,28 @@ export function snapScrollOffset(
   return { topScreenRow, scrollTop: topScreenRow * options.cellH };
 }
 
+export type ScrollAnchor = "top" | "middle" | "bottom";
+
+export interface ScrollTopOptions {
+  anchor: ScrollAnchor;
+  cursorScreenRow: number;
+  rows: number;
+  screenRowCount: number;
+}
+
+export function scrollTopForAnchor(options: ScrollTopOptions): number {
+  const rows = Math.max(options.rows, 1);
+  const offset =
+    options.anchor === "top"
+      ? 0
+      : options.anchor === "middle"
+        ? Math.floor(rows / 2)
+        : rows - 1;
+  const maxTop = Math.max(options.screenRowCount - rows, 0);
+
+  return Math.min(Math.max(options.cursorScreenRow - offset, 0), maxTop);
+}
+
 const GUTTER_PAD_COLS = 1;
 const GUTTER_SEPARATOR_COLS = 1;
 const GUTTER_GAP_COLS = 1;

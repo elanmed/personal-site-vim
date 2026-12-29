@@ -31,6 +31,13 @@ describe("#keyLabel", () => {
     );
   });
 
+  it("names the space key Space", () => {
+    assert.equal(
+      keyLabel({ key: " ", ctrlKey: false, metaKey: false, altKey: false }),
+      "Space",
+    );
+  });
+
   it("names the Escape key Esc", () => {
     assert.equal(
       keyLabel({
@@ -171,6 +178,7 @@ describe("#resolveKey", () => {
         { pending: "3f", label: "x" },
         { pending: "2F", label: "x" },
         { pending: "f", label: " " },
+        { pending: "f", label: "Space" },
         { pending: "f", label: "f" },
         { pending: "f", label: "g" },
         { pending: "f", label: "3" },
@@ -182,6 +190,7 @@ describe("#resolveKey", () => {
         { kind: "find", motion: "find-till-backward", char: "x", count: 1 },
         { kind: "find", motion: "find-forward", char: "x", count: 3 },
         { kind: "find", motion: "find-backward", char: "x", count: 2 },
+        { kind: "find", motion: "find-forward", char: " ", count: 1 },
         { kind: "find", motion: "find-forward", char: " ", count: 1 },
         { kind: "find", motion: "find-forward", char: "f", count: 1 },
         { kind: "find", motion: "find-forward", char: "g", count: 1 },
@@ -442,6 +451,80 @@ describe("#resolveKey", () => {
     );
   });
 
+  it("reads E after a pending z as the WORD-end motion, not the start of z<CR>", () => {
+    assert.deepEqual(resolveKey({ pending: "z", label: "E" }), {
+      kind: "motion",
+      motion: "WORD-end",
+      count: 1,
+    });
+  });
+
+  it("holds z as a pending sequence until the second key arrives", () => {
+    assert.deepEqual(resolveKey({ pending: "", label: "z" }), {
+      kind: "pending",
+      pending: "z",
+    });
+  });
+
+  it("resolves zt, zz, zb, z<CR>, z. and z- to the scroll motions (§12.2)", () => {
+    assert.deepEqual(
+      [
+        { pending: "z", label: "t" },
+        { pending: "z", label: "z" },
+        { pending: "z", label: "b" },
+        { pending: "z", label: "Enter" },
+        { pending: "z", label: "." },
+        { pending: "z", label: "-" },
+      ].map(resolveKey),
+      [
+        { kind: "motion", motion: "scroll-top", count: 1 },
+        { kind: "motion", motion: "scroll-middle", count: 1 },
+        { kind: "motion", motion: "scroll-bottom", count: 1 },
+        { kind: "motion", motion: "scroll-top-land", count: 1 },
+        { kind: "motion", motion: "scroll-middle-land", count: 1 },
+        { kind: "motion", motion: "scroll-bottom-land", count: 1 },
+      ],
+    );
+  });
+
+  it("drops a count before the six scroll motions", () => {
+    assert.deepEqual(
+      [
+        { pending: "3z", label: "t" },
+        { pending: "3z", label: "z" },
+        { pending: "3z", label: "b" },
+        { pending: "2z", label: "Enter" },
+        { pending: "2z", label: "." },
+        { pending: "2z", label: "-" },
+      ].map(resolveKey),
+      [
+        { kind: "motion", motion: "scroll-top", count: 1 },
+        { kind: "motion", motion: "scroll-middle", count: 1 },
+        { kind: "motion", motion: "scroll-bottom", count: 1 },
+        { kind: "motion", motion: "scroll-top-land", count: 1 },
+        { kind: "motion", motion: "scroll-middle-land", count: 1 },
+        { kind: "motion", motion: "scroll-bottom-land", count: 1 },
+      ],
+    );
+  });
+
+  it("resolves Space and Backspace as page-down and page-up (§12.2)", () => {
+    assert.deepEqual(
+      [
+        { pending: "", label: "Space" },
+        { pending: "", label: "Backspace" },
+        { pending: "2", label: "Space" },
+        { pending: "3", label: "Backspace" },
+      ].map(resolveKey),
+      [
+        { kind: "motion", motion: "page-down", count: 1 },
+        { kind: "motion", motion: "page-up", count: 1 },
+        { kind: "motion", motion: "page-down", count: 2 },
+        { kind: "motion", motion: "page-up", count: 3 },
+      ],
+    );
+  });
+
   it("holds a count before g in the pending sequence until the second g", () => {
     assert.deepEqual(resolveKey({ pending: "3", label: "g" }), {
       kind: "pending",
@@ -642,7 +725,22 @@ describe("#groupKeymap", () => {
         ],
         ["word", "Word", ["w", "b", "e", "ge", "W", "B", "E", "gE"]],
         ["line", "Line", ["0/g0", "^", "$/g$", "gg", "G", "g_", "[count]"]],
-        ["scroll", "Scroll", ["Ctrl-D", "Ctrl-U", "Ctrl-F", "Ctrl-B"]],
+        [
+          "scroll",
+          "Scroll",
+          [
+            "Ctrl-D",
+            "Ctrl-U",
+            "Ctrl-F/Space",
+            "Ctrl-B/Backspace",
+            "zt",
+            "zz",
+            "zb",
+            "z<CR>",
+            "z.",
+            "z-",
+          ],
+        ],
         ["links", "Links", ["gf"]],
         ["find", "Find", ["f", "t", "F", "T", ";", ","]],
       ],

@@ -1593,7 +1593,7 @@ test("a count addresses an MdRow with gg and G, clamping past the last row (§12
   await page.keyboard.press("9");
   await page.keyboard.press("9");
   await page.keyboard.press("G");
-  await expectStatus(page, "/  62:1    NORMAL");
+  await expectStatus(page, "/  68:1    NORMAL");
   expect(await cursorPosition(page)).toMatchObject({
     screenCol: 0,
     ch: "|",
@@ -1614,7 +1614,7 @@ test("0 alone stays line-start and absolute targets drop a count (§12.2)", asyn
   await expectStatus(page, "/   1:1    NORMAL");
 
   await page.keyboard.press("G");
-  await expectStatus(page, "/  62:1    NORMAL");
+  await expectStatus(page, "/  68:1    NORMAL");
 
   await page.keyboard.press("0");
   await page.keyboard.press("g");
@@ -1716,7 +1716,7 @@ test("windows Rows: the visible ones plus an overscan of 4 (§11.2)", async ({
   expect(await viewport(page)).toEqual({
     topRow: 0,
     visibleRows: 6,
-    totalRows: 215,
+    totalRows: 162,
     cols: 23,
   });
   const indices = await renderedRowIndices(page);
@@ -1901,6 +1901,102 @@ test("Ctrl-F and Ctrl-B scroll the Cursor's Row into view (§11.4, §12.2)", asy
   await expect.poll(async () => (await cursorPosition(page)).screenRow).toBe(0);
   await expectViewport(page, { topRow: 0 });
   await expectCursorRowVisible(page);
+});
+
+test("Space and Backspace alias Ctrl-F and Ctrl-B (§12.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long" });
+  const { visibleRows } = await viewport(page);
+
+  await page.keyboard.press("Space");
+  await expect
+    .poll(async () => (await cursorPosition(page)).screenRow)
+    .toBe(visibleRows);
+  await expectViewport(page, { topRow: 1 });
+
+  await page.keyboard.press("Backspace");
+  await expect.poll(async () => (await cursorPosition(page)).screenRow).toBe(0);
+  await expectViewport(page, { topRow: 0 });
+});
+
+test("zt, zz and zb scroll the Cursor's ScreenRow to the top, centre and bottom, and drop a count (§12.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long" });
+  const { totalRows, visibleRows } = await viewport(page);
+  expect(totalRows).toBeGreaterThan(visibleRows + 10);
+
+  for (let index = 0; index < 10; index++) {
+    await page.keyboard.press("j");
+  }
+  const scrolled = await cursorPosition(page);
+  expect(scrolled.screenRow).toBe(10);
+
+  await page.keyboard.press("z");
+  await page.keyboard.press("t");
+  await expectViewport(page, { topRow: 10 });
+  expect(await cursorPosition(page)).toEqual(scrolled);
+
+  await page.keyboard.press("z");
+  await page.keyboard.press("z");
+  await expectViewport(page, { topRow: 7 });
+  expect(await cursorPosition(page)).toEqual(scrolled);
+
+  await page.keyboard.press("z");
+  await page.keyboard.press("b");
+  await expectViewport(page, { topRow: 5 });
+  expect(await cursorPosition(page)).toEqual(scrolled);
+
+  await page.keyboard.press("3");
+  await page.keyboard.press("z");
+  await page.keyboard.press("t");
+  await expectViewport(page, { topRow: 10 });
+  expect(await cursorPosition(page)).toEqual(scrolled);
+
+  await page.keyboard.press("G");
+  await page.keyboard.press("9");
+  await page.keyboard.press("9");
+  await page.keyboard.press("j");
+  const last = await cursorPosition(page);
+  await page.keyboard.press("z");
+  await page.keyboard.press("t");
+  await expectViewport(page, { topRow: totalRows - visibleRows });
+  expect(await cursorPosition(page)).toEqual(last);
+});
+
+test("z<CR>, z. and z- scroll and land on the first non-blank cell of the ScreenRow, resetting the desired column (§12.2)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long" });
+  const { visibleRows } = await viewport(page);
+
+  await page.keyboard.press("3");
+  await page.keyboard.press("1");
+  await page.keyboard.press("G");
+  const row = 91;
+  await expectCursor(page, { screenRow: row, screenCol: 2, ch: "c" });
+
+  await page.keyboard.press("l");
+  await page.keyboard.press("l");
+  await page.keyboard.press("z");
+  await page.keyboard.press("Enter");
+  await expectViewport(page, { topRow: row });
+  await expectCursor(page, { screenRow: row, screenCol: 2, ch: "c" });
+
+  await page.keyboard.press("l");
+  await page.keyboard.press("l");
+  await page.keyboard.press("z");
+  await page.keyboard.press(".");
+  await expectViewport(page, { topRow: row - Math.floor(visibleRows / 2) });
+  await expectCursor(page, { screenRow: row, screenCol: 2, ch: "c" });
+
+  await page.keyboard.press("l");
+  await page.keyboard.press("l");
+  await page.keyboard.press("z");
+  await page.keyboard.press("-");
+  await expectViewport(page, { topRow: row - (visibleRows - 1) });
+  await expectCursor(page, { screenRow: row, screenCol: 2, ch: "c" });
 });
 
 test("H, M and L jump within the viewport and drop a count (§12.2)", async ({

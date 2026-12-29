@@ -4,6 +4,7 @@ import {
   type Point,
   type ScreenGeometry,
   type ScreenRow,
+  type ScrollAnchor,
   type Viewport,
 } from "#src/client/geometry.ts";
 import type { MdRow, ScreenCell } from "#src/shared/types.ts";
@@ -54,6 +55,12 @@ export const MOTIONS = [
   "viewport-top",
   "viewport-middle",
   "viewport-bottom",
+  "scroll-top",
+  "scroll-middle",
+  "scroll-bottom",
+  "scroll-top-land",
+  "scroll-middle-land",
+  "scroll-bottom-land",
 ] as const;
 
 export type Motion = (typeof MOTIONS)[number];
@@ -102,6 +109,22 @@ const FIND_STEPS: Record<FindMotion, FindStep> = {
 
 export function reversedFindMotion(motion: FindMotion): FindMotion {
   return FIND_STEPS[motion].reverse;
+}
+
+export function scrollAnchorOf(motion: Motion): ScrollAnchor | null {
+  switch (motion) {
+    case "scroll-top":
+    case "scroll-top-land":
+      return "top";
+    case "scroll-middle":
+    case "scroll-middle-land":
+      return "middle";
+    case "scroll-bottom":
+    case "scroll-bottom-land":
+      return "bottom";
+    default:
+      return null;
+  }
 }
 
 export type FindHighlightRank = 1 | 2 | 3 | 4;
@@ -377,6 +400,19 @@ function moveOnce(
       return placeAtScreenRow(screenRows, {
         screenRow: lastVisibleScreenRow(viewport),
       });
+    case "scroll-top":
+    case "scroll-middle":
+    case "scroll-bottom":
+      return mdCursor;
+    case "scroll-top-land":
+    case "scroll-middle-land":
+    case "scroll-bottom-land": {
+      const screenCursor = toScreenCursor(screenRows, { mdCursor });
+
+      return placeAtScreenRow(screenRows, {
+        screenRow: screenCursor.screenRow,
+      });
+    }
     case "left":
       return placeCursor(screenRows, {
         mdRow: mdCursor.mdRow,

@@ -10,6 +10,7 @@ import {
   layoutScreenRows,
   recomputeScreenLayout,
   revealViewport,
+  scrollTopForAnchor,
   snapScrollOffset,
   watchDevicePixelRatio,
   wrap,
@@ -184,6 +185,75 @@ describe("#snapScrollOffset", () => {
       topScreenRow: 2,
       scrollTop: 63,
     });
+  });
+});
+
+describe("#scrollTopForAnchor", () => {
+  it("puts the cursor's ScreenRow at the top, middle or bottom of the Viewport", () => {
+    assert.deepEqual(
+      (["top", "middle", "bottom"] as const).map((anchor) =>
+        scrollTopForAnchor({
+          anchor,
+          cursorScreenRow: 10,
+          rows: 5,
+          screenRowCount: 20,
+        }),
+      ),
+      [10, 8, 6],
+    );
+  });
+
+  it("clamps the scroll to the Document's first and last scrollable ScreenRow", () => {
+    assert.deepEqual(
+      (["top", "middle", "bottom"] as const).map((anchor) =>
+        scrollTopForAnchor({
+          anchor,
+          cursorScreenRow: 1,
+          rows: 5,
+          screenRowCount: 20,
+        }),
+      ),
+      [1, 0, 0],
+    );
+    assert.deepEqual(
+      (["top", "middle", "bottom"] as const).map((anchor) =>
+        scrollTopForAnchor({
+          anchor,
+          cursorScreenRow: 18,
+          rows: 5,
+          screenRowCount: 20,
+        }),
+      ),
+      [15, 15, 14],
+    );
+  });
+
+  it("clamps to the Document's top when it is shorter than the Viewport", () => {
+    assert.deepEqual(
+      (["top", "middle", "bottom"] as const).map((anchor) =>
+        scrollTopForAnchor({
+          anchor,
+          cursorScreenRow: 2,
+          rows: 5,
+          screenRowCount: 3,
+        }),
+      ),
+      [0, 0, 0],
+    );
+  });
+
+  it("treats a zero-height Viewport as one Row", () => {
+    assert.deepEqual(
+      (["top", "middle", "bottom"] as const).map((anchor) =>
+        scrollTopForAnchor({
+          anchor,
+          cursorScreenRow: 3,
+          rows: 0,
+          screenRowCount: 10,
+        }),
+      ),
+      [3, 3, 3],
+    );
   });
 });
 
