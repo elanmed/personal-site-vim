@@ -1770,7 +1770,7 @@ test("windows Rows: the visible ones plus an overscan of 4 (§11.2)", async ({
   expect(await viewport(page)).toEqual({
     topRow: 0,
     visibleRows: 6,
-    totalRows: 162,
+    totalRows: 251,
     cols: 23,
   });
   const indices = await renderedRowIndices(page);

@@ -1,1 +1,10 @@
-{ "proseWrap": "never", "useTabs": false }
+{
+  "proseWrap": "never",
+  "useTabs": false,
+  "overrides": [
+    {
+      "files": ["**/*.md"],
+      "options": { "printWidth": 100 }
+    }
+  ]
+}

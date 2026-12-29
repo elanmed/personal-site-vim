@@ -9,12 +9,9 @@ description: A software engineer specializing in web and fullstack development.
 
 # Hey there
 
-I'm Elan Medoff, a software engineer specializing in web and fullstack
-development.
+I'm Elan Medoff, a software engineer specializing in web and fullstack development.
 
-These days, I spend most of my free time writing my own implementations of
-popular Neovim plugins: fuzzy finders, file trees, find-and-replace tools, and
-more.
+These days, I spend most of my free time writing my own implementations of popular Neovim plugins: fuzzy finders, file trees, find-and-replace tools, and more.
 
 I currently work at Wealthfront as a web engineer!
 
