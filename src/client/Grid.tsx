@@ -18,6 +18,7 @@ import {
   watchDevicePixelRatio,
   type CellSize,
   type ContainerBox,
+  type Point,
   type ScreenGeometry,
   type ScreenRow,
 } from "#src/client/geometry.ts";
@@ -33,9 +34,11 @@ import {
 import {
   effectsOf,
   initialState,
+  interruptsGlide,
   selectPressHandled,
   selectStatusText,
   statusWidths,
+  type GlideCursorEffect,
   type GridContext,
   type GridEffect,
 } from "#src/client/grid-state.ts";
@@ -54,6 +57,12 @@ import {
   linkRunSegments,
   type LinkBrowser,
 } from "#src/client/links.ts";
+import {
+  glideDuration,
+  glideOffset,
+  glideTransform,
+  shouldGlide,
+} from "#src/client/glide.ts";
 import { toggleTheme } from "#src/client/theme.ts";
 import { assertAtRuntime } from "#src/shared/asserts.ts";
 import type { Page, ScreenCell } from "#src/shared/types.ts";
@@ -110,10 +119,17 @@ function measureGrid(elements: {
   };
 }
 
+interface Glide {
+  fromPixel: Point;
+  toPixel: Point;
+  durationMs: number;
+}
+
 interface ApplyEffectsOptions {
   scroll: HTMLDivElement;
   cellH: number;
   scrollToOffset: (offset: number) => void;
+  glideCursor: (effect: GlideCursorEffect) => void;
 }
 
 function applyEffects(
@@ -149,6 +165,9 @@ function applyEffects(
       case "mark-help-seen":
         storeHelpSeen({ storage: window.localStorage });
         break;
+      case "glide-cursor":
+        options.glideCursor(effect);
+        break;
     }
   }
 }
@@ -156,12 +175,12 @@ function applyEffects(
 // The scroll box eases onto the Row boundary itself: the browser's smooth
 // scroll yields to a wheel, a touch or a new scroll and lands on the offset
 // exactly (§11.3).
-function snapScroll(scroll: HTMLDivElement, offset: number): void {
-  const reducedMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)",
-  ).matches;
+function prefersReducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
-  if (reducedMotion) {
+function snapScroll(scroll: HTMLDivElement, offset: number): void {
+  if (prefersReducedMotion()) {
     scroll.scrollTop = offset;
     return;
   }
@@ -205,6 +224,7 @@ export function Grid({ page }: GridProps) {
     coarsePointerStore.getSnapshot,
   );
   const route = decodeRoute(window.location.pathname);
+  const [glide, setGlide] = useState<Glide | null>(null);
   const [store] = useState(() =>
     createGridStore({
       initialState: initialState({
@@ -220,6 +240,7 @@ export function Grid({ page }: GridProps) {
         }),
       }),
       listener: (action, previous, next) => {
+        if (interruptsGlide(action)) setGlide(null);
         applyRef.current(effectsOf(previous, action, next));
       },
     }),
@@ -297,6 +318,23 @@ export function Grid({ page }: GridProps) {
         scrollToOffset: (offset) => {
           virtualizer.scrollToOffset(offset, { align: "start" });
         },
+        glideCursor: (effect) => {
+          if (
+            !shouldGlide({
+              reducedMotion: prefersReducedMotion(),
+              coarsePointer,
+              helpOpen,
+            })
+          ) {
+            return;
+          }
+
+          setGlide({
+            fromPixel: glideOffset(effect.from, { geometry }),
+            toPixel: glideOffset(effect.to, { geometry }),
+            durationMs: glideDuration(effect.from, effect.to),
+          });
+        },
       });
     };
   });
@@ -317,6 +355,10 @@ export function Grid({ page }: GridProps) {
   const closeHelp = useCallback(() => {
     store.dispatch({ type: "help-closed" });
   }, [store]);
+
+  const endGlide = useCallback(() => {
+    setGlide(null);
+  }, []);
 
   const publishTopRow = useCallback((context: GridContext) => {
     setTopRow(
@@ -378,13 +420,17 @@ export function Grid({ page }: GridProps) {
 
     scroll.addEventListener("scrollend", settleNow);
     scroll.addEventListener("scroll", onScroll);
+    window.addEventListener("wheel", endGlide);
+    window.addEventListener("touchmove", endGlide);
 
     return () => {
       scroll.removeEventListener("scrollend", settleNow);
       scroll.removeEventListener("scroll", onScroll);
+      window.removeEventListener("wheel", endGlide);
+      window.removeEventListener("touchmove", endGlide);
       clearIdleTimer();
     };
-  }, [contextAt, helpOpen, publishTopRow, store]);
+  }, [contextAt, endGlide, helpOpen, publishTopRow, store]);
 
   useEffect(() => {
     if (helpOpen) return;
@@ -408,6 +454,10 @@ export function Grid({ page }: GridProps) {
   }, [mdCursor, page.lines, state.pending]);
 
   const widths = useMemo(() => statusWidths(page.lines), [page.lines]);
+  const glideOverlay =
+    glide === null || layout === null || cursorCell === null
+      ? null
+      : { glide, geometry: layout.geometry, ch: cursorCell.ch };
 
   useLayoutEffect(() => {
     const container = containerRef.current;
@@ -562,8 +612,18 @@ export function Grid({ page }: GridProps) {
               items={virtualizer.getVirtualItems()}
               geometry={layout.geometry}
               cursor={screenCursor}
+              cursorHidden={glideOverlay !== null}
               activeTargets={activeTargets}
               findHighlight={findHighlight}
+            />
+          )}
+          {glideOverlay === null ? null : (
+            <GlideOverlay
+              key={glideOverlayKey(glideOverlay.glide)}
+              glide={glideOverlay.glide}
+              geometry={glideOverlay.geometry}
+              ch={glideOverlay.ch}
+              onLanded={endGlide}
             />
           )}
         </div>
@@ -595,6 +655,7 @@ interface RowViewsProps {
   items: VirtualItem[];
   geometry: ScreenGeometry;
   cursor: ScreenCursor | null;
+  cursorHidden: boolean;
   activeTargets: readonly string[];
   findHighlight: FindHighlight | null;
 }
@@ -604,6 +665,7 @@ function RowViews({
   items,
   geometry,
   cursor,
+  cursorHidden,
   activeTargets,
   findHighlight,
 }: RowViewsProps) {
@@ -614,7 +676,9 @@ function RowViews({
         if (screenRow === undefined) return null;
 
         const cursorCol =
-          cursor?.screenRow === item.index ? cursor.screenCol : null;
+          !cursorHidden && cursor?.screenRow === item.index
+            ? cursor.screenCol
+            : null;
         const rowActiveTargets =
           activeLinkColumns(linkRunSegments(screenRow.cells), activeTargets)
             .size > 0
@@ -771,6 +835,64 @@ function ScreenCellSpan({
       }}
     >
       {cell.ch}
+    </span>
+  );
+}
+
+function glideOverlayKey(glide: Glide): string {
+  const from = `${String(glide.fromPixel.x)},${String(glide.fromPixel.y)}`;
+  const to = `${String(glide.toPixel.x)},${String(glide.toPixel.y)}`;
+
+  return `${from}>${to}`;
+}
+
+interface GlideOverlayProps {
+  glide: Glide;
+  geometry: ScreenGeometry;
+  ch: string;
+  onLanded: () => void;
+}
+
+function GlideOverlay({ glide, geometry, ch, onLanded }: GlideOverlayProps) {
+  const cursorRef = useRef<HTMLSpanElement | null>(null);
+
+  useLayoutEffect(() => {
+    const node = cursorRef.current;
+    if (node === null) return;
+
+    const animation = node.animate(
+      [
+        { transform: glideTransform(glide.fromPixel) },
+        { transform: glideTransform(glide.toPixel) },
+      ],
+      { duration: glide.durationMs, easing: "ease-out" },
+    );
+    animation.onfinish = () => {
+      onLanded();
+    };
+
+    return () => {
+      animation.cancel();
+    };
+  }, [glide, onLanded]);
+
+  return (
+    <span
+      ref={cursorRef}
+      data-glide-overlay=""
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        pointerEvents: "none",
+        width: geometry.cellW,
+        height: geometry.cellH,
+        lineHeight: `${String(geometry.cellH)}px`,
+        textAlign: "center",
+        transform: glideTransform(glide.toPixel),
+      }}
+    >
+      {ch}
     </span>
   );
 }

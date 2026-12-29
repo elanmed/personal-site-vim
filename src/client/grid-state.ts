@@ -12,6 +12,7 @@ import {
   toScreenCursor,
   type FindMotion,
   type MdCursor,
+  type ScreenCursor,
 } from "#src/client/cursor.ts";
 import {
   revealViewport,
@@ -75,7 +76,14 @@ export type GridEffect =
   | { type: "open-external"; url: string }
   | { type: "toggle-theme" }
   | { type: "persist-cursor"; mdCursor: MdCursor }
-  | { type: "mark-help-seen" };
+  | { type: "mark-help-seen" }
+  | GlideCursorEffect;
+
+export interface GlideCursorEffect {
+  type: "glide-cursor";
+  from: ScreenCursor;
+  to: ScreenCursor;
+}
 
 export interface StatusWidths {
   rowWidth: number;
@@ -133,6 +141,15 @@ export function effectsOf(
   if (sameCursor(previous.mdCursor, next.mdCursor)) return effects;
 
   return [...effects, { type: "persist-cursor", mdCursor: next.mdCursor }];
+}
+
+export function interruptsGlide(action: GridAction): boolean {
+  return (
+    action.type === "press" ||
+    action.type === "click" ||
+    action.type === "reflow" ||
+    action.type === "cursor-mode"
+  );
 }
 
 export function selectPressHandled(state: GridState, press: KeyPress): boolean {
@@ -594,9 +611,32 @@ function pressEffects(
     });
 
     if (revealed !== null) effects.push(revealed);
+
+    const glided = glideEffect(action.context, {
+      from: settled.mdCursor,
+      to: next.mdCursor,
+    });
+
+    if (glided !== null) effects.push(glided);
   }
 
   return effects;
+}
+
+function glideEffect(
+  context: GridContext,
+  options: { from: MdCursor; to: MdCursor },
+): GlideCursorEffect | null {
+  if (context.screenRows.length === 0) return null;
+
+  const from = toScreenCursor(context.screenRows, { mdCursor: options.from });
+  const to = toScreenCursor(context.screenRows, { mdCursor: options.to });
+
+  if (from.screenRow === to.screenRow && from.screenCol === to.screenCol) {
+    return null;
+  }
+
+  return { type: "glide-cursor", from, to };
 }
 
 function clickEffects(

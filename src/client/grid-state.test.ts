@@ -12,6 +12,7 @@ import type {
 import {
   effectsOf,
   initialState,
+  interruptsGlide,
   reducer,
   selectPressHandled,
   selectStatusText,
@@ -234,6 +235,11 @@ describe("#reducer", () => {
         state: makeState({ mdCursor: cursor(3, 0) }),
         effects: [
           { type: "scroll-to-row", topScreenRow: 1 },
+          {
+            type: "glide-cursor",
+            from: { screenRow: 0, screenCol: 0 },
+            to: { screenRow: 3, screenCol: 0 },
+          },
           { type: "persist-cursor", mdCursor: cursor(3, 0) },
         ],
       });
@@ -249,7 +255,14 @@ describe("#reducer", () => {
 
       assert.deepEqual(result, {
         state: makeState({ mdCursor: cursor(2, 0) }),
-        effects: [{ type: "persist-cursor", mdCursor: cursor(2, 0) }],
+        effects: [
+          {
+            type: "glide-cursor",
+            from: { screenRow: 0, screenCol: 0 },
+            to: { screenRow: 2, screenCol: 0 },
+          },
+          { type: "persist-cursor", mdCursor: cursor(2, 0) },
+        ],
       });
     });
 
@@ -266,7 +279,14 @@ describe("#reducer", () => {
 
       assert.deepEqual(result, {
         state: makeState({ mdCursor: cursor(0, 0) }),
-        effects: [{ type: "persist-cursor", mdCursor: cursor(0, 0) }],
+        effects: [
+          {
+            type: "glide-cursor",
+            from: { screenRow: 0, screenCol: 3 },
+            to: { screenRow: 0, screenCol: 0 },
+          },
+          { type: "persist-cursor", mdCursor: cursor(0, 0) },
+        ],
       });
     });
 
@@ -382,7 +402,14 @@ describe("#reducer", () => {
           mdCursor: cursor(0, 2),
           lastFind: lastFind("c", "find-forward"),
         }),
-        effects: [{ type: "persist-cursor", mdCursor: cursor(0, 2) }],
+        effects: [
+          {
+            type: "glide-cursor",
+            from: { screenRow: 0, screenCol: 0 },
+            to: { screenRow: 0, screenCol: 2 },
+          },
+          { type: "persist-cursor", mdCursor: cursor(0, 2) },
+        ],
       });
     });
   });
@@ -465,14 +492,28 @@ describe("#reducer", () => {
               mdCursor: cursor(0, 6),
               lastFind: lastFind("a", "find-forward"),
             }),
-            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 6) }],
+            effects: [
+              {
+                type: "glide-cursor",
+                from: { screenRow: 0, screenCol: 0 },
+                to: { screenRow: 0, screenCol: 6 },
+              },
+              { type: "persist-cursor", mdCursor: cursor(0, 6) },
+            ],
           },
           {
             state: makeState({
               mdCursor: cursor(0, 9),
               lastFind: lastFind("a", "find-forward"),
             }),
-            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 9) }],
+            effects: [
+              {
+                type: "glide-cursor",
+                from: { screenRow: 0, screenCol: 0 },
+                to: { screenRow: 0, screenCol: 9 },
+              },
+              { type: "persist-cursor", mdCursor: cursor(0, 9) },
+            ],
           },
         ],
       );
@@ -496,7 +537,14 @@ describe("#reducer", () => {
           mdCursor: cursor(0, 3),
           lastFind: lastFind("a", "find-forward"),
         }),
-        effects: [{ type: "persist-cursor", mdCursor: cursor(0, 3) }],
+        effects: [
+          {
+            type: "glide-cursor",
+            from: { screenRow: 0, screenCol: 0 },
+            to: { screenRow: 0, screenCol: 3 },
+          },
+          { type: "persist-cursor", mdCursor: cursor(0, 3) },
+        ],
       });
     });
   });
@@ -515,7 +563,14 @@ describe("#reducer", () => {
           mdCursor: cursor(0, 3),
           lastFind: lastFind("c", "find-till-forward"),
         }),
-        effects: [{ type: "persist-cursor", mdCursor: cursor(0, 3) }],
+        effects: [
+          {
+            type: "glide-cursor",
+            from: { screenRow: 0, screenCol: 0 },
+            to: { screenRow: 0, screenCol: 3 },
+          },
+          { type: "persist-cursor", mdCursor: cursor(0, 3) },
+        ],
       });
     });
   });
@@ -542,14 +597,28 @@ describe("#reducer", () => {
               mdCursor: cursor(0, 1),
               lastFind: lastFind("b", "find-backward"),
             }),
-            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 1) }],
+            effects: [
+              {
+                type: "glide-cursor",
+                from: { screenRow: 0, screenCol: 3 },
+                to: { screenRow: 0, screenCol: 1 },
+              },
+              { type: "persist-cursor", mdCursor: cursor(0, 1) },
+            ],
           },
           {
             state: makeState({
               mdCursor: cursor(0, 2),
               lastFind: lastFind("b", "find-till-backward"),
             }),
-            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 2) }],
+            effects: [
+              {
+                type: "glide-cursor",
+                from: { screenRow: 0, screenCol: 3 },
+                to: { screenRow: 0, screenCol: 2 },
+              },
+              { type: "persist-cursor", mdCursor: cursor(0, 2) },
+            ],
           },
         ],
       );
@@ -613,14 +682,28 @@ describe("#reducer", () => {
               mdCursor: cursor(0, 3),
               lastFind: lastFind("a", "find-backward"),
             }),
-            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 3) }],
+            effects: [
+              {
+                type: "glide-cursor",
+                from: { screenRow: 0, screenCol: 9 },
+                to: { screenRow: 0, screenCol: 3 },
+              },
+              { type: "persist-cursor", mdCursor: cursor(0, 3) },
+            ],
           },
           {
             state: makeState({
               mdCursor: cursor(0, 0),
               lastFind: lastFind("a", "find-backward"),
             }),
-            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 0) }],
+            effects: [
+              {
+                type: "glide-cursor",
+                from: { screenRow: 0, screenCol: 9 },
+                to: { screenRow: 0, screenCol: 0 },
+              },
+              { type: "persist-cursor", mdCursor: cursor(0, 0) },
+            ],
           },
         ],
       );
@@ -647,14 +730,28 @@ describe("#reducer", () => {
               mdCursor: cursor(0, 3),
               lastFind: lastFind("a", "find-forward"),
             }),
-            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 3) }],
+            effects: [
+              {
+                type: "glide-cursor",
+                from: { screenRow: 0, screenCol: 0 },
+                to: { screenRow: 0, screenCol: 3 },
+              },
+              { type: "persist-cursor", mdCursor: cursor(0, 3) },
+            ],
           },
           {
             state: makeState({
               mdCursor: cursor(0, 2),
               lastFind: lastFind("a", "find-till-forward"),
             }),
-            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 2) }],
+            effects: [
+              {
+                type: "glide-cursor",
+                from: { screenRow: 0, screenCol: 0 },
+                to: { screenRow: 0, screenCol: 2 },
+              },
+              { type: "persist-cursor", mdCursor: cursor(0, 2) },
+            ],
           },
         ],
       );
@@ -681,7 +778,14 @@ describe("#reducer", () => {
           mdCursor: cursor(0, 5),
           lastFind: lastFind("a", "find-till-forward"),
         }),
-        effects: [{ type: "persist-cursor", mdCursor: cursor(0, 5) }],
+        effects: [
+          {
+            type: "glide-cursor",
+            from: { screenRow: 0, screenCol: 2 },
+            to: { screenRow: 0, screenCol: 5 },
+          },
+          { type: "persist-cursor", mdCursor: cursor(0, 5) },
+        ],
       });
     });
   });
@@ -732,14 +836,28 @@ describe("#reducer", () => {
               mdCursor: cursor(0, 3),
               lastFind: lastFind("a", "find-forward"),
             }),
-            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 3) }],
+            effects: [
+              {
+                type: "glide-cursor",
+                from: { screenRow: 0, screenCol: 6 },
+                to: { screenRow: 0, screenCol: 3 },
+              },
+              { type: "persist-cursor", mdCursor: cursor(0, 3) },
+            ],
           },
           {
             state: makeState({
               mdCursor: cursor(0, 4),
               lastFind: lastFind("a", "find-till-forward"),
             }),
-            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 4) }],
+            effects: [
+              {
+                type: "glide-cursor",
+                from: { screenRow: 0, screenCol: 6 },
+                to: { screenRow: 0, screenCol: 4 },
+              },
+              { type: "persist-cursor", mdCursor: cursor(0, 4) },
+            ],
           },
         ],
       );
@@ -800,14 +918,28 @@ describe("#reducer", () => {
               mdCursor: cursor(0, 9),
               lastFind: lastFind("a", "find-forward"),
             }),
-            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 9) }],
+            effects: [
+              {
+                type: "glide-cursor",
+                from: { screenRow: 0, screenCol: 0 },
+                to: { screenRow: 0, screenCol: 9 },
+              },
+              { type: "persist-cursor", mdCursor: cursor(0, 9) },
+            ],
           },
           {
             state: makeState({
               mdCursor: cursor(0, 9),
               lastFind: lastFind("a", "find-forward"),
             }),
-            effects: [{ type: "persist-cursor", mdCursor: cursor(0, 9) }],
+            effects: [
+              {
+                type: "glide-cursor",
+                from: { screenRow: 0, screenCol: 0 },
+                to: { screenRow: 0, screenCol: 9 },
+              },
+              { type: "persist-cursor", mdCursor: cursor(0, 9) },
+            ],
           },
         ],
       );
@@ -860,6 +992,11 @@ describe("#reducer", () => {
         effects: [
           { type: "scroll-to-row", topScreenRow: 1 },
           {
+            type: "glide-cursor",
+            from: { screenRow: 0, screenCol: 0 },
+            to: { screenRow: 3, screenCol: 1 },
+          },
+          {
             type: "persist-cursor",
             mdCursor: { mdRow: 0, mdCol: 13, desiredColumn: 1 },
           },
@@ -882,7 +1019,48 @@ describe("#reducer", () => {
 
       assert.deepEqual(result, {
         state: makeState({ mdCursor: cursor(1, 1) }),
-        effects: [{ type: "persist-cursor", mdCursor: cursor(1, 1) }],
+        effects: [
+          {
+            type: "glide-cursor",
+            from: { screenRow: 0, screenCol: 1 },
+            to: { screenRow: 1, screenCol: 1 },
+          },
+          { type: "persist-cursor", mdCursor: cursor(1, 1) },
+        ],
+      });
+    });
+  });
+
+  describe("when a motion fires", () => {
+    it("asks to glide the cursor paint from the cell it left to the destination", () => {
+      const result = dispatchOf(makeState({ mdCursor: cursor(0, 1) }), {
+        type: "press",
+        press: key("j"),
+        repeat: false,
+        context: contextOf([rowOf("abcd"), rowOf("efgh")]),
+      });
+
+      assert.deepEqual(result.effects, [
+        {
+          type: "glide-cursor",
+          from: { screenRow: 0, screenCol: 1 },
+          to: { screenRow: 1, screenCol: 1 },
+        },
+        { type: "persist-cursor", mdCursor: cursor(1, 1) },
+      ]);
+    });
+
+    it("asks for no glide when the motion lands where the cursor already sits", () => {
+      const result = dispatchOf(makeState({ mdCursor: cursor(0, 0) }), {
+        type: "press",
+        press: key("k"),
+        repeat: false,
+        context: contextOf([rowOf("abcd"), rowOf("efgh")]),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({ mdCursor: cursor(0, 0) }),
+        effects: [],
       });
     });
   });
@@ -900,6 +1078,11 @@ describe("#reducer", () => {
         state: makeState({ mdCursor: cursor(3, 0) }),
         effects: [
           { type: "scroll-to-row", topScreenRow: 1 },
+          {
+            type: "glide-cursor",
+            from: { screenRow: 2, screenCol: 0 },
+            to: { screenRow: 3, screenCol: 0 },
+          },
           { type: "persist-cursor", mdCursor: cursor(3, 0) },
         ],
       });
@@ -919,6 +1102,11 @@ describe("#reducer", () => {
         state: makeState({ mdCursor: cursor(4, 0) }),
         effects: [
           { type: "snap-scroll", scrollTop: 20 },
+          {
+            type: "glide-cursor",
+            from: { screenRow: 3, screenCol: 0 },
+            to: { screenRow: 4, screenCol: 0 },
+          },
           { type: "persist-cursor", mdCursor: cursor(4, 0) },
         ],
       });
@@ -1410,6 +1598,35 @@ describe("#reducer", () => {
 
       assert.equal(result.state, state);
       assert.deepEqual(result.effects, []);
+    });
+  });
+});
+
+describe("#interruptsGlide", () => {
+  const context = contextOf([rowOf("abcd")]);
+
+  describe("when a press, a click, a reflow or a cursor-mode change lands", () => {
+    it("ends the glide", () => {
+      const actions: GridAction[] = [
+        { type: "press", press: key("j"), repeat: false, context },
+        { type: "click", point: { x: 0, y: 0 }, context },
+        { type: "reflow", context },
+        { type: "cursor-mode", mdCursor: cursor(0, 0) },
+      ];
+
+      assert.deepEqual(actions.map(interruptsGlide), [true, true, true, true]);
+    });
+  });
+
+  describe("when a pointer down, a scroll settling or a help close lands", () => {
+    it("leaves the glide alone", () => {
+      const actions: GridAction[] = [
+        { type: "pointer-down", point: { x: 0, y: 0 } },
+        { type: "scroll-settled", context },
+        { type: "help-closed" },
+      ];
+
+      assert.deepEqual(actions.map(interruptsGlide), [false, false, false]);
     });
   });
 });

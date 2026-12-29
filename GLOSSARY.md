@@ -94,7 +94,7 @@ The grid's interaction state — **MdCursor**, pending key sequence, **Last find
 _Avoid_: slice, session, app state
 
 **Grid effect**:
-One thing a **Grid state** action asks of the grid beyond the next state — scroll the **ScreenCursor** into view, persist the **MdCursor**, toggle the theme, follow a link — returned as data by the listener beside the reducer.
+One thing a **Grid state** action asks of the grid beyond the next state — scroll the **ScreenCursor** into view, persist the **MdCursor**, toggle the theme, follow a link, **Glide** the Cursor's paint — returned as data by the listener beside the reducer.
 
 **Glide**:
 The animated carry of the **ScreenCursor**'s paint from the cell it held to the cell a key-driven **Motion** landed on, while the **MdCursor** is already at the destination.
