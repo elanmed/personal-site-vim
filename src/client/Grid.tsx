@@ -35,7 +35,6 @@ import {
   effectsOf,
   initialState,
   interruptsGlide,
-  selectPressHandled,
   selectStatusText,
   statusWidths,
   type GlideCursorEffect,
@@ -68,6 +67,7 @@ import { assertAtRuntime } from "#src/shared/asserts.ts";
 import type { Page, ScreenCell } from "#src/shared/types.ts";
 import { tryCatch } from "#src/shared/utils.ts";
 import { useGridContext } from "#src/client/use-grid-context.ts";
+import { useGridKeyboard } from "#src/client/use-grid-keyboard.ts";
 
 const PROBE_TEXT = "AAAAAAAAAA";
 const GRID_PADDING = 8;
@@ -362,30 +362,14 @@ export function Grid({ page }: GridProps) {
     );
   }, []);
 
-  useEffect(() => {
-    const scroll = scrollRef.current;
-    if (coarsePointer || mdCursor === null || screenRows.length === 0) return;
-    if (scroll === null) return;
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      const context = contextAt(scroll);
-      if (context === null) return;
-
-      if (selectPressHandled(store.getState(), event)) event.preventDefault();
-
-      store.dispatch({
-        type: "press",
-        press: event,
-        repeat: event.repeat,
-        context,
-      });
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [coarsePointer, contextAt, mdCursor, screenRows, store]);
+  useGridKeyboard({
+    coarsePointer,
+    mdCursor,
+    screenRows,
+    scrollRef,
+    contextAt,
+    store,
+  });
 
   useEffect(() => {
     const scroll = scrollRef.current;
