@@ -67,6 +67,7 @@ import { toggleTheme } from "#src/client/theme.ts";
 import { assertAtRuntime } from "#src/shared/asserts.ts";
 import type { Page, ScreenCell } from "#src/shared/types.ts";
 import { tryCatch } from "#src/shared/utils.ts";
+import { useGridContext } from "#src/client/use-grid-context.ts";
 
 const PROBE_TEXT = "AAAAAAAAAA";
 const GRID_PADDING = 8;
@@ -339,18 +340,11 @@ export function Grid({ page }: GridProps) {
     };
   });
 
-  const contextAt = useCallback(
-    (scroll: HTMLDivElement): GridContext | null =>
-      geometry === null
-        ? null
-        : {
-            mdRows: page.lines,
-            screenRows,
-            geometry,
-            scrollTop: scroll.scrollTop,
-          },
-    [geometry, page.lines, screenRows],
-  );
+  const contextAt = useGridContext({
+    geometry,
+    mdRows: page.lines,
+    screenRows,
+  });
 
   const closeHelp = useCallback(() => {
     store.dispatch({ type: "help-closed" });
