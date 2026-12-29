@@ -64,6 +64,7 @@ import {
   useGridCursorMode,
 } from "#src/client/use-grid-cursor-mode.ts";
 import { useGridKeyboard } from "#src/client/use-grid-keyboard.ts";
+import { useGridReflow } from "#src/client/use-grid-reflow.ts";
 import { useGridScroll } from "#src/client/use-grid-scroll.ts";
 import {
   prefersReducedMotion,
@@ -330,23 +331,14 @@ export function Grid({ page }: GridProps) {
     };
   }, [layoutStore]);
 
-  useLayoutEffect(() => {
-    if (helpOpen) return;
-
-    layoutStore.flush({
-      measure: () => {
-        virtualizer.measure();
-      },
-      revealCursor: () => {
-        const scroll = scrollRef.current;
-        if (scroll === null) return;
-        const context = contextAt(scroll);
-        if (context === null) return;
-
-        store.dispatch({ type: "reflow", context });
-      },
-    });
-  }, [layoutStore, contextAt, virtualizer, helpOpen, store]);
+  useGridReflow({
+    layoutStore,
+    helpOpen,
+    scrollRef,
+    contextAt,
+    virtualizer,
+    store,
+  });
 
   const topRow = useGridScroll({
     scrollRef,
