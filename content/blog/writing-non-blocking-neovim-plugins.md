@@ -4,7 +4,6 @@ description: Prevent UI freezes with batching and throttling abstractions
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _January 4, 2026_

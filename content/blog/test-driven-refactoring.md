@@ -4,7 +4,6 @@ description: We should think of tests from the angle of easing refactoring rathe
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _August 9, 2022_

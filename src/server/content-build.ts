@@ -16,7 +16,6 @@ const BLOG_INDEX = "blog/index.md";
 
 const HEADER = [
   "**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)",
-  "",
   "---",
   "",
 ];

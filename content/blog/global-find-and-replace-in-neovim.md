@@ -4,7 +4,6 @@ description: Stitching together fzf, the quickfix list, and a custom lua functio
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _November 8, 2022_

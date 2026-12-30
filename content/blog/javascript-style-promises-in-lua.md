@@ -4,7 +4,6 @@ description: Borrowing the ergonomics of async-await to avoid callback-hell in L
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _January 4, 2026_

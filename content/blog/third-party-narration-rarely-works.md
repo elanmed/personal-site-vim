@@ -4,7 +4,6 @@ description: There's nothing worse than pseudo-philosophical narration
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _January 17, 2023_

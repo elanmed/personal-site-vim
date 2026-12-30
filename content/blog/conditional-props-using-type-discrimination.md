@@ -4,7 +4,6 @@ description: Type your component to expect different props based on a key discri
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _November 11, 2024_

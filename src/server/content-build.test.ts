@@ -18,7 +18,6 @@ import type { MdRow } from "#src/shared/types.ts";
 
 const HEADER = [
   "**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)",
-  "",
   "---",
   "",
 ] as const;
@@ -100,7 +99,7 @@ describe("#buildContent", () => {
   });
 
   it("fails naming the file when the header rows are out of order", () => {
-    const [linkLine, blank, divider] = HEADER;
+    const [linkLine, divider, blank] = HEADER;
 
     testFs._files.set(
       join(CONTENT_DIR, "index.md"),
@@ -109,9 +108,8 @@ describe("#buildContent", () => {
         "title: Personal site",
         "description: A site",
         "---",
-        blank,
-        linkLine,
         divider,
+        linkLine,
         blank,
         "# Hi",
         "",
@@ -208,7 +206,6 @@ describe("#buildContent", () => {
     const page = writtenPage(join(PAGES_DIR, "index.json"));
     assert.deepEqual(rowText(page.lines.slice(0, HEADER.length)), [
       "**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)",
-      "",
       "---",
       "",
     ]);
@@ -392,7 +389,7 @@ describe("#buildContent", () => {
 
     assert.throws(
       () => buildContent(),
-      new RegExp("index\\.md: source contains a tab on line 9"),
+      new RegExp("index\\.md: source contains a tab on line 8"),
     );
   });
 

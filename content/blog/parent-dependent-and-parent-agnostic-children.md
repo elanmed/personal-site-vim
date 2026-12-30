@@ -4,7 +4,6 @@ description: "Null checking: the responsibility of the parent or the child?"
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _July 27, 2022_

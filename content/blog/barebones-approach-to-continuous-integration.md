@@ -4,7 +4,6 @@ description: A handful of bash scripts and an unexpected git hook
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _May 5, 2023_

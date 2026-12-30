@@ -4,7 +4,6 @@ description: Using React Query to find a hybrid between global and local data fe
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _August 5, 2024_

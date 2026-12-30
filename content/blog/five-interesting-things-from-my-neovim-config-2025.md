@@ -4,7 +4,6 @@ description: A few more tips I've picked up since 2022
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _July 28, 2025_

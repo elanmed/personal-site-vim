@@ -4,7 +4,6 @@ description: An introduction to a new series on the lessons learned from 1,000+ 
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _August 28, 2022_

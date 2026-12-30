@@ -4,7 +4,6 @@ description: A server-and-client approach using cookies
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _March 17, 2024_

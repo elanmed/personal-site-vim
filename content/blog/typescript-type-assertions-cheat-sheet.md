@@ -4,7 +4,6 @@ description: A short guide to convincing typescript you know better than it does
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _October 23, 2023_

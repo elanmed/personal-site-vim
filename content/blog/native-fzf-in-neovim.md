@@ -4,7 +4,6 @@ description: Using a terminal buffer, RPC, and headless nvim instances for a bar
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _August 30, 2025_

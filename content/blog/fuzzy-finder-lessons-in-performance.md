@@ -4,7 +4,6 @@ description: How I made my frecency-based fuzzy finder fast enough to actually u
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _December 17, 2025_

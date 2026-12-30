@@ -4,7 +4,6 @@ description: Comics are more interesting when they relate to real-world events
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _September 14, 2022_

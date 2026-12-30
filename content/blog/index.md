@@ -4,7 +4,6 @@ description: Posts about building a vim-like markdown site.
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 - [JavaScript-Style Promises in Lua](/blog/javascript-style-promises-in-lua)

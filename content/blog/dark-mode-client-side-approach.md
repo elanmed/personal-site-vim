@@ -4,7 +4,6 @@ description: A client-only approach using os-level theme preferences and local s
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _March 17, 2024_

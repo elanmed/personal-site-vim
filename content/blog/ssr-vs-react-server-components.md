@@ -4,7 +4,6 @@ description: Comparing, contrasting, and exploring how the two can be used to co
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _November 8, 2022_

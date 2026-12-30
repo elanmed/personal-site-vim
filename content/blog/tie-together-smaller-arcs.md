@@ -4,7 +4,6 @@ description: Jonathan Hickman, Zeb Wells, and the mythical 40-issue arc
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _December 27, 2022_

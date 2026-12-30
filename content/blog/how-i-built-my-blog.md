@@ -4,7 +4,6 @@ description: The stack I chose, or how I learned to stop worrying and love Next.
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _May 5, 2023_

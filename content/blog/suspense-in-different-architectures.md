@@ -4,7 +4,6 @@ description: Unpacking React's most versatile API
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _August 17, 2023_

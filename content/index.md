@@ -4,7 +4,6 @@ description: A software engineer specializing in web and fullstack development.
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 # Hey there

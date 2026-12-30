@@ -4,7 +4,6 @@ description: A few interesting tips I've picked up from tinkering with my config
 ---
 
 **[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
-
 ---
 
 _October 16, 2022_
