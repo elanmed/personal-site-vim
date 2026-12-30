@@ -1,7 +1,19 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { renderNotFoundShell, renderShell } from "#src/server/shell.ts";
-import { testPage, testShell } from "#src/server/test-helpers.ts";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, it, mock } from "node:test";
+import { DIST_DIR } from "#src/server/paths.ts";
+import {
+  readShell,
+  renderNotFoundShell,
+  renderShell,
+} from "#src/server/shell.ts";
+import {
+  setupTestContext,
+  testFs,
+  testPage,
+  testShell,
+} from "#src/server/test-helpers.ts";
+import { groupNameSchema } from "#src/shared/schema.ts";
 
 describe("#renderShell", () => {
   it("fills the title, description, noscript blocks and page data into the shell", () => {
@@ -86,5 +98,291 @@ describe("#renderNotFoundShell", () => {
 </html>
 `,
     );
+  });
+});
+
+// Groups that style a cell without colour: strong and italic set weight and
+// slant, and the cursor is painted by the cursor rule, not per group.
+const NON_COLOR_GROUPS = ["Cursor", "markup.strong", "markup.italic"];
+
+// The theme half of the page shell, copied from index.html.
+const THEME_SHELL = `<!doctype html>
+<html lang="en">
+  <head>
+    <style>
+      [data-theme="dark"] {
+        --text: #c5c8c6;
+        --text-bg: #1d1f21;
+        --markup\\.heading\\.1: #de935f;
+        --markup\\.heading\\.2: #f0c674;
+        --markup\\.heading\\.3: #b5bd68;
+        --markup\\.heading\\.4: #8abeb7;
+        --markup\\.heading\\.5: #81a2be;
+        --markup\\.heading\\.6: #a3685a;
+        --markup\\.raw: #b5bd68;
+        --punctuation\\.delimiter: #a3685a;
+        --punctuation\\.special: #969896;
+        --markup\\.quote: #969896;
+        --markup\\.list: #81a2be;
+        --markup\\.link\\.label: #f0c674;
+        --markup\\.link\\.url: #8abeb7;
+        --Cursor: #1d1f21;
+        --Cursor-bg: #c5c8c6;
+        --StatusLine: #c5c8c6;
+        --StatusLine-bg: #282a2e;
+        --lineNr: #969896;
+        --lineNr-bg: #282a2e;
+        --find-warn: #f0c674;
+        --find-error: #cc6666;
+        --progress: #f0c674;
+        --cursorLine-bg: #282a2e;
+      }
+      [data-theme="light"] {
+        --text: #373b41;
+        --text-bg: #f5f5f5;
+        --markup\\.heading\\.1: #f5871f;
+        --markup\\.heading\\.2: #eab700;
+        --markup\\.heading\\.3: #718c00;
+        --markup\\.heading\\.4: #3e999f;
+        --markup\\.heading\\.5: #4271ae;
+        --markup\\.heading\\.6: #a3685a;
+        --markup\\.raw: #718c00;
+        --punctuation\\.delimiter: #a3685a;
+        --punctuation\\.special: #b4b7b4;
+        --markup\\.quote: #b4b7b4;
+        --markup\\.list: #4271ae;
+        --markup\\.link\\.label: #eab700;
+        --markup\\.link\\.url: #3e999f;
+        --Cursor: #ffffff;
+        --Cursor-bg: #373b41;
+        --StatusLine: #373b41;
+        --StatusLine-bg: #e0e0e0;
+        --lineNr: #b4b7b4;
+        --lineNr-bg: #e0e0e0;
+        --find-warn: #eab700;
+        --find-error: #c82829;
+        --progress: #eab700;
+        --cursorLine-bg: #e0e0e0;
+      }
+      body {
+        margin: 0;
+        font-size: 20px;
+        background: var(--text-bg);
+        color: var(--text);
+      }
+      [data-group="text"] {
+        color: var(--text);
+      }
+      [data-group="markup.heading.1"] {
+        color: var(--markup\\.heading\\.1);
+      }
+      [data-group="markup.heading.2"] {
+        color: var(--markup\\.heading\\.2);
+      }
+      [data-group="markup.heading.3"] {
+        color: var(--markup\\.heading\\.3);
+      }
+      [data-group="markup.heading.4"] {
+        color: var(--markup\\.heading\\.4);
+      }
+      [data-group="markup.heading.5"] {
+        color: var(--markup\\.heading\\.5);
+      }
+      [data-group="markup.heading.6"] {
+        color: var(--markup\\.heading\\.6);
+      }
+      [data-group="markup.strong"] {
+        font-weight: 700;
+      }
+      [data-group="markup.italic"] {
+        font-style: italic;
+      }
+      [data-group="markup.raw"] {
+        color: var(--markup\\.raw);
+      }
+      [data-group="punctuation.delimiter"] {
+        color: var(--punctuation\\.delimiter);
+      }
+      [data-group="punctuation.special"] {
+        color: var(--punctuation\\.special);
+      }
+      [data-group="markup.quote"] {
+        color: var(--markup\\.quote);
+      }
+      [data-group="markup.list"] {
+        color: var(--markup\\.list);
+      }
+      [data-group="markup.link.label"] {
+        color: var(--markup\\.link\\.label);
+      }
+      [data-group="markup.link.url"] {
+        color: var(--markup\\.link\\.url);
+      }
+      [data-group="StatusLine"] {
+        color: var(--StatusLine);
+        background: var(--StatusLine-bg);
+      }
+    </style>
+  </head>
+  <body></body>
+</html>
+`;
+
+interface CssBlock {
+  selector: string;
+  declarations: string[];
+}
+
+function cssBlocks(shell: string): CssBlock[] {
+  const lines = shell.split("\n").map((line) => line.trim());
+  const start = lines.indexOf("<style>");
+  const end = lines.indexOf("</style>");
+
+  assert.ok(start !== -1 && end !== -1);
+
+  const blocks: CssBlock[] = [];
+  const open: CssBlock[] = [];
+
+  for (const line of lines.slice(start + 1, end)) {
+    if (line.endsWith("{")) {
+      const block: CssBlock = {
+        selector: line.slice(0, -1).trim(),
+        declarations: [],
+      };
+
+      open.push(block);
+      blocks.push(block);
+      continue;
+    }
+
+    if (line === "}") {
+      open.pop();
+      continue;
+    }
+
+    const innermost = open.at(-1);
+
+    if (innermost !== undefined) innermost.declarations.push(line);
+  }
+
+  return blocks;
+}
+
+function blockFor(blocks: CssBlock[], selector: string): CssBlock | undefined {
+  return blocks.find((block) => block.selector === selector);
+}
+
+function paletteVariables(blocks: CssBlock[], theme: string): string[] {
+  const palette = blockFor(blocks, `[data-theme="${theme}"]`);
+
+  if (palette === undefined) return [];
+
+  return palette.declarations
+    .filter((declaration) => declaration.startsWith("--"))
+    .map((declaration) => declaration.slice(0, declaration.indexOf(":")));
+}
+
+function colorVariable(block: CssBlock | undefined): string | undefined {
+  const declaration = block?.declarations.find((line) =>
+    line.startsWith("color:"),
+  );
+
+  if (declaration === undefined) return undefined;
+
+  const value = declaration.slice("color:".length).trim();
+  const ref = value.endsWith(";") ? value.slice(0, -1) : value;
+
+  if (!ref.startsWith("var(") || !ref.endsWith(")")) return undefined;
+
+  return ref.slice("var(".length, -1);
+}
+
+function themeGaps(shell: string): string[] {
+  const blocks = cssBlocks(shell);
+  const gaps: string[] = [];
+
+  for (const group of groupNameSchema.options) {
+    if (NON_COLOR_GROUPS.includes(group)) continue;
+
+    const variable = colorVariable(blockFor(blocks, `[data-group="${group}"]`));
+
+    if (variable === undefined) {
+      gaps.push(`${group}: no colour declaration`);
+      continue;
+    }
+
+    for (const theme of ["dark", "light"]) {
+      if (!paletteVariables(blocks, theme).includes(variable)) {
+        gaps.push(`${group}: the ${theme} palette defines no ${variable}`);
+      }
+    }
+  }
+
+  return gaps;
+}
+
+function withoutRule(shell: string, selector: string): string {
+  const kept: string[] = [];
+  let dropped = false;
+
+  for (const line of shell.split("\n")) {
+    const trimmed = line.trim();
+
+    if (trimmed === `${selector} {`) {
+      dropped = true;
+      continue;
+    }
+
+    if (!dropped) {
+      kept.push(line);
+      continue;
+    }
+
+    if (trimmed === "}") dropped = false;
+  }
+
+  return kept.join("\n");
+}
+
+function droppingLines(shell: string, needles: string[]): string {
+  return shell
+    .split("\n")
+    .filter((line) => !needles.some((needle) => line.includes(needle)))
+    .join("\n");
+}
+
+function seedShell(shell: string): void {
+  testFs._files.set(join(DIST_DIR, "index.html"), shell);
+}
+
+describe("#readShell", () => {
+  beforeEach(() => {
+    setupTestContext();
+  });
+
+  afterEach(() => {
+    mock.restoreAll();
+  });
+
+  it("gives every Highlight group a colour that both palettes define", () => {
+    seedShell(THEME_SHELL);
+
+    assert.deepEqual(themeGaps(readShell()), []);
+  });
+
+  it("reports markup.raw when the shell has no rule for it", () => {
+    seedShell(withoutRule(THEME_SHELL, '[data-group="markup.raw"]'));
+
+    assert.deepEqual(themeGaps(readShell()), [
+      "markup.raw: no colour declaration",
+    ]);
+  });
+
+  it("reports markup.raw when a palette defines no variable for it", () => {
+    seedShell(droppingLines(THEME_SHELL, ["--markup\\.raw: #b5bd68;"]));
+
+    assert.deepEqual(themeGaps(readShell()), [
+      "markup.raw: the dark palette defines no --markup\\.raw",
+    ]);
   });
 });
