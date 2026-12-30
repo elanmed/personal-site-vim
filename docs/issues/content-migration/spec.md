@@ -21,7 +21,7 @@ Frontmatter, then the canonical **Header** ([site-header spec](../../site-header
 ## MDX → markdown
 
 - `<Info>…</Info>` → a `>` blockquote.
-- `<Image src size width height />` → a labelled link line, e.g. `[Spider-Man 2099 (1992) #1 page](/blog/spiderman-2099.jpg)`. The 11 image files are copied to `public/blog/`, a `/blog/` static route serves them from `dist/blog/`, and `linkTarget` passes a root-absolute file destination through verbatim — but only when the path names a file the build copied: an unresolved root-absolute destination is still a build failure. Images on the grid stay deferred (§20).
+- `<Image src size width height />` → a labelled link line, e.g. `[Spider-Man 2099 (1992) #1 page](/blog/spiderman-2099.webp)`. The 11 image files are copied to `public/blog/` and then converted to `.webp`, the jpgs deleted (ticket 04); the link lines point at the `.webp` files, a `/blog/` static route serves them from `dist/blog/`, and `linkTarget` passes a root-absolute file destination through verbatim — but only when the path names a file the build copied: an unresolved root-absolute destination is still a build failure. Images on the grid stay deferred (§20).
 - `<AsciinemaPlayer src … />` → a link line to the recording. Where the casts are hosted is not settled; for now the files stay in the old repo and the link destination is left for hosting to fill in.
 
 ## Links
@@ -49,4 +49,4 @@ The profile photo and the `/resume.pdf` print link are dropped.
 
 Design agreed, nothing implemented: this repo's `content/`, `src/server/links.ts`, `src/server/handler.ts` and `src/shared/utils.ts` are untouched by this spec.
 
-Implementation tickets: [issues/](issues/) — 01 link-target plumbing, 02 the blog posts and list, 03 the resume.
+Implementation tickets: [issues/](issues/) — 01 link-target plumbing, 02 the blog posts and list, 03 the resume, 04 the blog images as webp.
