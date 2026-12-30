@@ -77,6 +77,13 @@ Prefer state over refs — state is more predictable. Use a ref only for a DOM h
 - `assertAtBuildtime(value)` — something we know is true but the type checker can't see (indexing into an array whose length we checked). Makes the type checker happy.
 - `assertAtRuntime(value)` — a function's requirement that can't be expressed as a type (the argument must be in the state the caller promises). Guards against misuse of the function.
 
+### Memoization
+
+The React Compiler memoizes the client: components and the `use-*.ts` hooks alike.
+
+- Write the work plainly and let the compiler memoize it: `memo`, `useMemo` and `useCallback` are rejected by lint across `src/client/**/*.{ts,tsx}`. A genuine exception is a lint-disable comment naming why the compiler cannot see the work.
+- `"use no memo"` is temporary and must carry a comment naming its blocker.
+
 ### Platform and client runtime
 
 - macOS and Linux only — no Windows, so no CRLF handling anywhere.
