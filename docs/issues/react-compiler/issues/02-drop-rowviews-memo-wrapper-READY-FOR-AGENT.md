@@ -10,4 +10,4 @@ Blocked by: 01
 
 - [ ] `RowView` is a plain component, with no `memo` wrapper, and `memo` is no longer imported by the client
 - [ ] `RowView`'s compiled output carries a memo cache
-- [ ] the Playwright grid, theme and smoke specs pass unchanged
+- [ ] the Playwright specs (`npm run test:e2e`) pass unchanged
