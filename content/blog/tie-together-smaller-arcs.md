@@ -38,11 +38,11 @@ Add in a few more subplots with Galactus, Nathan Richards, Reed's father from th
 
 Also, take a look at this stunning art by Barry Kitson:
 
-[Galactus art by Barry Kitson](/blog/galactus.jpg)
+[Galactus art by Barry Kitson](/blog/galactus.webp)
 
 ---
 
-[Celestials art by Barry Kitson](/blog/celestials.jpg)
+[Celestials art by Barry Kitson](/blog/celestials.webp)
 
 Let's compare Hickman's writing to a more recent comic run: Zeb Wells' Amazing Spider-Man.
 

@@ -19,17 +19,17 @@ The distinction between the three is probably what you're thinking: dialog-drive
 
 Third-party narration is the outlier, using squared off blocks from the perspective of a nameless third-party, the voice of god. Sometimes, third-party narration comes to set the basics of the scene, such as the yellow blocks on the first page Spider-Man 2099 (1992):
 
-[Spider-Man 2099 (1992) #1 page](/blog/spiderman-2099.jpg)
+[Spider-Man 2099 (1992) #1 page](/blog/spiderman-2099.webp)
 
 That's all well and good - practical with a bit of snark. Third-party narration can take a larger role in the story as well, such as in this page from The Immortal Hulk (2018) #8.
 
-[The Immortal Hulk (2018) #8 page](/blog/hulk-transform.jpg)
+[The Immortal Hulk (2018) #8 page](/blog/hulk-transform.webp)
 
 I'd consider this the peak of third-party narration. Banner/The Hulk is a bit too preoccupied to narrate the story himself with a monologue or thought bubble - and in any event, The Immortal Hulk is too serious of a book to drive the story with thought bubbles. Instead, the _narrator_ gives us a succinct and dramatic view of the scene with just 10 square blocks.
 
 Other times, third-party narration can get a bit carried away. Take this page from The Immortal Hulk (2018) #11:
 
-[The Immortal Hulk (2018) #11 page](/blog/hulk-hell.jpg)
+[The Immortal Hulk (2018) #11 page](/blog/hulk-hell.webp)
 
 If you're confused, it's not because you're missing some necessary context: that's the first page of the issue! It really is just that weird and difficult to understand. There's a pseudo-philosophical tone to this writing, a description I'd - unfortunately - further extend to a good chunk of third-party narration in other books as well.
 

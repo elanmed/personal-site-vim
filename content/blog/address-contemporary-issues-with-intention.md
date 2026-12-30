@@ -25,7 +25,7 @@ As a recap, an inexperienced group of superheroes (the New Warriors) fight again
 
 While heroes like Iron Man welcome the opportunity to take responsibility for their powers, others like Captain America fear the restriction of superhuman rights and the creation of a surveillance state. Sound familiar? Civil War is a metaphor for 9/11, the Patriot Act, and the public debate surrounding it.
 
-[Civil War page](/blog/civil-war.jpeg)
+[Civil War page](/blog/civil-war.webp)
 
 I think this is a great way for the comic industry to participate in the public conversation. The story is intentional (10+ issues), nuanced, and carries the passion and opinions of the creators behind it.
 
@@ -37,7 +37,7 @@ For nonreaders: after not-fully recovering from a debilitating car crash, Darede
 
 While proud of his decision, Matt soon realizes his experience is far different from his cellmates: he's allowed to keep to his mask and remain anonymous, his stardom reduces his sentence to a mere two years, and most importantly, his powers put him at the top of the prison hierarchy.
 
-[Daredevil in prison page](/blog/daredevil-prison.jpeg)
+[Daredevil in prison page](/blog/daredevil-prison.webp)
 
 It's a really interesting metaphor for how people from different backgrounds can have drastically different experiences with the justice system. It's the perfect story for Matt Murdock, the idealistic lawyer.
 

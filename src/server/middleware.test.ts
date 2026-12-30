@@ -38,6 +38,7 @@ beforeEach(() => {
   testFs._files.set("/assets/blob.bin", "?");
   testFs._files.set("/assets/photo.jpg", "jpeg-bytes");
   testFs._files.set("/assets/photo.png", "png-bytes");
+  testFs._files.set("/assets/photo.webp", "webp-bytes");
   testFs._files.set("/site/favicon.svg", "<svg/>");
 });
 
@@ -188,10 +189,11 @@ describe("#sendFile", () => {
     assert.equal(res.body, "console.log(1)");
   });
 
-  it("writes an image content type from a jpeg or png extension", async () => {
+  it("writes an image content type from a jpeg, png or webp extension", async () => {
     for (const { file, type } of [
       { file: "photo.jpg", type: "image/jpeg" },
       { file: "photo.png", type: "image/png" },
+      { file: "photo.webp", type: "image/webp" },
     ]) {
       const res = new StubResponse();
       const ctx = makeContext(res, {

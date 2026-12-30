@@ -37,19 +37,19 @@ nnoremap <leader>zf <cmd>lua require('telescope.builtin').grep_string({ search =
 
 Once you trigger the command, you'll be greeted with a prompt to input your initial search term:
 
-[Grep For prompt](/blog/grep-for.png)
+[Grep For prompt](/blog/grep-for.webp)
 
 Enter the search term (in our case, let's look for the string `fzf`) and a window will appear with the filenames of every file containing your string.
 
-[fzf results](/blog/fzf-initial.png)
+[fzf results](/blog/fzf-initial.webp)
 
 You can then narrow down your results by inputting a part of the filename, or negating a filename if you begin with a shebang i.e. `!.md`. See the [fzf docs](https://github.com/junegunn/fzf#search-syntax) for more options.
 
-[fzf results narrowed by a negation](/blog/fzf-narrow.png)
+[fzf results narrowed by a negation](/blog/fzf-narrow.webp)
 
 In our case, we negated any files with `packer` in the filepath. We can then export a subset of the files to the quickfix list by marking a result with tab ...
 
-[Marking fzf results with tab](/blog/fzf-mark.png)
+[Marking fzf results with tab](/blog/fzf-mark.webp)
 
 ... and pressing enter.
 
@@ -97,7 +97,7 @@ This will allow you to mark a selection with `tab`/`shift-tab` and export the se
 
 Back to our example, let's mark all the instances where we remap an fzf command. This will populate the quickfix list, which should look something like the following:
 
-[Quickfix list populated by bqf](/blog/bqf-initial.png)
+[Quickfix list populated by bqf](/blog/bqf-initial.webp)
 
 ## Narrow Down with bqf
 

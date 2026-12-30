@@ -11,6 +11,7 @@ const contentTypes: Record<string, string> = {
   ".png": "image/png",
   ".svg": "image/svg+xml",
   ".ttf": "font/ttf",
+  ".webp": "image/webp",
 };
 
 const ALWAYS_ALLOWED = ["HEAD", "OPTIONS"];
