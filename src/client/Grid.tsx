@@ -239,12 +239,6 @@ export function Grid({ page }: GridProps) {
           }),
         };
 
-  const widths = statusWidths(page.lines);
-  const glideOverlay =
-    glide === null || layout === null || cursorCell === null
-      ? null
-      : { glide, geometry: layout.geometry, ch: cursorCell.ch };
-
   useGridLayoutRefresh({ containerRef, scrollRef, probeRef, layoutStore });
 
   useGridScrollRestore({
@@ -295,6 +289,19 @@ export function Grid({ page }: GridProps) {
 
     document.getElementById("root")?.setAttribute("data-app-ready", "");
   }, [layout]);
+
+  const widths = statusWidths(page.lines);
+  const statusText = selectStatusText(state, { route, widths });
+  const glideNode =
+    glide === null || layout === null || cursorCell === null ? null : (
+      <GlideOverlay
+        key={glideOverlayKey(glide)}
+        glide={glide}
+        geometry={layout.geometry}
+        ch={cursorCell.ch}
+        onLanded={endGlide}
+      />
+    );
 
   return (
     <div
@@ -390,20 +397,12 @@ export function Grid({ page }: GridProps) {
               rowWindow={rowWindow}
               geometry={layout.geometry}
               cursor={screenCursor}
-              cursorHidden={glideOverlay !== null}
+              cursorHidden={glideNode !== null}
               activeTargets={activeTargets}
               findHighlight={findHighlight}
             />
           )}
-          {glideOverlay === null ? null : (
-            <GlideOverlay
-              key={glideOverlayKey(glideOverlay.glide)}
-              glide={glideOverlay.glide}
-              geometry={glideOverlay.geometry}
-              ch={glideOverlay.ch}
-              onLanded={endGlide}
-            />
-          )}
+          {glideNode}
         </div>
       </div>
       <div
@@ -420,7 +419,7 @@ export function Grid({ page }: GridProps) {
               : gutterWidth(geometry.cellW, geometry.gutterCols),
         }}
       >
-        {selectStatusText(state, { route, widths })}
+        {statusText}
         <span data-status-pending="">{state.pending}</span>
       </div>
       {progress === null ? null : (
