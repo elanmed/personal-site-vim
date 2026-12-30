@@ -42,7 +42,7 @@ function effectsScene(options: { reducedMotion: boolean }): EffectsScene {
           assign: (route) => {
             assigned.push(route);
           },
-          openExternal: (url) => {
+          openNewTab: (url) => {
             opened.push(url);
           },
         },
@@ -137,10 +137,10 @@ describe("#applyGridEffects", () => {
     assert.deepEqual(scene.assigned, ["/blog"]);
   });
 
-  it("opens an external url in the link browser", () => {
+  it("opens a url in a new tab", () => {
     const scene = effectsScene({ reducedMotion: false });
 
-    scene.apply([{ type: "open-external", url: "https://example.com" }]);
+    scene.apply([{ type: "open-new-tab", url: "https://example.com" }]);
 
     assert.deepEqual(scene.opened, ["https://example.com"]);
   });

@@ -18,3 +18,8 @@ export interface Document {
 }
 
 export type Page = z.infer<typeof pageSchema>;
+
+export interface LinkTarget {
+  href: string;
+  newTab: boolean;
+}

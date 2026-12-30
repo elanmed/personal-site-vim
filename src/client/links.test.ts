@@ -8,10 +8,15 @@ import {
 import type { MdCursor } from "#src/client/cursor.ts";
 import type { MdRow } from "#src/shared/types.ts";
 
-function rowOf(chars: { ch: string; link?: string }[]): MdRow {
-  return chars.map(({ ch, link }) =>
-    link === undefined ? { ch, group: "text" } : { ch, group: "text", link },
-  );
+function rowOf(
+  chars: { ch: string; link?: string; newTab?: boolean }[],
+): MdRow {
+  return chars.map(({ ch, link, newTab }) => {
+    if (link === undefined) return { ch, group: "text" };
+    if (newTab === true) return { ch, group: "text", link, newTab: true };
+
+    return { ch, group: "text", link };
+  });
 }
 
 function cursorAt(mdRow: number, mdCol: number): MdCursor {
@@ -33,8 +38,26 @@ describe("#linkAt", () => {
       [0, 1, 2, 3, 4, 5].map((mdCol) =>
         linkAt([row], { mdCursor: cursorAt(0, mdCol) }),
       ),
-      ["/about", "/about", "/about", "/about", "/about", "/about"],
+      [
+        { href: "/about", newTab: false },
+        { href: "/about", newTab: false },
+        { href: "/about", newTab: false },
+        { href: "/about", newTab: false },
+        { href: "/about", newTab: false },
+        { href: "/about", newTab: false },
+      ],
     );
+  });
+
+  it("reads a public file's target as one that opens a new tab (§14.3)", () => {
+    const row = rowOf([
+      { ch: "i", link: "/blog/spiderman-2099.jpg", newTab: true },
+    ]);
+
+    assert.deepEqual(linkAt([row], { mdCursor: cursorAt(0, 0) }), {
+      href: "/blog/spiderman-2099.jpg",
+      newTab: true,
+    });
   });
 
   it("returns undefined on a cell with no link (§14.1)", () => {

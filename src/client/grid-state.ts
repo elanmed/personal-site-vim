@@ -1,6 +1,5 @@
 import { assertAtRuntime } from "#src/shared/asserts.ts";
-import type { MdRow } from "#src/shared/types.ts";
-import { isExternalUrl } from "#src/shared/utils.ts";
+import type { LinkTarget, MdRow } from "#src/shared/types.ts";
 import {
   anchorMdCursor,
   clampCursorToViewport,
@@ -75,7 +74,7 @@ export type GridEffect =
   | { type: "snap-scroll"; scrollTop: number }
   | { type: "scroll-to-row"; topScreenRow: number }
   | { type: "assign"; route: string }
-  | { type: "open-external"; url: string }
+  | { type: "open-new-tab"; url: string }
   | { type: "toggle-theme" }
   | { type: "persist-cursor"; mdCursor: MdCursor }
   | { type: "persist-top"; top: MdPosition }
@@ -736,10 +735,10 @@ function revealEffect(
     : { type: "scroll-to-row", topScreenRow: revealed.topScreenRow };
 }
 
-function followEffect(target: string): GridEffect {
-  return isExternalUrl(target)
-    ? { type: "open-external", url: target }
-    : { type: "assign", route: target };
+function followEffect(target: LinkTarget): GridEffect {
+  return target.newTab
+    ? { type: "open-new-tab", url: target.href }
+    : { type: "assign", route: target.href };
 }
 
 function isDrag(start: Point | null, end: Point): boolean {

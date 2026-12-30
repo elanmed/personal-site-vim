@@ -44,6 +44,34 @@ test("gf opens an external link in a new tab without an opener and leaves the Cu
   await expectStatus(page, "/links  9:30  NORMAL");
 });
 
+test("gf opens a public file in a new tab without an opener and leaves the Cursor on the link Cell (§14.3)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/blog/global-find-and-replace-in-neovim" });
+  await page.keyboard.press("3");
+  await page.keyboard.press("4");
+  await page.keyboard.press("G");
+  await expectStatus(
+    page,
+    "/blog/global-find-and-replace-in-neovim   34:1    NORMAL",
+  );
+
+  const popupPromise = page.waitForEvent("popup");
+  await page.keyboard.press("g");
+  await page.keyboard.press("f");
+  const popup = await popupPromise;
+
+  await popup.waitForURL("**/blog/grep-for.webp");
+  expect(await popup.evaluate(() => window.opener === null)).toBe(true);
+  expect(new URL(page.url()).pathname).toBe(
+    "/blog/global-find-and-replace-in-neovim",
+  );
+  await expectStatus(
+    page,
+    "/blog/global-find-and-replace-in-neovim   34:1    NORMAL",
+  );
+});
+
 test("gf on a Cell with no target shows no link under cursor (§14.4, §13.2)", async ({
   page,
 }) => {

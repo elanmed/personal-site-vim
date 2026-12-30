@@ -24,6 +24,7 @@ import type { MdCell, MdRow } from "#src/shared/types.ts";
 interface LinkCell {
   ch: string;
   link?: string;
+  newTab?: boolean;
 }
 
 interface StateOptions {
@@ -44,9 +45,12 @@ function rowOf(text: string): MdRow {
 }
 
 function linkedRowOf(cells: LinkCell[]): MdRow {
-  return cells.map(({ ch, link }) =>
-    link === undefined ? { ch, group: "text" } : { ch, group: "text", link },
-  );
+  return cells.map(({ ch, link, newTab }) => {
+    if (link === undefined) return { ch, group: "text" };
+    if (newTab === true) return { ch, group: "text", link, newTab: true };
+
+    return { ch, group: "text", link };
+  });
 }
 
 function rowsOf(count: number): MdRow[] {
@@ -340,26 +344,8 @@ describe("#reducer", () => {
 
   describe("when gf completes on an external link", () => {
     it("asks to open the URL", () => {
-      const rows = [linkedRowOf([{ ch: "h", link: "https://example.com/" }])];
-
-      const result = dispatchOf(makeState({ pending: "g" }), {
-        type: "press",
-        press: key("f"),
-        repeat: false,
-        context: contextOf(rows),
-      });
-
-      assert.deepEqual(result, {
-        state: makeState({}),
-        effects: [{ type: "open-external", url: "https://example.com/" }],
-      });
-    });
-  });
-
-  describe("when gf completes on a mailto link", () => {
-    it("asks to open the URL", () => {
       const rows = [
-        linkedRowOf([{ ch: "e", link: "mailto:info@elanmed.dev" }]),
+        linkedRowOf([{ ch: "h", link: "https://example.com/", newTab: true }]),
       ];
 
       const result = dispatchOf(makeState({ pending: "g" }), {
@@ -371,7 +357,51 @@ describe("#reducer", () => {
 
       assert.deepEqual(result, {
         state: makeState({}),
-        effects: [{ type: "open-external", url: "mailto:info@elanmed.dev" }],
+        effects: [{ type: "open-new-tab", url: "https://example.com/" }],
+      });
+    });
+  });
+
+  describe("when gf completes on a mailto link", () => {
+    it("asks to open the URL", () => {
+      const rows = [
+        linkedRowOf([
+          { ch: "e", link: "mailto:info@elanmed.dev", newTab: true },
+        ]),
+      ];
+
+      const result = dispatchOf(makeState({ pending: "g" }), {
+        type: "press",
+        press: key("f"),
+        repeat: false,
+        context: contextOf(rows),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({}),
+        effects: [{ type: "open-new-tab", url: "mailto:info@elanmed.dev" }],
+      });
+    });
+  });
+
+  describe("when gf completes on a public file link", () => {
+    it("asks to open it in a new tab and leaves the Cursor on the Cell", () => {
+      const rows = [
+        linkedRowOf([
+          { ch: "i", link: "/blog/spiderman-2099.jpg", newTab: true },
+        ]),
+      ];
+
+      const result = dispatchOf(makeState({ pending: "g" }), {
+        type: "press",
+        press: key("f"),
+        repeat: false,
+        context: contextOf(rows),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({}),
+        effects: [{ type: "open-new-tab", url: "/blog/spiderman-2099.jpg" }],
       });
     });
   });

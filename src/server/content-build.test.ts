@@ -300,7 +300,7 @@ describe("#buildContent", () => {
     );
   });
 
-  it("stamps a root-absolute link to a file copied from public/ verbatim (§14.2)", () => {
+  it("stamps a root-absolute link to a file copied from public/ verbatim, a new tab (§14.2, §14.3)", () => {
     testFs._files.set(join(PUBLIC_DIR, "blog/spiderman-2099.jpg"), "img-bytes");
     testFs._files.set(
       join(CONTENT_DIR, "index.md"),
@@ -314,39 +314,46 @@ describe("#buildContent", () => {
     buildContent();
 
     const target = "/blog/spiderman-2099.jpg";
+    const linkedCell = (ch: string, group: string) => ({
+      ch,
+      group,
+      link: target,
+      newTab: true,
+    });
+
     assert.deepEqual(
       writtenPage(join(PAGES_DIR, "index.json")).lines.slice(HEADER.length),
       [
         [
-          { ch: "[", group: "punctuation.delimiter", link: target },
-          { ch: "x", group: "markup.link.label", link: target },
-          { ch: "]", group: "punctuation.delimiter", link: target },
-          { ch: "(", group: "punctuation.delimiter", link: target },
-          { ch: "/", group: "markup.link.url", link: target },
-          { ch: "b", group: "markup.link.url", link: target },
-          { ch: "l", group: "markup.link.url", link: target },
-          { ch: "o", group: "markup.link.url", link: target },
-          { ch: "g", group: "markup.link.url", link: target },
-          { ch: "/", group: "markup.link.url", link: target },
-          { ch: "s", group: "markup.link.url", link: target },
-          { ch: "p", group: "markup.link.url", link: target },
-          { ch: "i", group: "markup.link.url", link: target },
-          { ch: "d", group: "markup.link.url", link: target },
-          { ch: "e", group: "markup.link.url", link: target },
-          { ch: "r", group: "markup.link.url", link: target },
-          { ch: "m", group: "markup.link.url", link: target },
-          { ch: "a", group: "markup.link.url", link: target },
-          { ch: "n", group: "markup.link.url", link: target },
-          { ch: "-", group: "markup.link.url", link: target },
-          { ch: "2", group: "markup.link.url", link: target },
-          { ch: "0", group: "markup.link.url", link: target },
-          { ch: "9", group: "markup.link.url", link: target },
-          { ch: "9", group: "markup.link.url", link: target },
-          { ch: ".", group: "markup.link.url", link: target },
-          { ch: "j", group: "markup.link.url", link: target },
-          { ch: "p", group: "markup.link.url", link: target },
-          { ch: "g", group: "markup.link.url", link: target },
-          { ch: ")", group: "punctuation.delimiter", link: target },
+          linkedCell("[", "punctuation.delimiter"),
+          linkedCell("x", "markup.link.label"),
+          linkedCell("]", "punctuation.delimiter"),
+          linkedCell("(", "punctuation.delimiter"),
+          linkedCell("/", "markup.link.url"),
+          linkedCell("b", "markup.link.url"),
+          linkedCell("l", "markup.link.url"),
+          linkedCell("o", "markup.link.url"),
+          linkedCell("g", "markup.link.url"),
+          linkedCell("/", "markup.link.url"),
+          linkedCell("s", "markup.link.url"),
+          linkedCell("p", "markup.link.url"),
+          linkedCell("i", "markup.link.url"),
+          linkedCell("d", "markup.link.url"),
+          linkedCell("e", "markup.link.url"),
+          linkedCell("r", "markup.link.url"),
+          linkedCell("m", "markup.link.url"),
+          linkedCell("a", "markup.link.url"),
+          linkedCell("n", "markup.link.url"),
+          linkedCell("-", "markup.link.url"),
+          linkedCell("2", "markup.link.url"),
+          linkedCell("0", "markup.link.url"),
+          linkedCell("9", "markup.link.url"),
+          linkedCell("9", "markup.link.url"),
+          linkedCell(".", "markup.link.url"),
+          linkedCell("j", "markup.link.url"),
+          linkedCell("p", "markup.link.url"),
+          linkedCell("g", "markup.link.url"),
+          linkedCell(")", "punctuation.delimiter"),
         ],
       ],
     );

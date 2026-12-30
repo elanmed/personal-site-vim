@@ -1,14 +1,17 @@
 import type { MdCursor } from "#src/client/cursor.ts";
-import type { MdRow, ScreenCell } from "#src/shared/types.ts";
+import type { LinkTarget, MdRow, ScreenCell } from "#src/shared/types.ts";
 
 export function linkAt(
   mdRows: MdRow[],
   options: { mdCursor: MdCursor },
-): string | undefined {
+): LinkTarget | undefined {
   const row = mdRows[options.mdCursor.mdRow];
   if (row === undefined) return undefined;
 
-  return row[options.mdCursor.mdCol]?.link;
+  const cell = row[options.mdCursor.mdCol];
+  if (cell?.link === undefined) return undefined;
+
+  return { href: cell.link, newTab: cell.newTab === true };
 }
 
 export interface LinkRunSegment {
@@ -55,5 +58,5 @@ export function activeLinkColumns(
 
 export interface LinkBrowser {
   assign: (route: string) => void;
-  openExternal: (url: string) => void;
+  openNewTab: (url: string) => void;
 }

@@ -8,7 +8,12 @@ import {
 } from "#src/server/highlights.ts";
 import { type LinkContext, linkTarget } from "#src/server/links.ts";
 import { assertAtBuildtime, assertAtRuntime } from "#src/shared/asserts.ts";
-import type { Document, GroupName } from "#src/shared/types.ts";
+import type {
+  Document,
+  GroupName,
+  LinkTarget,
+  MdCell,
+} from "#src/shared/types.ts";
 
 export interface TextSpan {
   start: number;
@@ -50,21 +55,29 @@ export function parseDocument(
 
   return {
     lines: buildLines(source, blockTree).map((line) =>
-      line.map(({ ch, offset }) => {
-        const group = groupAt(groups, offset);
-        const link = links.get(offset);
-
-        return link === undefined ? { ch, group } : { ch, group, link };
-      }),
+      line.map(({ ch, offset }) =>
+        mdCell(ch, groupAt(groups, offset), links.get(offset)),
+      ),
     ),
   };
+}
+
+function mdCell(
+  ch: string,
+  group: GroupName,
+  link: LinkTarget | undefined,
+): MdCell {
+  if (link === undefined) return { ch, group };
+  if (link.newTab) return { ch, group, link: link.href, newTab: true };
+
+  return { ch, group, link: link.href };
 }
 
 function linkTargetsByOffset(
   inlines: readonly ParsedInline[],
   linkContext: LinkContext,
-): Map<number, string> {
-  const links = new Map<number, string>();
+): Map<number, LinkTarget> {
+  const links = new Map<number, LinkTarget>();
 
   for (const inline of inlines) {
     visit(inline.tree.rootNode, (node) => {

@@ -546,13 +546,14 @@ Every char of a link's source span — `[`, the label, `]`, `(`, the destination
 
 - An internal link (a relative destination resolving to a content file, e.g. `about.md`, `../blog/post.md`) is rewritten at build time to its route (`/about`, `/blog/post`).
 - A root-absolute destination (`/blog`) is resolved against the route table and kept as its own route; one that matches no route fails the build like any other missing target.
-- An external `http(s)://` destination is kept verbatim.
+- A root-absolute destination naming a file copied from `public/` (`/blog/x.webp`, `/resume.pdf`) is kept verbatim, and its cells carry `newTab: true`.
+- An external `http(s)://` or `mailto:` destination is kept verbatim, and its cells carry `newTab: true`.
 - An anchor-only link (`[x](#section)`) gets **no** target (deferred, §20).
 
 ### 14.3 Navigation
 
-- Internal: same tab, `window.location.assign(route)` — a full server navigation.
-- External: new tab, `window.open(url, "_blank", "noopener")`; the grid stays put and the Cursor is left on the Cell that followed the link.
+- A target with `newTab: true` — an external URL or a public file: new tab, `window.open(url, "_blank", "noopener")`; the grid stays put and the Cursor is left on the Cell that followed the link.
+- Every other target (a **Route**): same tab, `window.location.assign(route)` — a full server navigation.
 
 ### 14.4 Validation and failures
 

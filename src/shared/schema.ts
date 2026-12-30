@@ -29,6 +29,7 @@ export const mdCellSchema = z.object({
   ch: z.string().length(1),
   group: groupNameSchema,
   link: z.string().optional(),
+  newTab: z.boolean().optional(),
 });
 
 export const pageSchema = z.object({

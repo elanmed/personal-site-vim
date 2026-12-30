@@ -48,8 +48,8 @@ export function applyGridEffects(
       case "assign":
         options.linkBrowser.assign(effect.route);
         break;
-      case "open-external":
-        options.linkBrowser.openExternal(effect.url);
+      case "open-new-tab":
+        options.linkBrowser.openNewTab(effect.url);
         break;
       case "toggle-theme":
         options.toggleTheme();
@@ -83,7 +83,7 @@ function defaultLinkBrowser(): LinkBrowser {
     assign: (route: string) => {
       window.location.assign(route);
     },
-    openExternal: (url: string) => {
+    openNewTab: (url: string) => {
       window.open(url, "_blank", "noopener");
     },
   };
