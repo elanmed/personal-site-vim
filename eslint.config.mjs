@@ -5,6 +5,17 @@ import reactHooks from "eslint-plugin-react-hooks";
 import eslint from "@eslint/js";
 import tseslint from "typescript-eslint";
 
+const bannedMemoizationSelectors = ["memo", "useMemo", "useCallback"].flatMap(
+  (name) => {
+    const message = `The React Compiler memoizes this automatically, so ${name}() is banned in the client. A genuine exception needs a lint-disable comment naming why.`;
+
+    return [
+      { selector: `CallExpression[callee.name='${name}']`, message },
+      { selector: `CallExpression[callee.property.name='${name}']`, message },
+    ];
+  },
+);
+
 export default defineConfig([
   eslint.configs.recommended,
   importX.flatConfigs.recommended,
@@ -61,6 +72,10 @@ export default defineConfig([
   {
     files: ["src/client/**/*.{ts,tsx}"],
     ...reactHooks.configs.flat.recommended,
+    rules: {
+      ...reactHooks.configs.flat.recommended.rules,
+      "no-restricted-syntax": ["error", ...bannedMemoizationSelectors],
+    },
   },
   {
     files: ["**/*.test.ts"],
