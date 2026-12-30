@@ -1588,7 +1588,7 @@ test("a reload with the Cursor on the first ScreenRow still opens at the top (§
 test("a reload of a Document that fits the Viewport opens at the top (§12.1, §10.5)", async ({
   page,
 }) => {
-  await boot(page, { path: "/resume", viewport: TALL_WIDE_WINDOW });
+  await boot(page, { path: "/links", viewport: TALL_WIDE_WINDOW });
 
   await page.keyboard.press("G");
   await reload(page);

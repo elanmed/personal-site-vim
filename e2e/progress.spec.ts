@@ -121,7 +121,7 @@ test("the bar is drawn on the homepage too (§11.5)", async ({ page }) => {
 test("no Progress bar when the ScreenRows fit the Viewport (§11.5)", async ({
   page,
 }) => {
-  await boot(page, { path: "/resume", viewport: TALL_WIDE_WINDOW });
+  await boot(page, { path: "/links", viewport: TALL_WIDE_WINDOW });
 
   const { visibleRows, totalRows } = await viewport(page);
   expect(totalRows).toBeLessThanOrEqual(visibleRows);
