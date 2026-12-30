@@ -11,6 +11,7 @@ description: Elan Medoff's resume.
 - [github](https://github.com/elanmed)
 - [linkedin](https://www.linkedin.com/in/elan-medoff/)
 - [email](mailto:info@elanmed.dev)
+- [pdf](/resume.pdf)
 
 ## Skills
 

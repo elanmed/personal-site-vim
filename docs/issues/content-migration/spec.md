@@ -43,7 +43,7 @@ Frontmatter, then the canonical **Header** ([site-header spec](../../site-header
 - `## Personal Projects` → a `### [use-search-param-state](…)` heading per project with its bullets.
 - `## Education` → `### Johns Hopkins University` and its line.
 
-The profile photo and the `/resume.pdf` print link are dropped.
+The profile photo is dropped. The `/resume.pdf` print link stays, as a `[pdf](/resume.pdf)` bullet in the link list: the pdf is copied to `public/resume.pdf` and served like `/favicon.svg`.
 
 ## Current state
 

@@ -39,6 +39,7 @@ beforeEach(() => {
   testFs._files.set("/assets/photo.jpg", "jpeg-bytes");
   testFs._files.set("/assets/photo.png", "png-bytes");
   testFs._files.set("/assets/photo.webp", "webp-bytes");
+  testFs._files.set("/assets/resume.pdf", "pdf-bytes");
   testFs._files.set("/site/favicon.svg", "<svg/>");
 });
 
@@ -206,6 +207,19 @@ describe("#sendFile", () => {
       assert.equal(res.status, 200);
       assert.equal(res.headers?.["content-type"], type);
     }
+  });
+
+  it("writes the pdf content type for a pdf extension", async () => {
+    const res = new StubResponse();
+    const ctx = makeContext(res, {
+      file: "resume.pdf",
+      filePath: "/assets/resume.pdf",
+    });
+
+    await sendFile()(ctx, () => Promise.resolve());
+
+    assert.equal(res.status, 200);
+    assert.equal(res.headers?.["content-type"], "application/pdf");
   });
 
   it("falls back to octet-stream for an unknown extension", async () => {
