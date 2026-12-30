@@ -5,7 +5,6 @@ import {
   isIgnoredPress,
   keyLabel,
   pendingFindMotion,
-  resolveHelpKey,
   resolveKey,
 } from "#src/client/keys.ts";
 
@@ -120,23 +119,20 @@ describe("#resolveKey", () => {
   });
 
   it("names an unmatched key in the message", () => {
-    assert.deepEqual(resolveKey({ pending: "", label: "x" }), {
-      kind: "unmatched",
-      message: "unknown key: x",
-    });
+    assert.deepEqual(
+      ["x", "?", "Esc"].map((label) => resolveKey({ pending: "", label })),
+      [
+        { kind: "unmatched", message: "unknown key: x" },
+        { kind: "unmatched", message: "unknown key: ?" },
+        { kind: "unmatched", message: "unknown key: Esc" },
+      ],
+    );
   });
 
   it("names an unmatched ctrl chord in the message", () => {
     assert.deepEqual(resolveKey({ pending: "", label: "Ctrl-X" }), {
       kind: "unmatched",
       message: "unknown key: Ctrl-X",
-    });
-  });
-
-  it("resolves an app action", () => {
-    assert.deepEqual(resolveKey({ pending: "", label: "?" }), {
-      kind: "action",
-      action: "toggle-help",
     });
   });
 
@@ -237,24 +233,10 @@ describe("#resolveKey", () => {
     );
   });
 
-  it("resolves a close key from the app group", () => {
-    assert.deepEqual(resolveKey({ pending: "", label: "Esc" }), {
-      kind: "action",
-      action: "close-help",
-    });
-  });
-
   it("resolves a link action after a pending g", () => {
     assert.deepEqual(resolveKey({ pending: "g", label: "f" }), {
       kind: "action",
       action: "follow-link",
-    });
-  });
-
-  it("reads a key after a pending g as a fresh key when it forms no binding", () => {
-    assert.deepEqual(resolveKey({ pending: "g", label: "?" }), {
-      kind: "action",
-      action: "toggle-help",
     });
   });
 
@@ -616,12 +598,10 @@ describe("#resolveKey", () => {
   it("drops a stray count and runs the binding", () => {
     assert.deepEqual(
       [
-        { pending: "3", label: "?" },
         { pending: "3g", label: "t" },
         { pending: "3g", label: "f" },
       ].map(resolveKey),
       [
-        { kind: "action", action: "toggle-help" },
         { kind: "action", action: "toggle-theme" },
         { kind: "action", action: "follow-link" },
       ],
@@ -643,7 +623,7 @@ describe("#resolveKey", () => {
     });
   });
 
-  it("does not treat the help-only count row as a prefix", () => {
+  it("does not treat the count row as a prefix", () => {
     assert.deepEqual(resolveKey({ pending: "", label: "[" }), {
       kind: "unmatched",
       message: "unknown key: [",
@@ -675,25 +655,6 @@ describe("#pendingFindMotion", () => {
   });
 });
 
-describe("#resolveHelpKey", () => {
-  it("resolves Esc as closing the help dialog", () => {
-    assert.equal(resolveHelpKey("Esc"), "close-help");
-  });
-
-  it("resolves ? as toggling the help dialog", () => {
-    assert.equal(resolveHelpKey("?"), "toggle-help");
-  });
-
-  it("ignores motions, other app actions and unmatched keys", () => {
-    assert.deepEqual(
-      ["j", "^", "Ctrl-D", "gf", "t", ";", ",", "{", "}", "x", "g", "q"].map(
-        (label) => resolveHelpKey(label),
-      ),
-      [null, null, null, null, null, null, null, null, null, null, null, null],
-    );
-  });
-});
-
 describe("#groupKeymap", () => {
   it("groups every binding under its group in the canonical order", () => {
     assert.deepEqual(
@@ -703,7 +664,7 @@ describe("#groupKeymap", () => {
         section.entries.map((entry) => entry.keys.join("/")),
       ]),
       [
-        ["app", "App", ["Esc", "gt", "?"]],
+        ["app", "App", ["gt"]],
         [
           "move",
           "Move",

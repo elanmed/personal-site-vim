@@ -9,7 +9,6 @@ const STATE: GridState = {
   pointerDown: null,
   pending: "",
   message: null,
-  helpOpen: false,
   lastFind: null,
 };
 

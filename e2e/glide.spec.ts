@@ -2,7 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   boot,
   cursorPosition,
-  expectCursor,
   NARROW_WINDOW,
   storedState,
 } from "#e2e/helpers.ts";
@@ -353,21 +352,6 @@ test("nothing glides under prefers-reduced-motion: reduce (§12.3)", async ({
   ).toHaveText(destination.ch);
   expect(await recordedGlides(page)).toEqual([]);
   await expect(page.locator("[data-glide-overlay]")).toHaveCount(0);
-});
-
-test("nothing glides while the help dialog is open (§12.3)", async ({
-  page,
-}) => {
-  await boot(page, { path: "/long" });
-  await page.keyboard.press("?");
-  await expect(page.locator("dialog[data-help]")).toBeVisible();
-  await recordGlides(page);
-
-  const before = await cursorPosition(page);
-  await page.keyboard.press("G");
-
-  await expectCursor(page, before);
-  expect(await recordedGlides(page)).toEqual([]);
 });
 
 test.describe("on a coarse pointer", () => {

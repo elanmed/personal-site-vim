@@ -40,7 +40,6 @@ interface ReflowScene {
 }
 
 interface ReflowSceneOptions {
-  helpOpen?: boolean;
   context?: GridContext | null;
   scroll?: ReflowScroll | null;
 }
@@ -50,7 +49,6 @@ function reflowScene(options: ReflowSceneOptions = {}): ReflowScene {
   const dispatched: GridAction[] = [];
 
   gridReflow({
-    helpOpen: options.helpOpen === true,
     scrollRef: {
       current:
         options.scroll === undefined ? { scrollTop: 40 } : options.scroll,
@@ -80,13 +78,6 @@ describe("#gridReflow", () => {
     assert.deepEqual(reflowScene(), {
       calls: ["flush", "measure"],
       dispatched: [{ type: "reflow", context: CONTEXT }],
-    });
-  });
-
-  it("skips the flush while help is open", () => {
-    assert.deepEqual(reflowScene({ helpOpen: true }), {
-      calls: [],
-      dispatched: [],
     });
   });
 

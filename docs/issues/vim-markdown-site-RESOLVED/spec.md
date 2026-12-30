@@ -440,7 +440,7 @@ interface MdCursor {
 
 - **`j` / `k`** — one **Row** down/up in the flattened Row list (crossing Lines), landing at `min(rowStart + desiredColumn, rowLastChar)`. Clamped at the Document's first/last Row.
 - **`h` / `l`** — walk the logical Char sequence: `l` at a Row's last cell continues to the next Row's first cell (`col + 1` in the Line), `h` crosses back. Clamped at the Line's ends — no virtual column past the last Char.
-- **Arrow keys** — `ArrowLeft` `ArrowRight` `ArrowUp` `ArrowDown` are the same bindings as `h` `l` `k` `j`, listed beside them (§16.2).
+- **Arrow keys** — `ArrowLeft` `ArrowRight` `ArrowUp` `ArrowDown` are the same bindings as `h` `l` `k` `j`, listed beside them on the homepage keymap (§16.2).
 - **`^`** — targets the logical **Line**: first non-blank Char (last Char on an all-blank Line, col 0 on an empty Line). **`0` / `$`** target the **ScreenRow**: `0` → its first Cell, `$` → its last Cell. Each sets the desired column to the landed screen column.
 - **`w` / `b` / `e`** — a **Word** is a maximal run of MdCells of one class: **keyword** (any Unicode letter or digit, or `_`), **punctuation** (any other non-blank character) or blank (vim's default `iskeyword` rule). The Document is one stream: Line boundaries and blank Lines are crossed as whitespace, except that `w` stops at each empty MdRow; motions clamp at the Document ends.
   - `w` → first char of the next word, or column 0 of the next empty MdRow;
@@ -466,7 +466,7 @@ interface MdCursor {
   - Every countable motion repeats its single-step move count times (`3j`, `3w`, `3W`, `2gE`, `2(`, `3+`, `2gj`, `2Ctrl-D`, `2fx`, `3;`, `2}`, `2ge`, `2Ctrl-F`), inheriting the clamping and desired-column handling above, and stopping at the last step that could still move — so `2fx` with one `x` ahead lands on that `x`. `0`/`^`/`$` are absolute targets and drop the count.
   - `{count}gg` and `{count}G` read the count as an address: **MdRow** `count` (the Gutter's 1-based number), landing on its first non-blank cell with the desired column set to the landed screen column; a count past the last row clamps to it.
   - `g` stays a prefix: a count then `g` waits for the second key (`g` jumps, `f` follows a link, `t` toggles the theme), so `{count}g` never fires on its own.
-  - A count in front of a binding that cannot use one is dropped and the binding runs (`3?`, `3gf`); `3x` is `unknown key: x` (§13.2).
+  - A count in front of a binding that cannot use one is dropped and the binding runs (`3gf`); `3x` is `unknown key: x` (§13.2).
   - `resolveKey` returns the count with the motion (`{ kind: "motion", motion, count }`); a counted `gg`/`G` is the `line-address` motion (target **MdRow** `count - 1`), and `moveMdCursor` takes the count.
 
 ### 12.3 Cursor paint
@@ -477,7 +477,7 @@ The **ScreenCursor**'s paint **Glides** after every key-driven **Motion**: the d
 
 ### 12.4 Coarse pointers
 
-On a touch-primary device (`@media (pointer: coarse)`) the Cursor does not exist: no Cell carries the `data-cursor` marker, no **ScreenRow** the `data-cursorline` marker, the grid states no `data-cursor-row`/`data-cursor-col`/`data-cursor-ch`, the `Cursor` and `cursorLine` styling sits inside `@media (pointer: fine)` so nothing paints or pulses, and `localStorage.cursor` is neither read nor written (§12.1). The keymaps are disabled — every key is inert, including `gt` and `?` (§15.3, §16.1). The status row shows only the route (§13.1). Taps still work: a tap on a Cell where `gf` resolves follows the link (§17), and a tap anywhere else does nothing. Nothing else changes — scrolling, the **Gutter** and the rest of the layout behave as on a fine pointer.
+On a touch-primary device (`@media (pointer: coarse)`) the Cursor does not exist: no Cell carries the `data-cursor` marker, no **ScreenRow** the `data-cursorline` marker, the grid states no `data-cursor-row`/`data-cursor-col`/`data-cursor-ch`, the `Cursor` and `cursorLine` styling sits inside `@media (pointer: fine)` so nothing paints or pulses, and `localStorage.cursor` is neither read nor written (§12.1). The keymaps are disabled — every key is inert, including `gt` (§15.3). The status row shows only the route (§13.1). Taps still work: a tap on a Cell where `gf` resolves follows the link (§17), and a tap anywhere else does nothing. Nothing else changes — scrolling, the **Gutter** and the rest of the layout behave as on a fine pointer.
 
 ---
 
@@ -594,28 +594,25 @@ One CSS-variable block per palette (`[data-theme="dark"]`, `[data-theme="light"]
 
 ---
 
-## 16. Help dialog
+## 16. Notice
 
-### 16.1 Opening
-The homepage shows the keymaps inline as markdown, so `/` never auto-opens the dialog and records `localStorage.helpSeen` as true on load — the keymaps count as seen there, and a later visit to another route doesn't auto-open the dialog either.
+### 16.1 Showing
 
-Opens automatically on the first visit — except on a `pointer: coarse` device (§12.4), where keys are inert and it never opens at all. `localStorage` records that it has been seen, written when the dialog is first **closed** (not when it opens), so a reload mid-read shows it again and it never auto-opens twice. `?` reopens it at any time on a fine pointer.
+The homepage shows the keymaps inline as markdown, so `/` never shows the notice and records `localStorage.noticeSeen` as true on load — the keymaps count as seen there, and a later visit to another route doesn't show the notice either.
+
+The notice shows automatically on a first visit to a non-homepage route — except on a `pointer: coarse` device (§12.4), where it never shows at all. `localStorage` records that it has been seen, written when the notice is **dismissed** (not when it shows), so a reload mid-show shows it again and it never shows twice.
 
 ### 16.2 Content
 
-Rendered from the keymap table the key handler dispatches on — one entry per binding `{ keys, action, description }` — so help cannot drift from behaviour. Grouped in that order under capitalised, bold, underlined headings: App (`Esc`, `gt`, `?`), Move (`h j k l`, `gj`/`gk` and the arrow keys beside them; `{ }`, `(`/`)`, `+`/`-`/`Enter`, `H M L`), Word (`w b e`, `ge`, `W B E`, `gE`), Line (`0 ^ $`, `g0`/`g$`, `gg G`, `g_`), Scroll (`Ctrl-D`, `Ctrl-U`, `Ctrl-F`/`Space`, `Ctrl-B`/`Backspace`, `zt`/`zz`/`zb`, `z<CR>`/`z.`/`z-`), Links (`gf`), Find (`f`, `t`, `F`, `T`, `;`, `,`). Each binding carries a one-line description. One further row states the count rule once — keys `[count]`, description "repeat a motion; `[count]gg` and `[count]G` go to line `[count]`" — and the per-binding descriptions stay as they are.
+One `<p>` holding the sentence verbatim — "This site is navigated with vim normal-mode keybindings - or a mouse if you prefer!" — with no heading, keymap list, close button or hint. The keymaps are readable on the homepage markdown.
 
 ### 16.3 Rendering
 
-A native `<dialog>` element opened with `showModal()`, styled from the root palette CSS variables (so it follows `gt`), two text columns: keys, description.
+A paragraph pinned bottom-center of the viewport, styled from the root palette CSS variables (so it follows `gt`).
 
-### 16.4 Modal
+### 16.4 Dismissal
 
-While open the grid is inert: no motions, no scroll, no scroll-end snapping, no `gt`; only the close keys are read. Native modal inertness covers the pointer.
-
-### 16.5 Closing
-
-`Esc`, `?` (toggle), and a click on the backdrop close it; every other key is ignored so a stray keypress cannot dismiss it. On close focus returns to the grid and any pending state is cleared.
+The notice goes on any key, any click, or after ~8s, whichever comes first. While it shows the grid stays live: no motion, scroll or scroll-end gating.
 
 ---
 
@@ -665,7 +662,7 @@ Tests are hard acceptance criteria. Each section above that defines behaviour na
 ### 19.2 Tiers (two, both mandatory)
 
 - **`node --test`, Node 24 native type stripping, zero deps** — pure logic (char→cell §5.1, wrap §10.2, cursor/motions §12, link resolution §14), the build (two-pass parse §4, group vocabulary and paint order §4.3–4.5, routes and validation §6, artifacts §5.2 and §7.2) and the server (negotiation, 404s, headers §8, head filling §9).
-- **Playwright in Chromium only, against the built site** — the keymap (`h j k l w b e ge 0 ^ $ gg G` `{`/`}`, `f`/`t`/`F`/`T` and `;`/`,`, `Ctrl-D`/`Ctrl-U`/`Ctrl-F`/`Ctrl-B`, counts, `gf` §12 and §14.3), the virtualizer window over the native scroll container and scroll-end settlement (§11.2–11.3), reflow on viewport resize, font ready and DPR change (§10), the status row (§13), the theme toggle and first-visit dialog (§15, §16), mouse (§17), routes and the raw-markdown responses (§8).
+- **Playwright in Chromium only, against the built site** — the keymap (`h j k l w b e ge 0 ^ $ gg G` `{`/`}`, `f`/`t`/`F`/`T` and `;`/`,`, `Ctrl-D`/`Ctrl-U`/`Ctrl-F`/`Ctrl-B`, counts, `gf` §12 and §14.3), the virtualizer window over the native scroll container and scroll-end settlement (§11.2–11.3), reflow on viewport resize, font ready and DPR change (§10), the status row (§13), the theme toggle and first-visit notice (§15, §16), mouse (§17), routes and the raw-markdown responses (§8).
 
 No jsdom tier: it has no layout (every size 0, no `ResizeObserver`, no `document.fonts`, no `scrollTo`), so geometry would be stubbed, and Redact's React Testing Library compatibility is unverified.
 

@@ -35,7 +35,6 @@ interface ScrollTimers {
 }
 
 interface ScrollSettleOptions<Scroll> {
-  helpOpen: boolean;
   contextAt: (scroll: Scroll) => GridContext | null;
   publishTopRow: (context: GridContext) => void;
   settle: (context: GridContext) => void;
@@ -53,16 +52,8 @@ export function gridScrollListeners<Scroll extends ScrollBox>(
   scroll: Scroll,
   options: GridScrollListenersOptions<Scroll>,
 ): () => void {
-  const {
-    glideTarget,
-    timers,
-    helpOpen,
-    contextAt,
-    publishTopRow,
-    settle,
-    endGlide,
-  } = options;
-  if (helpOpen) return () => undefined;
+  const { glideTarget, timers, contextAt, publishTopRow, settle, endGlide } =
+    options;
 
   let idleTimer: number | null = null;
   const clearIdleTimer = () => {
@@ -72,12 +63,7 @@ export function gridScrollListeners<Scroll extends ScrollBox>(
   };
   const settleNow = () => {
     clearIdleTimer();
-    gridScrollPublishAndSettle(scroll, {
-      helpOpen,
-      contextAt,
-      publishTopRow,
-      settle,
-    });
+    gridScrollPublishAndSettle(scroll, { contextAt, publishTopRow, settle });
   };
   const onScroll = () => {
     clearIdleTimer();
@@ -104,19 +90,16 @@ export function gridScrollPublishAndSettle<Scroll>(
   scroll: Scroll,
   options: ScrollSettleOptions<Scroll>,
 ): void {
-  const { helpOpen, contextAt, publishTopRow, settle } = options;
+  const { contextAt, publishTopRow, settle } = options;
   const context = contextAt(scroll);
   if (context === null) return;
 
   publishTopRow(context);
-  if (helpOpen) return;
-
   settle(context);
 }
 
 interface UseGridScrollOptions {
   scrollRef: { current: HTMLDivElement | null };
-  helpOpen: boolean;
   contextAt: (scroll: HTMLDivElement) => GridContext | null;
   store: GridStore;
   endGlide: () => void;
@@ -126,7 +109,6 @@ interface UseGridScrollOptions {
 
 export function useGridScroll({
   scrollRef,
-  helpOpen,
   contextAt,
   store,
   endGlide,
@@ -152,25 +134,19 @@ export function useGridScroll({
     return gridScrollListeners(scroll, {
       glideTarget,
       timers,
-      helpOpen,
       contextAt,
       publishTopRow,
       settle,
       endGlide,
     });
-  }, [contextAt, endGlide, helpOpen, publishTopRow, store]);
+  }, [contextAt, endGlide, publishTopRow, store]);
 
   useLayoutEffect(() => {
     const scroll = scrollRef.current;
     if (scroll === null) return;
 
-    gridScrollPublishAndSettle(scroll, {
-      helpOpen,
-      contextAt,
-      publishTopRow,
-      settle,
-    });
-  }, [helpOpen, contextAt, publishTopRow, store]);
+    gridScrollPublishAndSettle(scroll, { contextAt, publishTopRow, settle });
+  }, [contextAt, publishTopRow, store]);
 
   return topRow;
 }

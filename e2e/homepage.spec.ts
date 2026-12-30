@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   boot,
   expectCursor,
-  expectHelpSeen,
+  expectNoticeSeen,
   expectStatus,
   gotoRoute,
   NARROW_WINDOW,
@@ -44,194 +44,186 @@ const KEYMAP_TABLE = [
   ],
   [
     20,
-    "| Esc              | close the help dialog                                          |",
-  ],
-  [
-    21,
     "| gt               | toggle the light and dark theme                                |",
   ],
   [
-    22,
-    "| ?                | toggle the help dialog                                         |",
-  ],
-  [
-    23,
+    21,
     "| h/ArrowLeft      | move left one character                                        |",
   ],
   [
-    24,
+    22,
     "| j/gj/ArrowDown   | move down one screen line                                      |",
   ],
   [
-    25,
+    23,
     "| k/gk/ArrowUp     | move up one screen line                                        |",
   ],
   [
-    26,
+    24,
     "| l/ArrowRight     | move right one character                                       |",
   ],
   [
-    27,
+    25,
     "| {                | to the blank line above the paragraph                          |",
   ],
   [
-    28,
+    26,
     "| }                | to the blank line closing the paragraph                        |",
   ],
   [
-    29,
+    27,
     "| (                | to the start of the current sentence                           |",
   ],
   [
-    30,
+    28,
     "| )                | to the start of the next sentence                              |",
   ],
   [
-    31,
+    29,
     "| +/Enter          | to the first non-blank character of the next line              |",
   ],
   [
-    32,
+    30,
     "| -                | to the first non-blank character of the previous line          |",
   ],
   [
-    33,
+    31,
     "| H                | to the top visible screen line                                 |",
   ],
   [
-    34,
+    32,
     "| M                | to the middle visible screen line                              |",
   ],
   [
-    35,
+    33,
     "| L                | to the bottom visible screen line                              |",
   ],
   [
-    36,
+    34,
     "| w                | to the start of the next word                                  |",
   ],
   [
-    37,
+    35,
     "| b                | to the start of the previous word                              |",
   ],
   [
-    38,
+    36,
     "| e                | to the end of the word                                         |",
   ],
   [
-    39,
+    37,
     "| ge               | to the end of the previous word                                |",
   ],
   [
-    40,
+    38,
     "| W                | to the start of the next WORD                                  |",
   ],
   [
-    41,
+    39,
     "| B                | to the start of the previous WORD                              |",
   ],
   [
-    42,
+    40,
     "| E                | to the end of the WORD                                         |",
   ],
   [
-    43,
+    41,
     "| gE               | to the end of the previous WORD                                |",
   ],
   [
-    44,
+    42,
     "| 0/g0             | to the start of the screen line                                |",
   ],
   [
-    45,
+    43,
     "| ^                | to the first non-blank character of the line                   |",
   ],
   [
-    46,
+    44,
     "| $/g$             | to the end of the screen line                                  |",
   ],
   [
-    47,
+    45,
     "| gg               | to the first line                                              |",
   ],
   [
-    48,
+    46,
     "| G                | to the last line                                               |",
   ],
   [
-    49,
+    47,
     "| g_               | to the last non-blank character of the line                    |",
   ],
   [
-    50,
+    48,
     "| [count]          | repeat a motion; [count]gg and [count]G go to line [count]     |",
   ],
   [
-    51,
+    49,
     "| Ctrl-D           | scroll half a screen down                                      |",
   ],
   [
-    52,
+    50,
     "| Ctrl-U           | scroll half a screen up                                        |",
   ],
   [
-    53,
+    51,
     "| Ctrl-F/Space     | scroll a full screen down                                      |",
   ],
   [
-    54,
+    52,
     "| Ctrl-B/Backspace | scroll a full screen up                                        |",
   ],
   [
-    55,
+    53,
     "| zt               | scroll the cursor's screen line to the top                     |",
   ],
   [
-    56,
+    54,
     "| zz               | scroll the cursor's screen line to the middle                  |",
   ],
   [
-    57,
+    55,
     "| zb               | scroll the cursor's screen line to the bottom                  |",
   ],
   [
-    58,
+    56,
     "| z<CR>            | scroll the cursor's screen line to the top, first non-blank    |",
   ],
   [
-    59,
+    57,
     "| z.               | scroll the cursor's screen line to the middle, first non-blank |",
   ],
   [
-    60,
+    58,
     "| z-               | scroll the cursor's screen line to the bottom, first non-blank |",
   ],
   [
-    61,
+    59,
     "| gf               | follow the link under the cursor                               |",
   ],
   [
-    62,
+    60,
     "| f                | to the next matching character on the line                     |",
   ],
   [
-    63,
+    61,
     "| t                | to just before the next matching character on the line         |",
   ],
   [
-    64,
+    62,
     "| F                | to the previous matching character on the line                 |",
   ],
   [
-    65,
+    63,
     "| T                | to just after the previous matching character on the line      |",
   ],
   [
-    66,
+    64,
     "| ;                | repeat the last find                                           |",
   ],
   [
-    67,
+    65,
     "| ,                | repeat the last find in the opposite direction                 |",
   ],
 ] as const;
@@ -285,22 +277,17 @@ test("the keymap table wraps like any MdRow and the Cursor walks it (§3.2)", as
     .toBeGreaterThan(1);
 });
 
-test("a fresh visit to / shows no dialog, records the keymaps as seen, and no later visit shows it (§16.1)", async ({
+test("a fresh visit to / shows no notice, records the keymaps as seen, and no later visit shows it (§16.1)", async ({
   page,
 }) => {
-  await boot(page, { stored: { helpSeen: false } });
-  const dialog = page.locator("dialog[data-help]");
-  await expect(dialog).toBeHidden();
-  await expectHelpSeen(page);
-
-  await page.keyboard.press("?");
-  await expect(dialog).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(dialog).toBeHidden();
+  await boot(page, { stored: { noticeSeen: false } });
+  const notice = page.locator("[data-notice]");
+  await expect(notice).toBeHidden();
+  await expectNoticeSeen(page);
 
   await reload(page);
-  await expect(dialog).toBeHidden();
+  await expect(notice).toBeHidden();
 
   await gotoRoute(page, "/long");
-  await expect(dialog).toBeHidden();
+  await expect(notice).toBeHidden();
 });

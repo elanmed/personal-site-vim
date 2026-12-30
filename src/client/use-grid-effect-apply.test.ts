@@ -169,14 +169,6 @@ describe("#applyGridEffects", () => {
     ]);
   });
 
-  it("marks help seen in storage", () => {
-    const scene = effectsScene({ reducedMotion: false });
-
-    scene.apply([{ type: "mark-help-seen" }]);
-
-    assert.deepEqual(scene.storage.writes, [["helpSeen", "true"]]);
-  });
-
   it("hands a glide-cursor effect to the glide callback", () => {
     const scene = effectsScene({ reducedMotion: false });
 

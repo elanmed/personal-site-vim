@@ -10,7 +10,6 @@ export function reflowAction(context: GridContext | null): ReflowAction | null {
 }
 
 interface ReflowFields<Scroll> {
-  helpOpen: boolean;
   scrollRef: { current: Scroll | null };
   contextAt: (scroll: Scroll) => GridContext | null;
   layoutStore: { flush: (effects: LayoutEffects) => void };
@@ -22,9 +21,7 @@ interface ReflowOptions<Scroll> extends ReflowFields<Scroll> {
 }
 
 export function gridReflow<Scroll>(options: ReflowOptions<Scroll>): void {
-  const { helpOpen, scrollRef, contextAt, layoutStore, measure, dispatch } =
-    options;
-  if (helpOpen) return;
+  const { scrollRef, contextAt, layoutStore, measure, dispatch } = options;
 
   layoutStore.flush({
     measure,
@@ -46,7 +43,6 @@ interface UseGridReflowOptions extends ReflowFields<HTMLDivElement> {
 
 export function useGridReflow({
   layoutStore,
-  helpOpen,
   scrollRef,
   contextAt,
   virtualizer,
@@ -54,7 +50,6 @@ export function useGridReflow({
 }: UseGridReflowOptions): void {
   useLayoutEffect(() => {
     gridReflow({
-      helpOpen,
       scrollRef,
       contextAt,
       layoutStore,
@@ -65,5 +60,5 @@ export function useGridReflow({
         store.dispatch(action);
       },
     });
-  }, [layoutStore, contextAt, virtualizer, helpOpen, store]);
+  }, [layoutStore, contextAt, virtualizer, store]);
 }

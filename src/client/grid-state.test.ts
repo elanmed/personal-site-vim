@@ -31,7 +31,6 @@ interface StateOptions {
   pointerDown?: Point | null;
   pending?: string;
   message?: string | null;
-  helpOpen?: boolean;
   lastFind?: LastFind | null;
 }
 
@@ -78,7 +77,6 @@ function makeState(options: StateOptions): GridState {
     pointerDown: options.pointerDown ?? null,
     pending: options.pending ?? "",
     message: options.message === undefined ? null : options.message,
-    helpOpen: options.helpOpen ?? false,
     lastFind: options.lastFind ?? null,
   };
 }
@@ -104,23 +102,21 @@ function dispatchOf(
 
 describe("#initialState", () => {
   it("starts with no pending, message or pointer", () => {
-    assert.deepEqual(initialState({ mdCursor: cursor(1, 2), helpOpen: true }), {
+    assert.deepEqual(initialState({ mdCursor: cursor(1, 2) }), {
       mdCursor: cursor(1, 2),
       pointerDown: null,
       pending: "",
       message: null,
-      helpOpen: true,
       lastFind: null,
     });
   });
 
   it("starts with no cursor on a coarse pointer", () => {
-    assert.deepEqual(initialState({ mdCursor: null, helpOpen: false }), {
+    assert.deepEqual(initialState({ mdCursor: null }), {
       mdCursor: null,
       pointerDown: null,
       pending: "",
       message: null,
-      helpOpen: false,
       lastFind: null,
     });
   });
@@ -291,16 +287,16 @@ describe("#reducer", () => {
     });
 
     it("drops a stray count and runs the action", () => {
-      const result = dispatchOf(makeState({ pending: "3" }), {
+      const result = dispatchOf(makeState({ pending: "3g" }), {
         type: "press",
-        press: key("?"),
+        press: key("t"),
         repeat: false,
         context: contextOf([rowOf("abcd")]),
       });
 
       assert.deepEqual(result, {
-        state: makeState({ helpOpen: true }),
-        effects: [],
+        state: makeState({}),
+        effects: [{ type: "toggle-theme" }],
       });
     });
 
@@ -1340,87 +1336,14 @@ describe("#reducer", () => {
 
   describe("when an action key repeats", () => {
     it("does not act on the repeat", () => {
-      const result = dispatchOf(makeState({}), {
+      const result = dispatchOf(makeState({ pending: "g" }), {
         type: "press",
-        press: key("?"),
+        press: key("f"),
         repeat: true,
         context: contextOf([rowOf("abcd")]),
       });
 
       assert.deepEqual(result, { state: makeState({}), effects: [] });
-    });
-  });
-
-  describe("when the help key is pressed outside help", () => {
-    it("opens the help dialog", () => {
-      const result = dispatchOf(makeState({}), {
-        type: "press",
-        press: key("?"),
-        repeat: false,
-        context: contextOf([rowOf("abcd")]),
-      });
-
-      assert.deepEqual(result, {
-        state: makeState({ helpOpen: true }),
-        effects: [],
-      });
-    });
-  });
-
-  describe("when help is open", () => {
-    it("closes on Esc, clears pending and marks help seen", () => {
-      const result = dispatchOf(makeState({ pending: "g", helpOpen: true }), {
-        type: "press",
-        press: key("Escape"),
-        repeat: false,
-        context: contextOf([rowOf("abcd")]),
-      });
-
-      assert.deepEqual(result, {
-        state: makeState({}),
-        effects: [{ type: "mark-help-seen" }],
-      });
-    });
-
-    it("closes on ? and marks help seen", () => {
-      const result = dispatchOf(makeState({ helpOpen: true }), {
-        type: "press",
-        press: key("?"),
-        repeat: false,
-        context: contextOf([rowOf("abcd")]),
-      });
-
-      assert.deepEqual(result, {
-        state: makeState({}),
-        effects: [{ type: "mark-help-seen" }],
-      });
-    });
-
-    it("ignores a repeat of ?", () => {
-      const state = makeState({ helpOpen: true });
-
-      const result = dispatchOf(state, {
-        type: "press",
-        press: key("?"),
-        repeat: true,
-        context: contextOf([rowOf("abcd")]),
-      });
-
-      assert.deepEqual(result, { state, effects: [] });
-    });
-
-    it("clears the message on an unbound key without acting", () => {
-      const result = dispatchOf(makeState({ helpOpen: true, message: "old" }), {
-        type: "press",
-        press: key("j"),
-        repeat: false,
-        context: contextOf([rowOf("abcd")]),
-      });
-
-      assert.deepEqual(result, {
-        state: makeState({ helpOpen: true }),
-        effects: [],
-      });
     });
   });
 
@@ -1587,25 +1510,6 @@ describe("#reducer", () => {
       });
     });
 
-    it("ignores a click while help is open", () => {
-      const state = makeState({
-        mdCursor: cursor(0, 1),
-        pointerDown: { x: 55, y: 0 },
-        helpOpen: true,
-      });
-
-      const result = dispatchOf(state, {
-        type: "click",
-        point: { x: 55, y: 0 },
-        context: contextOf([rowOf("abcd")]),
-      });
-
-      assert.deepEqual(result, {
-        state: makeState({ mdCursor: cursor(0, 1), helpOpen: true }),
-        effects: [],
-      });
-    });
-
     it("follows the link under the clicked cell", () => {
       const rows = [
         linkedRowOf([
@@ -1717,13 +1621,12 @@ describe("#reducer", () => {
   });
 
   describe("when the pointer becomes coarse", () => {
-    it("drops the cursor and closes the help dialog, clearing the pending keys, message and pointer", () => {
+    it("drops the cursor, clearing the pending keys, message and pointer", () => {
       const state = makeState({
         mdCursor: cursor(1, 2),
         pointerDown: { x: 5, y: 5 },
         pending: "g",
         message: "no link under cursor",
-        helpOpen: true,
       });
 
       const result = dispatchOf(state, { type: "cursor-mode", mdCursor: null });
@@ -1774,28 +1677,6 @@ describe("#reducer", () => {
       assert.deepEqual(result, { state, effects: [] });
     });
   });
-
-  describe("when the dialog closes itself", () => {
-    it("clears pending and marks help seen", () => {
-      const result = dispatchOf(makeState({ pending: "g", helpOpen: true }), {
-        type: "help-closed",
-      });
-
-      assert.deepEqual(result, {
-        state: makeState({}),
-        effects: [{ type: "mark-help-seen" }],
-      });
-    });
-
-    it("does nothing when help is already closed", () => {
-      const state = makeState({});
-
-      const result = dispatchOf(state, { type: "help-closed" });
-
-      assert.equal(result.state, state);
-      assert.deepEqual(result.effects, []);
-    });
-  });
 });
 
 describe("#interruptsGlide", () => {
@@ -1814,28 +1695,25 @@ describe("#interruptsGlide", () => {
     });
   });
 
-  describe("when a pointer down, a scroll settling or a help close lands", () => {
+  describe("when a pointer down or a scroll settling lands", () => {
     it("leaves the glide alone", () => {
       const actions: GridAction[] = [
         { type: "pointer-down", point: { x: 0, y: 0 } },
         { type: "scroll-settled", context },
-        { type: "help-closed" },
       ];
 
-      assert.deepEqual(actions.map(interruptsGlide), [false, false, false]);
+      assert.deepEqual(actions.map(interruptsGlide), [false, false]);
     });
   });
 });
 
 describe("#selectPressHandled", () => {
   it("is true for a bound motion and action key", () => {
-    const state = makeState({});
-
     assert.deepEqual(
       [
-        selectPressHandled(state, key("j")),
-        selectPressHandled(state, key("?")),
-        selectPressHandled(state, key(";")),
+        selectPressHandled(makeState({}), key("j")),
+        selectPressHandled(makeState({ pending: "g" }), key("t")),
+        selectPressHandled(makeState({}), key(";")),
       ],
       [true, true, true],
     );
@@ -1851,8 +1729,10 @@ describe("#selectPressHandled", () => {
         selectPressHandled(state, key("f")),
         selectPressHandled(state, key("3")),
         selectPressHandled(state, key("x")),
+        selectPressHandled(state, key("?")),
+        selectPressHandled(state, key("Escape")),
       ],
-      [false, false, false, false, false],
+      [false, false, false, false, false, false, false],
     );
   });
 
@@ -1865,19 +1745,6 @@ describe("#selectPressHandled", () => {
         selectPressHandled(state, key("ArrowDown")),
       ],
       [true, true],
-    );
-  });
-
-  it("is true for the help keys and false for the rest while help is open", () => {
-    const state = makeState({ helpOpen: true });
-
-    assert.deepEqual(
-      [
-        selectPressHandled(state, key("Escape")),
-        selectPressHandled(state, key("?")),
-        selectPressHandled(state, key("j")),
-      ],
-      [true, true, false],
     );
   });
 

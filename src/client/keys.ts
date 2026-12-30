@@ -26,8 +26,7 @@ export const KEYMAP_GROUPS = [
 
 export type KeymapGroup = (typeof KEYMAP_GROUPS)[number];
 
-export type AppAction =
-  "follow-link" | "toggle-theme" | "toggle-help" | "close-help";
+export type AppAction = "follow-link" | "toggle-theme";
 
 export const REPEAT_ACTIONS = ["repeat-find", "repeat-find-reversed"] as const;
 
@@ -44,21 +43,9 @@ export interface KeymapEntry {
 
 export const KEYMAP: KeymapEntry[] = [
   {
-    keys: ["Esc"],
-    action: "close-help",
-    description: "close the help dialog",
-    group: "app",
-  },
-  {
     keys: ["gt"],
     action: "toggle-theme",
     description: "toggle the light and dark theme",
-    group: "app",
-  },
-  {
-    keys: ["?"],
-    action: "toggle-help",
-    description: "toggle the help dialog",
     group: "app",
   },
   {
@@ -438,20 +425,6 @@ export function resolveKey(options: ResolveOptions): KeyResolution {
 
 export function pendingFindMotion(pending: string): FindMotion | null {
   return findAwaiting(splitPending(pending).partial);
-}
-
-export function resolveHelpKey(
-  label: string,
-): "close-help" | "toggle-help" | null {
-  const resolution = resolveKey({ pending: "", label });
-  if (resolution.kind !== "action") return null;
-  if (
-    resolution.action !== "close-help" &&
-    resolution.action !== "toggle-help"
-  ) {
-    return null;
-  }
-  return resolution.action;
 }
 
 function resolveBinding(options: {

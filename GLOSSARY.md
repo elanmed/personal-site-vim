@@ -86,11 +86,11 @@ A number typed before a **Motion** in normal mode, either an address (**MdRow**'
 _Avoid_: Number, digit, prefix
 
 **Keymaps**:
-The site's normal-mode bindings as a reader sees them: each entry a keys label, the action it performs and a one-line description, grouped App, Move, Word, Line, Scroll, Links, Find — what the help dialog shows and the homepage repeats as markdown.
+The site's normal-mode bindings as a reader sees them: each entry a keys label, the action it performs and a one-line description, grouped App, Move, Word, Line, Scroll, Links, Find — the homepage repeats them as markdown.
 _Avoid_: help text, cheatsheet, keybindings
 
 **Grid state**:
-The grid's interaction state — **MdCursor**, pending key sequence, **Last find**, message, help open, pointer down — with the actions that change it and the reducer that returns the next state from an action and the current **ScreenRows**. A listener beside the reducer turns `(action, previous, next)` into a list of **Grid effects**; the store's `dispatch` reduces, notifies and runs the listener. The state owns no layout and touches no DOM.
+The grid's interaction state — **MdCursor**, pending key sequence, **Last find**, message, pointer down — with the actions that change it and the reducer that returns the next state from an action and the current **ScreenRows**. A listener beside the reducer turns `(action, previous, next)` into a list of **Grid effects**; the store's `dispatch` reduces, notifies and runs the listener. The state owns no layout and touches no DOM.
 _Avoid_: slice, session, app state
 
 **Grid effect**:
@@ -110,6 +110,10 @@ _Avoid_: resize, re-layout
 
 **Route**:
 The URL path a source file serves at, derived from its path with no extension: `index` → `/`, `blog/index` → `/blog`, `blog/post` → `/blog/post`; no trailing slash.
+
+**Notice**:
+The one-line first-visit message pinned bottom-center of the viewport: a paragraph saying the site is keyboard-navigable, gone on any key, any click or after ~8s, with `localStorage.noticeSeen` written on dismissal. It only shows on a non-homepage **Route** and a fine pointer, and the grid stays live while it shows.
+_Avoid_: toast, hint, banner, tooltip
 
 **Page artifact**:
 One **Document** as the build emits it: the page JSON (`title`, `description`, `lines`) under `dist/pages/` and the raw markdown copy under `dist/markdown/`, both mirroring the source path. One module owns the **Route** ↔ artifact mapping, the duplicate-route rule, and reading and writing both files.

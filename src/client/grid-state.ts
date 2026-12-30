@@ -27,7 +27,6 @@ import {
 import {
   isIgnoredPress,
   keyLabel,
-  resolveHelpKey,
   resolveKey,
   type KeyPress,
   type KeyResolution,
@@ -52,7 +51,6 @@ export interface GridState {
   pointerDown: Point | null;
   pending: string;
   message: string | null;
-  helpOpen: boolean;
   lastFind: LastFind | null;
 }
 
@@ -69,8 +67,7 @@ export type GridAction =
   | { type: "reflow"; context: GridContext }
   | { type: "pointer-down"; point: Point }
   | { type: "click"; point: Point; context: GridContext }
-  | { type: "cursor-mode"; mdCursor: MdCursor | null }
-  | { type: "help-closed" };
+  | { type: "cursor-mode"; mdCursor: MdCursor | null };
 
 export type GridEffect =
   | { type: "snap-scroll"; scrollTop: number }
@@ -79,7 +76,6 @@ export type GridEffect =
   | { type: "open-external"; url: string }
   | { type: "toggle-theme" }
   | { type: "persist-cursor"; mdCursor: MdCursor }
-  | { type: "mark-help-seen" }
   | GlideCursorEffect;
 
 export interface GlideCursorEffect {
@@ -95,14 +91,12 @@ export interface StatusWidths {
 
 export function initialState(options: {
   mdCursor: MdCursor | null;
-  helpOpen: boolean;
 }): GridState {
   return {
     mdCursor: options.mdCursor,
     pointerDown: null,
     pending: "",
     message: null,
-    helpOpen: options.helpOpen,
     lastFind: null,
   };
 }
@@ -121,15 +115,12 @@ export function reducer(state: GridState, action: GridAction): GridState {
         pointerDown: action.point,
         pending: state.pending,
         message: state.message,
-        helpOpen: state.helpOpen,
         lastFind: state.lastFind,
       };
     case "click":
       return unchanged(state, clickState(state, action));
     case "cursor-mode":
       return unchanged(state, cursorModeState(state, action.mdCursor));
-    case "help-closed":
-      return unchanged(state, helpClosedState(state));
   }
 }
 
@@ -159,9 +150,6 @@ export function selectPressHandled(state: GridState, press: KeyPress): boolean {
   if (state.mdCursor === null || isIgnoredPress(press)) return false;
 
   const label = keyLabel(press);
-
-  if (state.helpOpen) return resolveHelpKey(label) !== null;
-
   const resolution = resolveKey({ pending: state.pending, label });
 
   return (
@@ -202,7 +190,6 @@ export function selectStatusText(
 
 type PressDecision =
   | { kind: "ignored" }
-  | { kind: "help"; closes: boolean }
   | {
       kind: "normal";
       label: string;
@@ -221,16 +208,6 @@ function pressDecision(
   if (isIgnoredPress(action.press)) return { kind: "ignored" };
 
   const label = keyLabel(action.press);
-
-  if (state.helpOpen) {
-    const helpAction = resolveHelpKey(label);
-
-    return {
-      kind: "help",
-      closes:
-        helpAction !== null && !(helpAction === "toggle-help" && action.repeat),
-    };
-  }
 
   return {
     kind: "normal",
@@ -251,17 +228,6 @@ function pressState(
 
   if (decision.kind === "ignored") return state;
 
-  if (decision.kind === "help") {
-    return {
-      mdCursor: state.mdCursor,
-      pointerDown: state.pointerDown,
-      pending: decision.closes ? "" : state.pending,
-      message: null,
-      helpOpen: decision.closes ? false : state.helpOpen,
-      lastFind: state.lastFind,
-    };
-  }
-
   const { settled, resolution, repeat } = decision;
 
   if (resolution.kind === "pending") {
@@ -270,7 +236,6 @@ function pressState(
       pointerDown: state.pointerDown,
       pending: resolution.pending,
       message: null,
-      helpOpen: state.helpOpen,
       lastFind: state.lastFind,
     };
   }
@@ -281,7 +246,6 @@ function pressState(
       pointerDown: state.pointerDown,
       pending: "",
       message: resolution.message,
-      helpOpen: state.helpOpen,
       lastFind: state.lastFind,
     };
   }
@@ -293,18 +257,6 @@ function pressState(
         pointerDown: state.pointerDown,
         pending: "",
         message: null,
-        helpOpen: state.helpOpen,
-        lastFind: state.lastFind,
-      };
-    }
-
-    if (resolution.action === "toggle-help") {
-      return {
-        mdCursor: settled.mdCursor,
-        pointerDown: state.pointerDown,
-        pending: "",
-        message: null,
-        helpOpen: !state.helpOpen,
         lastFind: state.lastFind,
       };
     }
@@ -319,7 +271,6 @@ function pressState(
         pointerDown: state.pointerDown,
         pending: "",
         message: target === undefined ? NO_LINK_MESSAGE : null,
-        helpOpen: state.helpOpen,
         lastFind: state.lastFind,
       };
     }
@@ -329,7 +280,6 @@ function pressState(
       pointerDown: state.pointerDown,
       pending: "",
       message: null,
-      helpOpen: state.helpOpen,
       lastFind: state.lastFind,
     };
   }
@@ -340,7 +290,6 @@ function pressState(
       pointerDown: state.pointerDown,
       pending: "",
       message: null,
-      helpOpen: state.helpOpen,
       lastFind: state.lastFind,
     };
   }
@@ -354,7 +303,6 @@ function pressState(
         pointerDown: state.pointerDown,
         pending: "",
         message: NO_PREVIOUS_FIND_MESSAGE,
-        helpOpen: state.helpOpen,
         lastFind: state.lastFind,
       };
     }
@@ -374,7 +322,6 @@ function pressState(
       pointerDown: state.pointerDown,
       pending: "",
       message: found === null ? noMatchMessage(find.char) : null,
-      helpOpen: state.helpOpen,
       lastFind: find.lastFind,
     };
   }
@@ -396,7 +343,6 @@ function pressState(
     pointerDown: state.pointerDown,
     pending: "",
     message: null,
-    helpOpen: state.helpOpen,
     lastFind: state.lastFind,
   };
 }
@@ -416,7 +362,6 @@ function clickDecision(
   state: GridState,
   action: { point: Point; context: GridContext },
 ): ClickDecision {
-  if (state.helpOpen) return { kind: "blocked" };
   if (isDrag(state.pointerDown, action.point)) return { kind: "blocked" };
 
   if (state.mdCursor === null) {
@@ -471,7 +416,6 @@ function clickState(
       pointerDown: null,
       pending: state.pending,
       message: state.message,
-      helpOpen: state.helpOpen,
       lastFind: state.lastFind,
     };
   }
@@ -482,7 +426,6 @@ function clickState(
       pointerDown: null,
       pending: state.pending,
       message: state.message,
-      helpOpen: state.helpOpen,
       lastFind: state.lastFind,
     };
   }
@@ -492,7 +435,6 @@ function clickState(
     pointerDown: null,
     pending: "",
     message: state.message,
-    helpOpen: state.helpOpen,
     lastFind: state.lastFind,
   };
 }
@@ -518,7 +460,6 @@ function withMdCursor(state: GridState, mdCursor: MdCursor): GridState {
     pointerDown: state.pointerDown,
     pending: state.pending,
     message: state.message,
-    helpOpen: state.helpOpen,
     lastFind: state.lastFind,
   };
 }
@@ -532,20 +473,6 @@ function cursorModeState(
     pointerDown: null,
     pending: "",
     message: null,
-    helpOpen: mdCursor === null ? false : state.helpOpen,
-    lastFind: state.lastFind,
-  };
-}
-
-function helpClosedState(state: GridState): GridState {
-  if (!state.helpOpen && state.pending === "") return state;
-
-  return {
-    mdCursor: state.mdCursor,
-    pointerDown: state.pointerDown,
-    pending: "",
-    message: state.message,
-    helpOpen: false,
     lastFind: state.lastFind,
   };
 }
@@ -572,8 +499,6 @@ function actionEffects(
       return clickEffects(previous, action);
     case "cursor-mode":
       return [];
-    case "help-closed":
-      return previous === next ? [] : [{ type: "mark-help-seen" }];
   }
 }
 
@@ -587,10 +512,6 @@ function pressEffects(
   const decision = pressDecision(previous, action);
 
   if (decision.kind === "ignored") return [];
-
-  if (decision.kind === "help") {
-    return decision.closes ? [{ type: "mark-help-seen" }] : [];
-  }
 
   const { settled, resolution, repeat } = decision;
   const effects: GridEffect[] = [...settled.effects];
@@ -814,7 +735,6 @@ function sameState(a: GridState, b: GridState): boolean {
     a.pointerDown === b.pointerDown &&
     a.pending === b.pending &&
     a.message === b.message &&
-    a.helpOpen === b.helpOpen &&
     sameLastFind(a.lastFind, b.lastFind)
   );
 }

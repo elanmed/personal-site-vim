@@ -1647,7 +1647,7 @@ test("a count addresses an MdRow with gg and G, clamping past the last row (§12
   await page.keyboard.press("9");
   await page.keyboard.press("9");
   await page.keyboard.press("G");
-  await expectStatus(page, "/  68:1    NORMAL");
+  await expectStatus(page, "/  66:1    NORMAL");
   expect(await cursorPosition(page)).toMatchObject({
     screenCol: 0,
     ch: "|",
@@ -1668,7 +1668,7 @@ test("0 alone stays line-start and absolute targets drop a count (§12.2)", asyn
   await expectStatus(page, "/   1:1    NORMAL");
 
   await page.keyboard.press("G");
-  await expectStatus(page, "/  68:1    NORMAL");
+  await expectStatus(page, "/  66:1    NORMAL");
 
   await page.keyboard.press("0");
   await page.keyboard.press("g");
@@ -1770,7 +1770,7 @@ test("windows Rows: the visible ones plus an overscan of 4 (§11.2)", async ({
   expect(await viewport(page)).toEqual({
     topRow: 0,
     visibleRows: 6,
-    totalRows: 251,
+    totalRows: 243,
     cols: 23,
   });
   const indices = await renderedRowIndices(page);
@@ -2780,13 +2780,13 @@ test.describe("on a coarse pointer", () => {
     await expectStatus(page, "/");
   });
 
-  test("every key is inert: no motion, no theme toggle, no help dialog (§12.4)", async ({
+  test("every key is inert: no motion, no theme toggle, no notice (§12.4)", async ({
     page,
   }) => {
     await boot(page, {
       path: "/long",
       colorScheme: "dark",
-      stored: { helpSeen: false },
+      stored: { noticeSeen: false },
     });
 
     for (const key of ["j", "l", "t", "?", "w", "G", "Control+d"]) {
@@ -2794,13 +2794,13 @@ test.describe("on a coarse pointer", () => {
     }
     await pressGt(page);
 
-    await expect(page.locator("dialog[data-help]")).toBeHidden();
+    await expect(page.locator("[data-notice]")).toHaveCount(0);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expectStatus(page, "/long");
     await expect(page.locator("[data-cursor]")).toHaveCount(0);
     expect(await storedState(page)).toEqual({
       theme: null,
-      helpSeen: null,
+      noticeSeen: null,
       cursor: null,
     });
   });
@@ -2822,7 +2822,7 @@ test.describe("on a coarse pointer", () => {
     await expect(page.locator("[data-cursor]")).toHaveCount(0);
     expect(await storedState(page)).toEqual({
       theme: null,
-      helpSeen: "true",
+      noticeSeen: "true",
       cursor: null,
     });
   });

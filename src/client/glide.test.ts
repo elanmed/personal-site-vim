@@ -89,18 +89,16 @@ describe("#shouldGlide", () => {
       shouldGlide({
         reducedMotion: false,
         coarsePointer: false,
-        helpOpen: false,
       }),
       true,
     );
   });
 
-  it("is false under reduced motion, on a coarse pointer or with the help dialog open", () => {
+  it("is false under reduced motion or on a coarse pointer", () => {
     assert.equal(
       shouldGlide({
         reducedMotion: true,
         coarsePointer: false,
-        helpOpen: false,
       }),
       false,
     );
@@ -108,15 +106,6 @@ describe("#shouldGlide", () => {
       shouldGlide({
         reducedMotion: false,
         coarsePointer: true,
-        helpOpen: false,
-      }),
-      false,
-    );
-    assert.equal(
-      shouldGlide({
-        reducedMotion: false,
-        coarsePointer: false,
-        helpOpen: true,
       }),
       false,
     );

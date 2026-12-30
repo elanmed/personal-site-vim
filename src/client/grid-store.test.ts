@@ -7,7 +7,6 @@ import { createGridStore } from "#src/client/grid-store.ts";
 function closedState(): GridState {
   return initialState({
     mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
-    helpOpen: false,
   });
 }
 
@@ -64,7 +63,10 @@ describe("#createGridStore", () => {
       },
     });
 
-    store.dispatch({ type: "help-closed" });
+    store.dispatch({
+      type: "cursor-mode",
+      mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+    });
 
     assert.equal(store.getState(), state);
     assert.deepEqual(seen, [state]);

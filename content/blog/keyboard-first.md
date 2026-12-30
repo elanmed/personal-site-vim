@@ -15,4 +15,4 @@ Every motion is a vim normal-mode key: `j` and `k` move by row, `h` and `l` by c
 
 `gf` follows the link under the cursor: internal links in the same tab, external ones in a new one. Clicking works too, for the mouse-inclined.
 
-Press `?` to open the keymap dialog. Start at [the blog list](/blog) or go [home](/).
+The keymaps are listed on [the homepage](/). Start at [the blog list](/blog) or go [home](/).

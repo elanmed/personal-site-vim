@@ -40,11 +40,12 @@ import {
 } from "#src/client/grid-state.ts";
 import { createGridStore } from "#src/client/grid-store.ts";
 import {
-  shouldAutoOpenHelp,
-  storeKeymapsSeenOnHomepage,
-} from "#src/client/help.ts";
+  NOTICE_SENTENCE,
+  storeNoticeSeenOnHomepage,
+} from "#src/client/notice.ts";
+import { useNotice } from "#src/client/use-notice.ts";
 import { createCoarsePointerStore } from "#src/client/pointer.ts";
-import { groupKeymap, pendingFindMotion } from "#src/client/keys.ts";
+import { pendingFindMotion } from "#src/client/keys.ts";
 import {
   activeLinkColumns,
   linkAt,
@@ -75,7 +76,6 @@ import {
 
 const OVERSCAN = 4;
 const NO_SCREEN_ROWS: ScreenRow[] = [];
-const HELP_SECTIONS = groupKeymap();
 const NO_ACTIVE_TARGETS: readonly string[] = [];
 
 interface FindHighlight {
@@ -87,6 +87,8 @@ function decodeRoute(pathname: string): string {
   const decoded = tryCatch(() => decodeURIComponent(pathname));
   return decoded.ok ? decoded.value : pathname;
 }
+
+const matchMedia = window.matchMedia.bind(window);
 
 interface Glide {
   fromPixel: Point;
@@ -121,9 +123,7 @@ export function Grid({ page }: GridProps) {
   );
   const applyRef = useRef<(effects: GridEffect[]) => void>(() => undefined);
   const [coarsePointerStore] = useState(() =>
-    createCoarsePointerStore({
-      matchMedia: (query) => window.matchMedia(query),
-    }),
+    createCoarsePointerStore({ matchMedia }),
   );
   const coarsePointer = useSyncExternalStore(
     coarsePointerStore.subscribe,
@@ -131,6 +131,11 @@ export function Grid({ page }: GridProps) {
   );
   const route = decodeRoute(window.location.pathname);
   const [glide, setGlide] = useState<Glide | null>(null);
+  const noticeShown = useNotice({
+    storage: window.localStorage,
+    matchMedia,
+    route,
+  });
   const [store] = useState(() =>
     createGridStore({
       initialState: initialState({
@@ -138,11 +143,6 @@ export function Grid({ page }: GridProps) {
           coarsePointer,
           mdRows: page.lines,
           storage: window.localStorage,
-        }),
-        helpOpen: shouldAutoOpenHelp({
-          storage: window.localStorage,
-          matchMedia: (query) => window.matchMedia(query),
-          route,
         }),
       }),
       listener: (action, previous, next) => {
@@ -153,11 +153,10 @@ export function Grid({ page }: GridProps) {
   );
   const state = useSyncExternalStore(store.subscribe, store.getState);
   const mdCursor = state.mdCursor;
-  const helpOpen = state.helpOpen;
   const [hoveredTarget, setHoveredTarget] = useState<string | null>(null);
 
   useLayoutEffect(() => {
-    storeKeymapsSeenOnHomepage({ storage: window.localStorage, route });
+    storeNoticeSeenOnHomepage({ storage: window.localStorage, route });
   }, [route]);
 
   useGridCursorMode({
@@ -220,7 +219,6 @@ export function Grid({ page }: GridProps) {
         !shouldGlide({
           reducedMotion: prefersReducedMotion(),
           coarsePointer,
-          helpOpen,
         })
       ) {
         return;
@@ -240,10 +238,6 @@ export function Grid({ page }: GridProps) {
     screenRows,
   });
 
-  const closeHelp = useCallback(() => {
-    store.dispatch({ type: "help-closed" });
-  }, [store]);
-
   const endGlide = useCallback(() => {
     setGlide(null);
   }, []);
@@ -258,9 +252,8 @@ export function Grid({ page }: GridProps) {
   });
 
   useEffect(() => {
-    if (helpOpen) return;
     containerRef.current?.focus();
-  }, [helpOpen]);
+  }, []);
 
   const findHighlight = useMemo((): FindHighlight | null => {
     if (mdCursor === null) return null;
@@ -288,7 +281,6 @@ export function Grid({ page }: GridProps) {
 
   useGridReflow({
     layoutStore,
-    helpOpen,
     scrollRef,
     contextAt,
     virtualizer,
@@ -297,7 +289,6 @@ export function Grid({ page }: GridProps) {
 
   const topRow = useGridScroll({
     scrollRef,
-    helpOpen,
     contextAt,
     store,
     endGlide,
@@ -438,7 +429,7 @@ export function Grid({ page }: GridProps) {
         {selectStatusText(state, { route, widths })}
         <span data-status-pending="">{state.pending}</span>
       </div>
-      <HelpDialog open={helpOpen} onClose={closeHelp} />
+      {noticeShown ? <p data-notice="">{NOTICE_SENTENCE}</p> : null}
     </div>
   );
 }
@@ -687,67 +678,5 @@ function GlideOverlay({ glide, geometry, ch, onLanded }: GlideOverlayProps) {
     >
       {ch}
     </span>
-  );
-}
-
-interface HelpDialogProps {
-  open: boolean;
-  onClose: () => void;
-}
-
-function HelpDialog({ open, onClose }: HelpDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement | null>(null);
-
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    if (dialog === null) return;
-
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
-
-  const syncClosed = () => {
-    if (dialogRef.current?.open === true) return;
-    onClose();
-  };
-
-  return (
-    <dialog
-      ref={dialogRef}
-      data-help=""
-      onClose={syncClosed}
-      onClick={(event) => {
-        const dialog = dialogRef.current;
-        if (dialog === null) return;
-
-        const box = dialog.getBoundingClientRect();
-        const inside =
-          event.clientX >= box.left &&
-          event.clientX <= box.right &&
-          event.clientY >= box.top &&
-          event.clientY <= box.bottom;
-        if (!inside) onClose();
-      }}
-    >
-      <h1 data-help-heading="">Keymaps</h1>
-      <p data-help-intro="">
-        This site is navigated with vim normal-mode keybindings - or a mouse if
-        you prefer!
-      </p>
-      {HELP_SECTIONS.map((section) => (
-        <div key={section.group} data-help-group={section.group}>
-          <h2>{section.heading}</h2>
-          {section.entries.map((entry) => {
-            const keysLabel = entry.keys.join("/");
-            return (
-              <div key={keysLabel} data-help-row="">
-                <span data-help-keys="">{keysLabel}</span>
-                <span data-help-description="">{entry.description}</span>
-              </div>
-            );
-          })}
-        </div>
-      ))}
-    </dialog>
   );
 }

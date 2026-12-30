@@ -6,7 +6,6 @@ import {
   type SnapScrollBox,
 } from "#src/client/geometry.ts";
 import type { GlideCursorEffect, GridEffect } from "#src/client/grid-state.ts";
-import { storeHelpSeen } from "#src/client/help.ts";
 import type { LinkBrowser } from "#src/client/links.ts";
 import { toggleTheme } from "#src/client/theme.ts";
 
@@ -60,9 +59,6 @@ export function applyGridEffects(
           storage: options.storage,
           mdCursor: effect.mdCursor,
         });
-        break;
-      case "mark-help-seen":
-        storeHelpSeen({ storage: options.storage });
         break;
       case "glide-cursor":
         options.glideCursor(effect);

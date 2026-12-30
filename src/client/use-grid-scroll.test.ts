@@ -103,7 +103,6 @@ interface ScrollListenersScene {
 }
 
 interface ScrollListenersSceneOptions {
-  helpOpen?: boolean;
   contextAt?: () => GridContext | null;
 }
 
@@ -129,7 +128,6 @@ function scrollListenersScene(
         removeEventListener: glideEvents.removeEventListener,
       },
       timers: clock.timers,
-      helpOpen: options.helpOpen === true,
       contextAt: options.contextAt ?? (() => CONTEXT),
       publishTopRow: (context) => {
         published.push(context);
@@ -217,22 +215,6 @@ describe("#gridScrollListeners", () => {
     assert.deepEqual(scene.glideEvents.removed, ["wheel", "touchmove"]);
   });
 
-  it("leaves the listeners off and settles nothing while help is open", () => {
-    const scene = scrollListenersScene({ helpOpen: true });
-
-    scene.scrollEvents.fire("scroll");
-    scene.scrollEvents.fire("scrollend");
-    scene.glideEvents.fire("wheel");
-
-    assert.deepEqual(scene.scrollEvents.added, []);
-    assert.deepEqual(scene.glideEvents.added, []);
-    assert.deepEqual(scene.clock.delays, []);
-    assert.deepEqual(scene.published, []);
-    assert.deepEqual(scene.settled, []);
-    assert.deepEqual(scene.calls, []);
-    scene.cleanup();
-  });
-
   it("ends the glide on wheel and touchmove", () => {
     const scene = scrollListenersScene();
 
@@ -250,7 +232,6 @@ interface ScrollChangeScene {
 }
 
 interface ScrollChangeSceneOptions {
-  helpOpen: boolean;
   context: GridContext | null;
 }
 
@@ -263,7 +244,6 @@ function scrollChangeScene(
   gridScrollPublishAndSettle(
     { scrollTop: 40 },
     {
-      helpOpen: options.helpOpen,
       contextAt: () => options.context,
       publishTopRow: (context) => {
         published.push(context);
@@ -279,21 +259,14 @@ function scrollChangeScene(
 
 describe("#gridScrollPublishAndSettle", () => {
   it("publishes and settles for the current context", () => {
-    assert.deepEqual(scrollChangeScene({ helpOpen: false, context: CONTEXT }), {
+    assert.deepEqual(scrollChangeScene({ context: CONTEXT }), {
       published: [CONTEXT],
       settled: [CONTEXT],
     });
   });
 
-  it("publishes without settling while help is open", () => {
-    assert.deepEqual(scrollChangeScene({ helpOpen: true, context: CONTEXT }), {
-      published: [CONTEXT],
-      settled: [],
-    });
-  });
-
   it("does nothing when there is no context yet", () => {
-    assert.deepEqual(scrollChangeScene({ helpOpen: false, context: null }), {
+    assert.deepEqual(scrollChangeScene({ context: null }), {
       published: [],
       settled: [],
     });

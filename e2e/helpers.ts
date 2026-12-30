@@ -12,12 +12,12 @@ export const TALL_WIDE_WINDOW: WindowSize = { width: 1280, height: 1200 };
 
 interface StoredSeed {
   theme?: string;
-  helpSeen?: boolean;
+  noticeSeen?: boolean;
 }
 
 interface StoredSnapshot {
   theme: string | null;
-  helpSeen: string | null;
+  noticeSeen: string | null;
   cursor: string | null;
 }
 
@@ -36,7 +36,7 @@ export interface CursorPosition {
 
 async function seedStoredState(page: Page, stored: StoredSeed) {
   const entries: [string, string][] = [];
-  if (stored.helpSeen !== false) entries.push(["helpSeen", "true"]);
+  if (stored.noticeSeen !== false) entries.push(["noticeSeen", "true"]);
   if (stored.theme !== undefined) entries.push(["theme", stored.theme]);
 
   await page.addInitScript((pairs) => {
@@ -83,14 +83,14 @@ export async function pressGt(page: Page): Promise<void> {
 export async function storedState(page: Page): Promise<StoredSnapshot> {
   return page.evaluate(() => ({
     theme: localStorage.getItem("theme"),
-    helpSeen: localStorage.getItem("helpSeen"),
+    noticeSeen: localStorage.getItem("noticeSeen"),
     cursor: localStorage.getItem("cursor"),
   }));
 }
 
-export async function expectHelpSeen(page: Page) {
+export async function expectNoticeSeen(page: Page) {
   await expect
-    .poll(async () => (await storedState(page)).helpSeen)
+    .poll(async () => (await storedState(page)).noticeSeen)
     .toBe("true");
 }
 

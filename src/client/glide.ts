@@ -38,7 +38,6 @@ export function glideTransform(offset: Point): string {
 export function shouldGlide(options: {
   reducedMotion: boolean;
   coarsePointer: boolean;
-  helpOpen: boolean;
 }): boolean {
-  return !options.reducedMotion && !options.coarsePointer && !options.helpOpen;
+  return !options.reducedMotion && !options.coarsePointer;
 }
