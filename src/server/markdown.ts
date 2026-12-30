@@ -75,7 +75,11 @@ function linkTargetsByOffset(
       );
       if (destination === undefined) return;
 
-      const target = linkTarget(destination.text, linkContext);
+      const destinationText = inline.source.slice(
+        destination.startIndex,
+        destination.endIndex,
+      );
+      const target = linkTarget(destinationText, linkContext);
       if (target === undefined) return;
 
       const start = inline.offset + node.startIndex;
@@ -109,6 +113,7 @@ export function inlineSpans(source: string): TextSpan[] {
 interface ParsedInline {
   tree: Parser.Tree;
   offset: number;
+  source: string;
 }
 
 // Each `inline` node is parsed on its own: a parse spanning the whole document
@@ -129,14 +134,41 @@ function parseInlines(text: string, blockTree: Parser.Tree): ParsedInline[] {
 
 function parseInline(text: string, node: Parser.SyntaxNode): ParsedInline {
   const source = text.slice(node.startIndex, node.endIndex);
+  const parseInput = separateDigitsFromUnderscores(source);
   const ranges = rangesWithout(node).map((range) => relativeRange(range, node));
 
   const tree =
     ranges.length === 0
-      ? inlineParser.parse(source)
-      : inlineParser.parse(source, undefined, { includedRanges: ranges });
+      ? inlineParser.parse(parseInput)
+      : inlineParser.parse(parseInput, undefined, { includedRanges: ranges });
 
-  return { tree, offset: node.startIndex };
+  return { tree, offset: node.startIndex, source };
+}
+
+// The inline grammar's `_digits` token (`/[0-9][0-9_]*/`) swallows an
+// underscore right after a digit, so `_September 14, 2022_` never closes its
+// emphasis. Parsing a same-length copy with that digit read as a letter keeps
+// every offset while letting the underscore close; the rendered chars and link
+// destinations still come from `source`.
+function separateDigitsFromUnderscores(source: string): string {
+  const chars = source.split("");
+
+  for (let index = 1; index < chars.length; index++) {
+    const current = chars[index];
+    const previous = chars[index - 1];
+    assertAtBuildtime(current !== undefined);
+    assertAtBuildtime(previous !== undefined);
+
+    if (current === "_" && isDigit(previous)) {
+      chars[index - 1] = "a";
+    }
+  }
+
+  return chars.join("");
+}
+
+function isDigit(ch: string): boolean {
+  return ch >= "0" && ch <= "9";
 }
 
 function relativeRange(

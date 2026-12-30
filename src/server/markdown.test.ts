@@ -165,6 +165,12 @@ describe("#parseDocument", () => {
       ]);
     });
 
+    it("closes underscore emphasis whose delimiter follows a digit", () => {
+      assert.deepEqual(painted("_November 8, 2022_\n"), [
+        "punctuation.delimiter[_] markup.italic[November 8, 2022] punctuation.delimiter[_]",
+      ]);
+    });
+
     it("keeps an earlier paragraph's emphasis when a later paragraph has an unpaired delimiter", () => {
       assert.deepEqual(painted('*Nov eight*\n\nA "*" here.\n'), [
         "punctuation.delimiter[*] markup.italic[Nov eight] punctuation.delimiter[*]",
@@ -186,6 +192,12 @@ describe("#parseDocument", () => {
     it("paints the brackets punctuation.delimiter, the label label and the destination url", () => {
       assert.deepEqual(painted('[lab](dest "title")\n'), [
         'punctuation.delimiter[[] markup.link.label[lab] punctuation.delimiter[](] markup.link.url[dest] text[ ] punctuation.delimiter["] text[title] punctuation.delimiter[")]',
+      ]);
+    });
+
+    it("keeps the destination text when a digit sits before an underscore", () => {
+      assert.deepEqual(linked("[x](https://example.com/a_1_b)\n", REL_PATH), [
+        "https://example.com/a_1_b[[x](https://example.com/a_1_b)]",
       ]);
     });
   });
