@@ -62,7 +62,7 @@ The build panics rather than skipping: a component the compiler cannot compile f
 
 ## Out of Scope
 
-- Swapping the runtime to React. The compiler-runtime caveat and the two-plugin recipe are the only things it would simplify, it does not touch the virtualizer incompatibility, and it reopens a settled runtime decision while putting the measurement, readiness-marker and scroll-geometry assumptions at risk under concurrent rendering.
+- Swapping the runtime to React — [ADR-0001](../../adr/0001-client-stays-on-redact.md) records why the client stays on Redact.
 - Compiling the server or any Node-imported module.
 - Incremental or per-directory adoption modes, gating, and compiler opt-in directives.
 - Re-introducing memoization the compiler cannot see. An exception is a commented lint-disable, not a policy change.
