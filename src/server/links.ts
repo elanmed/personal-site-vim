@@ -5,12 +5,13 @@ import { isExternalUrl } from "#src/shared/utils.ts";
 export interface LinkContext {
   relPath: string;
   routeTable: ReadonlySet<string>;
+  publicFiles: ReadonlySet<string>;
 }
 
 // The target stamped on a link's chars (§14.2).
 export function linkTarget(
   destination: string,
-  { relPath, routeTable }: LinkContext,
+  { relPath, routeTable, publicFiles }: LinkContext,
 ): string | undefined {
   const dest = stripAngles(destination);
 
@@ -19,7 +20,9 @@ export function linkTarget(
   if (isExternalUrl(dest)) return dest;
 
   if (dest.startsWith("/")) {
-    if (!routeTable.has(dest)) throw new Error(`unknown link target ${dest}`);
+    if (!routeTable.has(dest) && !publicFiles.has(dest)) {
+      throw new Error(`unknown link target ${dest}`);
+    }
     return dest;
   }
 

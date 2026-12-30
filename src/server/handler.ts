@@ -12,6 +12,7 @@ import { makeNotFoundHandler } from "#src/server/not-found.ts";
 import { buildPageRoutes } from "#src/server/page-routes.ts";
 import {
   ASSETS_DIR,
+  BLOG_DIR,
   DIST_DIR,
   FONTS_DIR,
   MARKDOWN_DIR,
@@ -88,6 +89,8 @@ function buildRoutes(): Matcher[] {
       handle: serveFile(join(DIST_DIR, "favicon.svg")),
     },
     ...buildPageRoutes(),
+    // After the page routes: the `/blog/<slug>` pages share the `/blog/` prefix.
+    fileRoute("/blog/", serveStatic(BLOG_DIR)),
   ];
 }
 

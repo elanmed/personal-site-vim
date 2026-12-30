@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { mock } from "node:test";
 import { fsDeps } from "#src/server/deps.ts";
+import type { LinkContext } from "#src/server/links.ts";
 import type { Context } from "#src/server/middleware.ts";
 import type { MdRow, Page } from "#src/shared/types.ts";
 
@@ -162,6 +163,15 @@ export function fakeScrollBox(scrollTop: number): FakeScrollBox {
 export const testFs = makeFakeFsDeps();
 
 export const testRoutes = new Set(["/", "/about", "/blog", "/blog/post"]);
+
+export const testPublicFiles = new Set(["/blog/spiderman-2099.jpg"]);
+
+export function testLinkContext(
+  relPath: string,
+  routeTable: ReadonlySet<string> = testRoutes,
+): LinkContext {
+  return { relPath, routeTable, publicFiles: testPublicFiles };
+}
 
 export function setupTestContext(): void {
   testFs._restore();

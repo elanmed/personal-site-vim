@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { createRequestHandler } from "#src/server/handler.ts";
 import {
   ASSETS_DIR,
+  BLOG_DIR,
   DIST_DIR,
   MARKDOWN_DIR,
   PAGES_DIR,
@@ -73,6 +74,7 @@ beforeEach(() => {
   testFs._files.set(join(MARKDOWN_DIR, "index.md"), testMarkdown);
   testFs._files.set(join(MARKDOWN_DIR, "blog/post.md"), testMarkdown);
   testFs._files.set(join(ASSETS_DIR, "app-abc123.js"), "console.log(1)");
+  testFs._files.set(join(BLOG_DIR, "spiderman-2099.jpg"), "jpeg-bytes");
 });
 
 afterEach(() => {
@@ -195,6 +197,14 @@ describe("#createRequestHandler", () => {
 
     assert.equal(res.status, 404);
     assert.equal(res.body, NOT_FOUND_SHELL);
+  });
+
+  it("serves a copied blog image from the /blog/ static route", async () => {
+    const res = await request("/blog/spiderman-2099.jpg");
+
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.headers, { "content-type": "image/jpeg" });
+    assert.equal(res.body, "jpeg-bytes");
   });
 
   it("serves the grid font the shell declares (§9)", async () => {

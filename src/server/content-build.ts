@@ -1,6 +1,7 @@
 import { dirname, extname, join, relative } from "node:path";
 import { fsDeps } from "#src/server/deps.ts";
 import { splitFrontmatter } from "#src/server/frontmatter.ts";
+import type { LinkContext } from "#src/server/links.ts";
 import { assertNoTabs, parseDocument } from "#src/server/markdown.ts";
 import type { PageArtifact } from "#src/server/page-artifacts.ts";
 import {
@@ -8,7 +9,7 @@ import {
   routeTableFor,
   writePageArtifact,
 } from "#src/server/page-artifacts.ts";
-import { CONTENT_DIR } from "#src/server/paths.ts";
+import { CONTENT_DIR, PUBLIC_DIR } from "#src/server/paths.ts";
 import type { Page } from "#src/shared/types.ts";
 
 const BLOG_INDEX = "blog/index.md";
@@ -28,12 +29,15 @@ interface ContentFile {
 export function buildContent(): void {
   const files = listContentFiles();
   const routeTable = routeTableFor(files.map(({ relPath }) => relPath));
+  const publicFiles = listPublicFiles();
 
   const artifacts = files.map((file) => {
     const raw = fsDeps.readFileSync(file.absPath);
-    const page = parsePage(file.relPath, {
+    const page = parsePage({
       raw: raw.toString(),
+      relPath: file.relPath,
       routeTable,
+      publicFiles,
     });
 
     return { relPath: file.relPath, page, markdown: raw };
@@ -70,21 +74,38 @@ function listContentFiles(): ContentFile[] {
   return files.sort((a, b) => a.relPath.localeCompare(b.relPath));
 }
 
-interface ParsePageOptions {
-  raw: string;
-  routeTable: ReadonlySet<string>;
+function listPublicFiles(): Set<string> {
+  const files = new Set<string>();
+
+  for (const entry of fsDeps.readdirSync(PUBLIC_DIR, {
+    withFileTypes: true,
+    recursive: true,
+  })) {
+    if (entry.isDirectory()) continue;
+
+    const absPath = join(entry.parentPath, entry.name);
+    files.add(join("/", relative(PUBLIC_DIR, absPath)));
+  }
+
+  return files;
 }
 
-function parsePage(
-  relPath: string,
-  { raw, routeTable }: ParsePageOptions,
-): Page {
+interface ParsePageOptions extends LinkContext {
+  raw: string;
+}
+
+function parsePage({
+  raw,
+  relPath,
+  routeTable,
+  publicFiles,
+}: ParsePageOptions): Page {
   try {
     assertNoTabs(raw);
 
     const { frontmatter, body } = splitFrontmatter(raw);
     assertHeader(body);
-    const document = parseDocument(body, { relPath, routeTable });
+    const document = parseDocument(body, { relPath, routeTable, publicFiles });
 
     return {
       title: frontmatter.title,

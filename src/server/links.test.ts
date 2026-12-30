@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { linkTarget } from "#src/server/links.ts";
-import { testRoutes } from "#src/server/test-helpers.ts";
+import { testLinkContext } from "#src/server/test-helpers.ts";
 
-const CONTEXT = { relPath: "index.md", routeTable: testRoutes };
+const CONTEXT = testLinkContext("index.md");
 
 describe("#linkTarget", () => {
   it("rewrites a sibling relative .md destination to its route (§14.2)", () => {
@@ -12,16 +12,20 @@ describe("#linkTarget", () => {
 
   it("rewrites a parent-relative .md destination to its route (§14.2)", () => {
     assert.equal(
-      linkTarget("../blog/post.md", {
-        relPath: "notes/deep.md",
-        routeTable: testRoutes,
-      }),
+      linkTarget("../blog/post.md", testLinkContext("notes/deep.md")),
       "/blog/post",
     );
   });
 
   it("rewrites a nested index.md destination to its directory route (§14.2)", () => {
     assert.equal(linkTarget("blog/index.md", CONTEXT), "/blog");
+  });
+
+  it("keeps a mailto destination verbatim (§14.2)", () => {
+    assert.equal(
+      linkTarget("mailto:info@elanmed.dev", CONTEXT),
+      "mailto:info@elanmed.dev",
+    );
   });
 
   it("keeps an http(s) destination verbatim (§14.2)", () => {
@@ -50,25 +54,32 @@ describe("#linkTarget", () => {
     assert.deepEqual(
       [
         linkTarget("/blog", CONTEXT),
-        linkTarget("/blog", {
-          relPath: "notes/deep.md",
-          routeTable: testRoutes,
-        }),
-        linkTarget("/", {
-          relPath: "notes/deep.md",
-          routeTable: new Set(["/", "/resume", "/blog"]),
-        }),
+        linkTarget("/blog", testLinkContext("notes/deep.md")),
+        linkTarget(
+          "/",
+          testLinkContext("notes/deep.md", new Set(["/", "/resume", "/blog"])),
+        ),
       ],
       ["/blog", "/blog", "/"],
     );
   });
 
-  it("throws naming the target when a root-absolute destination is no route (§14.4)", () => {
+  it("keeps a root-absolute destination naming a copied file verbatim (§14.2)", () => {
+    assert.equal(
+      linkTarget("/blog/spiderman-2099.jpg", CONTEXT),
+      "/blog/spiderman-2099.jpg",
+    );
+  });
+
+  it("throws naming the target when a root-absolute destination is no route and no copied file (§14.4)", () => {
     assert.throws(() => linkTarget("/x", CONTEXT), {
       message: "unknown link target /x",
     });
     assert.throws(() => linkTarget("/about.md", CONTEXT), {
       message: "unknown link target /about.md",
+    });
+    assert.throws(() => linkTarget("/blog/other.jpg", CONTEXT), {
+      message: "unknown link target /blog/other.jpg",
     });
   });
 

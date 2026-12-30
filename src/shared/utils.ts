@@ -18,7 +18,7 @@ export function toMdPath(path: string): string {
   return swapExtension(path, ".md");
 }
 
-const EXTERNAL_SCHEMES = ["http://", "https://"];
+const EXTERNAL_SCHEMES = ["http://", "https://", "mailto:"];
 
 export function isExternalUrl(value: string): boolean {
   return EXTERNAL_SCHEMES.some((scheme) => value.startsWith(scheme));

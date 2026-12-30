@@ -36,6 +36,8 @@ beforeEach(() => {
   testFs._files.set("/assets/app.js", "console.log(1)");
   testFs._files.set("/assets/style.css", "body {}");
   testFs._files.set("/assets/blob.bin", "?");
+  testFs._files.set("/assets/photo.jpg", "jpeg-bytes");
+  testFs._files.set("/assets/photo.png", "png-bytes");
   testFs._files.set("/site/favicon.svg", "<svg/>");
 });
 
@@ -184,6 +186,24 @@ describe("#sendFile", () => {
       "text/javascript; charset=utf-8",
     );
     assert.equal(res.body, "console.log(1)");
+  });
+
+  it("writes an image content type from a jpeg or png extension", async () => {
+    for (const { file, type } of [
+      { file: "photo.jpg", type: "image/jpeg" },
+      { file: "photo.png", type: "image/png" },
+    ]) {
+      const res = new StubResponse();
+      const ctx = makeContext(res, {
+        file: file,
+        filePath: `/assets/${file}`,
+      });
+
+      await sendFile()(ctx, () => Promise.resolve());
+
+      assert.equal(res.status, 200);
+      assert.equal(res.headers?.["content-type"], type);
+    }
   });
 
   it("falls back to octet-stream for an unknown extension", async () => {

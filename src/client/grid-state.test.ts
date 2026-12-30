@@ -356,6 +356,26 @@ describe("#reducer", () => {
     });
   });
 
+  describe("when gf completes on a mailto link", () => {
+    it("asks to open the URL", () => {
+      const rows = [
+        linkedRowOf([{ ch: "e", link: "mailto:info@elanmed.dev" }]),
+      ];
+
+      const result = dispatchOf(makeState({ pending: "g" }), {
+        type: "press",
+        press: key("f"),
+        repeat: false,
+        context: contextOf(rows),
+      });
+
+      assert.deepEqual(result, {
+        state: makeState({}),
+        effects: [{ type: "open-external", url: "mailto:info@elanmed.dev" }],
+      });
+    });
+  });
+
   describe("when gf completes on a cell with no link", () => {
     it("reports no link under cursor", () => {
       const result = dispatchOf(makeState({ pending: "g" }), {

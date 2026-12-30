@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { inlineSpans, parseDocument } from "#src/server/markdown.ts";
-import { testRoutes } from "#src/server/test-helpers.ts";
+import { testLinkContext } from "#src/server/test-helpers.ts";
 import type { MdCell, MdRow } from "#src/shared/types.ts";
 
 const REL_PATH = "index.md";
-const CONTEXT = { relPath: REL_PATH, routeTable: testRoutes };
+const CONTEXT = testLinkContext(REL_PATH);
 
 function linesOf(source: string): string[][] {
   return parseDocument(source, CONTEXT).lines.map((line) =>
@@ -43,8 +43,8 @@ function runsOf(
 }
 
 function linked(source: string, relPath: string): string[] {
-  return parseDocument(source, { relPath, routeTable: testRoutes }).lines.map(
-    (line) => runsOf(line, (char) => char.link),
+  return parseDocument(source, testLinkContext(relPath)).lines.map((line) =>
+    runsOf(line, (char) => char.link),
   );
 }
 

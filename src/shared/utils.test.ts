@@ -120,15 +120,15 @@ describe("#stripPathExtension", () => {
 });
 
 describe("#isExternalUrl", () => {
-  it("is true for an http or https destination", () => {
+  it("is true for an http, https or mailto destination", () => {
     assert.equal(isExternalUrl("http://example.com"), true);
     assert.equal(isExternalUrl("https://example.com/page"), true);
+    assert.equal(isExternalUrl("mailto:a@example.com"), true);
   });
 
   it("is false for a route or another scheme", () => {
     assert.equal(isExternalUrl("/about"), false);
     assert.equal(isExternalUrl("about.md"), false);
     assert.equal(isExternalUrl("#section"), false);
-    assert.equal(isExternalUrl("mailto:a@example.com"), false);
   });
 });

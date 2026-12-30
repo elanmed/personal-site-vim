@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { buildContent } from "#src/server/content-build.ts";
-import { CONTENT_DIR, MARKDOWN_DIR, PAGES_DIR } from "#src/server/paths.ts";
+import {
+  CONTENT_DIR,
+  MARKDOWN_DIR,
+  PAGES_DIR,
+  PUBLIC_DIR,
+} from "#src/server/paths.ts";
 import {
   setupTestContext,
   testFs,
@@ -295,6 +300,58 @@ describe("#buildContent", () => {
       new RegExp(
         "index\\.md: unknown link target /missing \\(from missing\\.md\\)",
       ),
+    );
+  });
+
+  it("stamps a root-absolute link to a file copied from public/ verbatim (§14.2)", () => {
+    testFs._files.set(join(PUBLIC_DIR, "blog/spiderman-2099.jpg"), "img-bytes");
+    testFs._files.set(
+      join(CONTENT_DIR, "index.md"),
+      pageSource({
+        title: "Personal site",
+        description: "A site",
+        lines: ["[x](/blog/spiderman-2099.jpg)"],
+      }),
+    );
+
+    buildContent();
+
+    const target = "/blog/spiderman-2099.jpg";
+    assert.deepEqual(
+      writtenPage(join(PAGES_DIR, "index.json")).lines.slice(HEADER.length),
+      [
+        [
+          { ch: "[", group: "punctuation.delimiter", link: target },
+          { ch: "x", group: "markup.link.label", link: target },
+          { ch: "]", group: "punctuation.delimiter", link: target },
+          { ch: "(", group: "punctuation.delimiter", link: target },
+          { ch: "/", group: "markup.link.url", link: target },
+          { ch: "b", group: "markup.link.url", link: target },
+          { ch: "l", group: "markup.link.url", link: target },
+          { ch: "o", group: "markup.link.url", link: target },
+          { ch: "g", group: "markup.link.url", link: target },
+          { ch: "/", group: "markup.link.url", link: target },
+          { ch: "s", group: "markup.link.url", link: target },
+          { ch: "p", group: "markup.link.url", link: target },
+          { ch: "i", group: "markup.link.url", link: target },
+          { ch: "d", group: "markup.link.url", link: target },
+          { ch: "e", group: "markup.link.url", link: target },
+          { ch: "r", group: "markup.link.url", link: target },
+          { ch: "m", group: "markup.link.url", link: target },
+          { ch: "a", group: "markup.link.url", link: target },
+          { ch: "n", group: "markup.link.url", link: target },
+          { ch: "-", group: "markup.link.url", link: target },
+          { ch: "2", group: "markup.link.url", link: target },
+          { ch: "0", group: "markup.link.url", link: target },
+          { ch: "9", group: "markup.link.url", link: target },
+          { ch: "9", group: "markup.link.url", link: target },
+          { ch: ".", group: "markup.link.url", link: target },
+          { ch: "j", group: "markup.link.url", link: target },
+          { ch: "p", group: "markup.link.url", link: target },
+          { ch: "g", group: "markup.link.url", link: target },
+          { ch: ")", group: "punctuation.delimiter", link: target },
+        ],
+      ],
     );
   });
 
