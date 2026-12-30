@@ -8,6 +8,6 @@ Blocked by: 01
 
 ## Acceptance criteria
 
-- [ ] `npm run ci` runs tests, lint, types, prettier-check, cloc, then the build
-- [ ] the `pre-push` script is `npm run ci`; the git hook itself (`scripts/pre-push`) is unchanged and still fires for `master`
-- [ ] a failing client build fails `npm run ci`
+- [x] `npm run ci` runs tests, lint, types, prettier-check, cloc, then the build
+- [x] the `pre-push` script is `npm run ci`; the git hook itself (`scripts/pre-push`) is unchanged and still fires for `master`
+- [x] a failing client build fails `npm run ci`

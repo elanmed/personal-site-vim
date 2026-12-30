@@ -25,8 +25,8 @@
     "test:e2e": "playwright test",
     "prettier-format": "./scripts/prettier.sh write",
     "prettier-check": "./scripts/prettier.sh check",
-    "ci": "npm run test && npm run lint && npm run types && npm run prettier-check && npm run cloc",
-    "pre-push": "npm run test && npm run lint && npm run types && npm run prettier-check"
+    "ci": "npm run test && npm run lint && npm run types && npm run prettier-check && npm run cloc && npm run build",
+    "pre-push": "npm run ci"
   },
   "devDependencies": {
     "@babel/core": "^7.29.21",
