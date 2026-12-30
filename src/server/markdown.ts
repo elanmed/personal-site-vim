@@ -1,6 +1,11 @@
 import Markdown from "@tree-sitter-grammars/tree-sitter-markdown";
 import Parser from "tree-sitter";
-import { captures, highlightQueries, paint } from "#src/server/highlights.ts";
+import {
+  type HighlightCapture,
+  captures,
+  highlightQueries,
+  paint,
+} from "#src/server/highlights.ts";
 import { type LinkContext, linkTarget } from "#src/server/links.ts";
 import { assertAtBuildtime, assertAtRuntime } from "#src/shared/asserts.ts";
 import type { Document, GroupName } from "#src/shared/types.ts";
@@ -36,12 +41,12 @@ export function parseDocument(
   assertNoTabs(source);
 
   const blockTree = blockParser.parse(source);
-  const inlineTree = parseInlines(source, blockTree);
+  const inlines = parseInlines(source, blockTree);
   const groups = paint(source.length, [
     captures(blockTree.rootNode, highlightQueries.block),
-    captures(inlineTree.rootNode, highlightQueries.inline),
+    inlineCaptures(inlines),
   ]);
-  const links = linkTargetsByOffset(inlineTree.rootNode, linkContext);
+  const links = linkTargetsByOffset(inlines, linkContext);
 
   return {
     lines: buildLines(source, blockTree).map((line) =>
@@ -56,26 +61,31 @@ export function parseDocument(
 }
 
 function linkTargetsByOffset(
-  root: Parser.SyntaxNode,
+  inlines: readonly ParsedInline[],
   linkContext: LinkContext,
 ): Map<number, string> {
   const links = new Map<number, string>();
 
-  visit(root, (node) => {
-    if (node.type !== "inline_link") return;
+  for (const inline of inlines) {
+    visit(inline.tree.rootNode, (node) => {
+      if (node.type !== "inline_link") return;
 
-    const destination = node.children.find(
-      (child) => child.type === "link_destination",
-    );
-    if (destination === undefined) return;
+      const destination = node.children.find(
+        (child) => child.type === "link_destination",
+      );
+      if (destination === undefined) return;
 
-    const target = linkTarget(destination.text, linkContext);
-    if (target === undefined) return;
+      const target = linkTarget(destination.text, linkContext);
+      if (target === undefined) return;
 
-    for (let offset = node.startIndex; offset < node.endIndex; offset += 1) {
-      links.set(offset, target);
-    }
-  });
+      const start = inline.offset + node.startIndex;
+      const end = inline.offset + node.endIndex;
+
+      for (let offset = start; offset < end; offset += 1) {
+        links.set(offset, target);
+      }
+    });
+  }
 
   return links;
 }
@@ -96,12 +106,72 @@ export function inlineSpans(source: string): TextSpan[] {
   }));
 }
 
-function parseInlines(text: string, blockTree: Parser.Tree): Parser.Tree {
+interface ParsedInline {
+  tree: Parser.Tree;
+  offset: number;
+}
+
+// Each `inline` node is parsed on its own: a parse spanning the whole document
+// lets an unpaired delimiter in a later block re-open emphasis in an earlier one.
+function parseInlines(text: string, blockTree: Parser.Tree): ParsedInline[] {
   assertAtRuntime(blockTree.rootNode.text === text);
 
-  return inlineParser.parse(text, undefined, {
-    includedRanges: includedRanges(blockTree),
+  const inlines: ParsedInline[] = [];
+
+  visit(blockTree.rootNode, (node) => {
+    if (node.type !== "inline") return;
+
+    inlines.push(parseInline(text, node));
   });
+
+  return inlines;
+}
+
+function parseInline(text: string, node: Parser.SyntaxNode): ParsedInline {
+  const source = text.slice(node.startIndex, node.endIndex);
+  const ranges = rangesWithout(node).map((range) => relativeRange(range, node));
+
+  const tree =
+    ranges.length === 0
+      ? inlineParser.parse(source)
+      : inlineParser.parse(source, undefined, { includedRanges: ranges });
+
+  return { tree, offset: node.startIndex };
+}
+
+function relativeRange(
+  range: Parser.Range,
+  origin: Parser.SyntaxNode,
+): Parser.Range {
+  return {
+    startIndex: range.startIndex - origin.startIndex,
+    endIndex: range.endIndex - origin.startIndex,
+    startPosition: relativePoint(range.startPosition, origin.startPosition),
+    endPosition: relativePoint(range.endPosition, origin.startPosition),
+  };
+}
+
+function relativePoint(
+  point: Parser.Point,
+  origin: Parser.Point,
+): Parser.Point {
+  const row = point.row - origin.row;
+
+  return {
+    row,
+    column: row === 0 ? point.column - origin.column : point.column,
+  };
+}
+
+function inlineCaptures(inlines: readonly ParsedInline[]): HighlightCapture[] {
+  return inlines.flatMap((inline) =>
+    captures(inline.tree.rootNode, highlightQueries.inline).map((capture) => ({
+      group: capture.group,
+      pattern: capture.pattern,
+      start: capture.start + inline.offset,
+      end: capture.end + inline.offset,
+    })),
+  );
 }
 
 // The ranges the inline grammar parses: each `inline` node's span minus its

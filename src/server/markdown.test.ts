@@ -164,6 +164,14 @@ describe("#parseDocument", () => {
         "punctuation.delimiter[**] markup.strong[bold ] punctuation.delimiter[*] markup.italic[nest] punctuation.delimiter[*] markup.strong[ bold] punctuation.delimiter[**] text[ and ] punctuation.delimiter[***] markup.strong[both] punctuation.delimiter[***]",
       ]);
     });
+
+    it("keeps an earlier paragraph's emphasis when a later paragraph has an unpaired delimiter", () => {
+      assert.deepEqual(painted('*Nov eight*\n\nA "*" here.\n'), [
+        "punctuation.delimiter[*] markup.italic[Nov eight] punctuation.delimiter[*]",
+        "",
+        'text[A "*" here.]',
+      ]);
+    });
   });
 
   describe("when highlighting inline code", () => {
