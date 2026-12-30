@@ -369,7 +369,7 @@ Live reflow: every trigger re-measures and recomputes directly — the ResizeObs
 
 ### 10.5 Anchor
 
-After the first layout, every geometry change anchors the **Cursor**: it keeps its logical `(line, col)`, its **desired column** becomes its new screen column, and the view then scrolls the minimum to keep the Cursor's new **Row** visible — §11.4's reveal, on the Row boundary and after the virtualizer's `count` is updated, so the scroll-end snap leaves the position alone (not `scrollToIndex`'s `align: "auto"`, whose cached scroll rect is stale until the scroll container's own resize is observed). A mid-Row offset snaps first (§11.3). Nothing else about the scroll position is preserved.
+The first layout anchors the **Cursor** too, so a load — a reload or a route change — opens with the restored **MdCursor**'s **ScreenRow** revealed (§12.1): the same anchor a reflow does, **desired column** included. Every later geometry change anchors it: it keeps its logical `(line, col)`, its **desired column** becomes its new screen column, and the view then scrolls the minimum to keep the Cursor's new **Row** visible — §11.4's reveal, on the Row boundary and after the virtualizer's `count` is updated, so the scroll-end snap leaves the position alone (not `scrollToIndex`'s `align: "auto"`, whose cached scroll rect is stale until the scroll container's own resize is observed). A mid-Row offset snaps first (§11.3). Nothing else about the scroll position is preserved.
 
 ### 10.6 Gutter
 
@@ -444,8 +444,8 @@ interface MdCursor {
 
 - An empty **Line** puts the Cursor at `col: 0` on its blank Row.
 - Screen position (which **Row** of the Line, which cell in the Row) is derived from the current wrap and never stored.
-- the **desired column** is kept **unclamped** — a move that clamps it does not overwrite it — and re-applied on the next vertical move. Every horizontal move, every jump and every reflow (§10.5) sets it to the landed screen column.
-- The Cursor is stored in `localStorage` under `cursor` and restored on refresh, clamped to the Document; on a `pointer: coarse` device it is neither read nor written (§12.4).
+- the **desired column** is kept **unclamped** — a move that clamps it does not overwrite it — and re-applied on the next vertical move. Every horizontal move, every jump, every reflow and the first layout's anchor (§10.5) sets it to the landed screen column.
+- The Cursor is stored in `localStorage` under `cursor` and restored on load — a reload or a route change — clamped to the Document, with its **ScreenRow** revealed as the first layout's anchor (§10.5); on a `pointer: coarse` device it is neither read nor written (§12.4).
 
 ### 12.2 Motions
 

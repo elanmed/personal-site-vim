@@ -592,7 +592,7 @@ const PREVIOUS_LAYOUT: ScreenLayout = {
 };
 
 describe("#recomputeScreenLayout", () => {
-  it("fits cols and rows to the container box and wraps every MdRow on the first layout (§10.1, §10.3)", () => {
+  it("fits cols and rows to the container box, wraps every MdRow and reveals the Cursor on the first layout (§10.1, §10.3, §10.5)", () => {
     // cols 8:
     // "ab cd   "
     assert.deepEqual(
@@ -617,7 +617,7 @@ describe("#recomputeScreenLayout", () => {
           contentHeight: 20,
         },
         cellSizeChanged: false,
-        cursorNeedsScroll: false,
+        cursorNeedsScroll: true,
       },
     );
   });
@@ -1048,6 +1048,30 @@ describe("#createScreenLayoutStore", () => {
     assert.equal(notifications.count, 0);
   });
 
+  it("flushes a cursor reveal on the first layout (§10.5)", () => {
+    const harness = createStoreHarness();
+
+    harness.refresh();
+    harness.flush();
+
+    assert.deepEqual(harness.recorder.calls, ["tryRevealCursor"]);
+  });
+
+  it("keeps the cursor reveal pending while a flush cannot reveal it (§10.5)", () => {
+    const harness = createStoreHarness();
+
+    harness.recorder.setRevealSucceeds(false);
+    harness.refresh();
+    harness.flush();
+    harness.recorder.setRevealSucceeds(true);
+    harness.flush();
+
+    assert.deepEqual(harness.recorder.calls, [
+      "tryRevealCursor",
+      "tryRevealCursor",
+    ]);
+  });
+
   it("flushes a cell measure and a cursor reveal when the cell size changes (§10.3, §10.5)", () => {
     const harness = createStoreHarness();
 
@@ -1056,7 +1080,7 @@ describe("#createScreenLayoutStore", () => {
     harness.refresh();
     harness.flush();
 
-    assert.deepEqual(harness.recorder.calls, ["measure", "revealCursor"]);
+    assert.deepEqual(harness.recorder.calls, ["measure", "tryRevealCursor"]);
   });
 
   it("flushes a cursor reveal when only the viewport rows change (§10.5)", () => {
@@ -1067,7 +1091,7 @@ describe("#createScreenLayoutStore", () => {
     harness.refresh();
     harness.flush();
 
-    assert.deepEqual(harness.recorder.calls, ["revealCursor"]);
+    assert.deepEqual(harness.recorder.calls, ["tryRevealCursor"]);
   });
 
   it("flushes a cursor reveal when only the columns change (§10.5)", () => {
@@ -1078,7 +1102,7 @@ describe("#createScreenLayoutStore", () => {
     harness.refresh();
     harness.flush();
 
-    assert.deepEqual(harness.recorder.calls, ["revealCursor"]);
+    assert.deepEqual(harness.recorder.calls, ["tryRevealCursor"]);
   });
 
   it("flushes pending work in order: measure the cells, then reveal the cursor", () => {
@@ -1091,7 +1115,7 @@ describe("#createScreenLayoutStore", () => {
     harness.refresh();
     harness.flush();
 
-    assert.deepEqual(harness.recorder.calls, ["measure", "revealCursor"]);
+    assert.deepEqual(harness.recorder.calls, ["measure", "tryRevealCursor"]);
   });
 
   it("keeps pending work until a flush and clears it afterwards", () => {
@@ -1104,7 +1128,7 @@ describe("#createScreenLayoutStore", () => {
     harness.flush();
     harness.flush();
 
-    assert.deepEqual(harness.recorder.calls, ["revealCursor"]);
+    assert.deepEqual(harness.recorder.calls, ["tryRevealCursor"]);
   });
 });
 
@@ -1136,14 +1160,19 @@ function createStoreHarness() {
 
 function createLayoutEffectsRecorder() {
   const calls: (keyof LayoutEffects)[] = [];
+  let revealSucceeds = true;
   return {
     calls,
+    setRevealSucceeds: (succeeds: boolean) => {
+      revealSucceeds = succeeds;
+    },
     effects: {
       measure: () => {
         calls.push("measure");
       },
-      revealCursor: () => {
-        calls.push("revealCursor");
+      tryRevealCursor: () => {
+        calls.push("tryRevealCursor");
+        return revealSucceeds;
       },
     },
   };

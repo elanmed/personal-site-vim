@@ -337,7 +337,7 @@ export function recomputeScreenLayout(
     previous?.geometry ?? null,
     geometry,
   );
-  const cursorNeedsScroll = previous !== null && (rewrap || geometryChanged);
+  const cursorNeedsScroll = rewrap || geometryChanged;
   const screenRows = resolveScreenRows(previous, {
     mdRows,
     cols: geometry.cols,
@@ -423,7 +423,7 @@ function dprQuery(dpr: number): string {
 
 export interface LayoutEffects {
   measure: () => void;
-  revealCursor: () => void;
+  tryRevealCursor: () => boolean;
 }
 
 export interface ScreenLayoutStore {
@@ -479,13 +479,14 @@ export function createScreenLayoutStore(
     flush: (effects) => {
       if (layout === null) return;
 
-      const steps: (() => void)[] = [];
-      if (pendingMeasure) steps.push(effects.measure);
-      if (pendingReveal) steps.push(effects.revealCursor);
-      pendingMeasure = false;
-      pendingReveal = false;
-
-      for (const run of steps) run();
+      if (pendingMeasure) {
+        pendingMeasure = false;
+        effects.measure();
+      }
+      if (pendingReveal) {
+        const revealed = effects.tryRevealCursor();
+        pendingReveal = !revealed;
+      }
     },
   };
 }

@@ -10,6 +10,7 @@ import {
   gridMutationCount,
   NARROW_WINDOW,
   TALL_NARROW_WINDOW,
+  TALL_WIDE_WINDOW,
   pixelsForRows,
   pressGt,
   recordGridMutations,
@@ -1509,6 +1510,46 @@ test("the Cursor is stored in localStorage and restored on refresh (§12.1)", as
   await reload(page);
 
   await expectCursor(page, { screenRow: 0, screenCol: 2, ch: "[" });
+  await expectViewport(page, { topRow: 0 });
+});
+
+test("a reload opens the Viewport at the restored Cursor's ScreenRow (§12.1, §10.5)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long", viewport: WIDE_WINDOW });
+
+  await page.keyboard.press("G");
+  await expectCursor(page, { screenRow: 158, screenCol: 0, ch: "T" });
+
+  await reload(page);
+
+  await expectViewport(page, { topRow: 145, visibleRows: 14 });
+  await expectCursor(page, { screenRow: 158, screenCol: 0, ch: "T" });
+});
+
+test("a reload with the Cursor on the first ScreenRow still opens at the top (§12.1, §10.5)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long", viewport: WIDE_WINDOW });
+
+  await page.keyboard.press("l");
+  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: "*" });
+
+  await reload(page);
+
+  await expectViewport(page, { topRow: 0, totalRows: 161, visibleRows: 14 });
+  await expectCursor(page, { screenRow: 0, screenCol: 1, ch: "*" });
+});
+
+test("a reload of a Document that fits the Viewport opens at the top (§12.1, §10.5)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/resume", viewport: TALL_WIDE_WINDOW });
+
+  await page.keyboard.press("G");
+  await reload(page);
+
+  await expectViewport(page, { topRow: 0 });
 });
 
 async function keydownPrevented(
@@ -2803,6 +2844,24 @@ test.describe("on a coarse pointer", () => {
       noticeSeen: null,
       cursor: null,
     });
+  });
+
+  test("a stored cursor neither anchors the Viewport on reload nor paints a cursor (§12.1, §12.4)", async ({
+    page,
+  }) => {
+    await boot(page, {
+      path: "/long",
+      viewport: WIDE_WINDOW,
+      stored: { cursor: '{"mdRow":30,"mdCol":0,"desiredColumn":0}' },
+    });
+
+    await wheelRows(page, 40);
+    await expectScrolled(page);
+
+    await reload(page);
+
+    await expectViewport(page, { topRow: 0 });
+    await expect(page.locator("[data-cursor]")).toHaveCount(0);
   });
 
   test("taps do not move or persist a cursor, and a tap on a link Cell still follows the link (§12.4)", async ({

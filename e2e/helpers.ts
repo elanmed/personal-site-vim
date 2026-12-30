@@ -13,6 +13,7 @@ export const TALL_WIDE_WINDOW: WindowSize = { width: 1280, height: 1200 };
 interface StoredSeed {
   theme?: string;
   noticeSeen?: boolean;
+  cursor?: string;
 }
 
 interface StoredSnapshot {
@@ -38,6 +39,7 @@ async function seedStoredState(page: Page, stored: StoredSeed) {
   const entries: [string, string][] = [];
   if (stored.noticeSeen !== false) entries.push(["noticeSeen", "true"]);
   if (stored.theme !== undefined) entries.push(["theme", stored.theme]);
+  if (stored.cursor !== undefined) entries.push(["cursor", stored.cursor]);
 
   await page.addInitScript((pairs) => {
     for (const [key, value] of pairs) {

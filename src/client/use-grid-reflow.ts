@@ -25,12 +25,15 @@ export function gridReflow<Scroll>(options: ReflowOptions<Scroll>): void {
 
   layoutStore.flush({
     measure,
-    revealCursor: () => {
+    tryRevealCursor: () => {
       const scroll = scrollRef.current;
-      if (scroll === null) return;
+      if (scroll === null) return false;
 
       const action = reflowAction(contextAt(scroll));
-      if (action !== null) dispatch(action);
+      if (action === null) return false;
+
+      dispatch(action);
+      return true;
     },
   });
 }

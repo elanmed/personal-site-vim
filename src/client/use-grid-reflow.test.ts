@@ -36,6 +36,7 @@ interface ReflowScroll {
 
 interface ReflowScene {
   calls: string[];
+  revealed: boolean[];
   dispatched: GridAction[];
 }
 
@@ -46,6 +47,7 @@ interface ReflowSceneOptions {
 
 function reflowScene(options: ReflowSceneOptions = {}): ReflowScene {
   const calls: string[] = [];
+  const revealed: boolean[] = [];
   const dispatched: GridAction[] = [];
 
   gridReflow({
@@ -59,7 +61,7 @@ function reflowScene(options: ReflowSceneOptions = {}): ReflowScene {
       flush: (effects) => {
         calls.push("flush");
         effects.measure();
-        effects.revealCursor();
+        revealed.push(effects.tryRevealCursor());
       },
     },
     measure: () => {
@@ -70,27 +72,30 @@ function reflowScene(options: ReflowSceneOptions = {}): ReflowScene {
     },
   });
 
-  return { calls, dispatched };
+  return { calls, revealed, dispatched };
 }
 
 describe("#gridReflow", () => {
   it("hands the layout store a measure and a reveal, and reveals by dispatching the reflow", () => {
     assert.deepEqual(reflowScene(), {
       calls: ["flush", "measure"],
+      revealed: [true],
       dispatched: [{ type: "reflow", context: CONTEXT }],
     });
   });
 
-  it("reveals nothing when there is no context yet", () => {
+  it("reports no reveal while there is no context yet", () => {
     assert.deepEqual(reflowScene({ context: null }), {
       calls: ["flush", "measure"],
+      revealed: [false],
       dispatched: [],
     });
   });
 
-  it("reveals nothing when the scroll element is gone", () => {
+  it("reports no reveal when the scroll element is gone", () => {
     assert.deepEqual(reflowScene({ scroll: null }), {
       calls: ["flush", "measure"],
+      revealed: [false],
       dispatched: [],
     });
   });

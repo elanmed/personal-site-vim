@@ -50,7 +50,7 @@ The position in a **Document** that keys act on: an **MdRow** (`mdRow`), an **Md
 _Avoid_: Pointer, caret
 
 **Desired column**:
-The screen column a vertical move aims for, kept unclamped while a short **ScreenRow** clamps the **MdCursor**. A horizontal move, a jump and a reflow each set it to the landed screen column.
+The screen column a vertical move aims for, kept unclamped while a short **ScreenRow** clamps the **MdCursor**. A horizontal move, a jump, a reflow and the first layout's anchor each set it to the landed screen column.
 _Avoid_: curswant, virtual column
 
 **Word**:
@@ -105,11 +105,11 @@ The 3px yellow hairline in the grid's top padding, showing how far the **Viewpor
 _Avoid_: reading position, scroll indicator
 
 **Layout effect**:
-One thing a layout change asks of the row window once the re-wrapped **ScreenRows** have rendered: re-measure the row heights when the cell size changed, and anchor the **MdCursor** — its **desired column** and the reveal of its **ScreenRow** — whenever the re-wrapped **ScreenRows** or the geometry changed after the first layout. The layout store holds them pending until Grid flushes them from a layout effect.
+One thing a layout change asks of the row window once the re-wrapped **ScreenRows** have rendered: re-measure the row heights when the cell size changed, and anchor the **MdCursor** — its **desired column** and the reveal of its **ScreenRow** — whenever the **ScreenRows** were wrapped or the geometry changed, the first layout included, so a load opens at the restored **MdCursor**'s **ScreenRow**. The layout store holds them pending until Grid flushes them from a layout effect, and a reveal with nothing to reveal against yet stays pending.
 _Avoid_: layout callback
 
 **Reflow**:
-A geometry recompute after the first layout that changes something — the wrap, the cell size or the viewport rows: the **MdCursor** keeps its logical position, its **desired column** becomes its new screen column, and its new **ScreenRow** is revealed. A recompute that changes nothing is not a reflow.
+A geometry recompute after the first layout that changes something — the wrap, the cell size or the viewport rows: the **MdCursor** keeps its logical position, its **desired column** becomes its new screen column, and its new **ScreenRow** is revealed. A recompute that changes nothing is not a reflow. The first layout anchors the **MdCursor** the same way, though it is not a reflow.
 _Avoid_: resize, re-layout
 
 **Route**:
