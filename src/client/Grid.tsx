@@ -104,6 +104,7 @@ interface GridProps {
 }
 
 export function Grid({ page }: GridProps) {
+  "use no memo"; // useVirtualizer returns functions the compiler cannot memoize
   const containerRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const probeRef = useRef<HTMLSpanElement | null>(null);

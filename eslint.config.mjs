@@ -59,7 +59,7 @@ export default defineConfig([
     settings: { react: { version: "19.3" } },
   },
   {
-    files: ["**/*.tsx"],
+    files: ["src/client/**/*.{ts,tsx}"],
     ...reactHooks.configs.flat.recommended,
   },
   {
