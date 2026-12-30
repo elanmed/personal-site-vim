@@ -33,6 +33,21 @@ async function noticeColors(notice: Locator) {
   }));
 }
 
+async function noticeRect(notice: Locator) {
+  return notice.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return { x: Math.round(rect.left), width: Math.round(rect.width) };
+  });
+}
+
+async function noticeLines(notice: Locator): Promise<number> {
+  return notice.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return range.getClientRects().length;
+  });
+}
+
 test("the notice is a one-paragraph message holding the sentence verbatim, pinned bottom-center (§16.2, §16.3)", async ({
   page,
 }) => {
@@ -200,6 +215,24 @@ test("the notice fits a narrow viewport without overflowing (§16.3)", async ({
   expect(box.x + box.width).toBeLessThanOrEqual(NARROW_WINDOW.width);
   expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.y + box.height).toBeLessThanOrEqual(NARROW_WINDOW.height);
+});
+
+test("the notice holds its width as the viewport narrows, shrinking only past the 16px side margin (§16.3)", async ({
+  page,
+}) => {
+  const notice = await bootWithNotice(page);
+  expect(await noticeLines(notice)).toBe(1);
+  const wide = await noticeRect(notice);
+
+  await page.setViewportSize({ width: 1024, height: 720 });
+  expect((await noticeRect(notice)).width).toBe(wide.width);
+
+  await page.setViewportSize(NARROW_WINDOW);
+  expect(await noticeRect(notice)).toEqual({
+    x: 16,
+    width: NARROW_WINDOW.width - 32,
+  });
+  expect(await noticeLines(notice)).toBeGreaterThan(1);
 });
 
 test.describe("on a coarse pointer", () => {
