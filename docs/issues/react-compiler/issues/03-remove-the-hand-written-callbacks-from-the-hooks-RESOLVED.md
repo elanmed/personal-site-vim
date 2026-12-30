@@ -12,3 +12,7 @@ Blocked by: 01
 - [ ] both modules compile — their compiled output carries a memo cache and the compiler does not skip them
 - [ ] the pure cores (`gridContext`, `gridScrollListeners`, `gridScrollPublishAndSettle`) and their node tests are unchanged and pass
 - [ ] the Playwright grid, glide and progress specs pass unchanged, with the scroll listeners resubscribing no more often than before
+
+## Comments
+
+Removing `useGridContext`'s `useCallback` was not enough on its own: the compiler only compiles a `use*` function that calls a hook or creates JSX, so with the `useCallback` gone the module compiled to nothing — no memo cache, no log event — and `contextAt` would have been fresh on every render, resubscribing the scroll listeners. The hook was dissolved instead: the pure `gridContext` stays in `src/client/grid-context.ts` (renamed from `use-grid-context.ts`, its node tests moved with it), and `Grid` — still opted out until 05 — builds `contextAt` with a `useCallback`. A node test in `src/build/react-compiler.test.ts` pins that a `use*` function calling no hook and creating no JSX gets no memo cache and logs no compile event.

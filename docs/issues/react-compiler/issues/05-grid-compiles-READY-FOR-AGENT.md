@@ -4,7 +4,7 @@ Blocked by: 04
 
 ## What to build
 
-With `useVirtualizer` gone, `Grid` drops its `"use no memo"` directive and compiles like every other client module. Its seven `useMemo`s (`layoutStore`, `screenCursor`, `cursorCell`, `cursorTarget`, `activeTargets`, `findHighlight`, `widths`) and two `useCallback`s (`scrollToOffset`, `endGlide`) go with the directive: while `Grid` was opted out nothing inside it was memoized, so they only paid off from here on. No module in the client is exempt from the compiler.
+With `useVirtualizer` gone, `Grid` drops its `"use no memo"` directive and compiles like every other client module. Its seven `useMemo`s (`layoutStore`, `screenCursor`, `cursorCell`, `cursorTarget`, `activeTargets`, `findHighlight`, `widths`) and three `useCallback`s (`scrollToOffset`, `endGlide`, `contextAt`) go with the directive: while `Grid` was opted out nothing inside it was memoized, so they only paid off from here on. No module in the client is exempt from the compiler.
 
 ## Acceptance criteria
 

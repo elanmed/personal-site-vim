@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { ScreenGeometry, ScreenRow } from "#src/client/geometry.ts";
-import { gridContext } from "#src/client/use-grid-context.ts";
+import { gridContext } from "#src/client/grid-context.ts";
 import type { MdRow } from "#src/shared/types.ts";
 
 const GEOMETRY: ScreenGeometry = {

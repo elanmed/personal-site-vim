@@ -1,6 +1,5 @@
 import { useVirtualizer, type VirtualItem } from "@tanstack/react-virtual";
 import {
-  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -61,7 +60,7 @@ import {
 import { assertAtRuntime } from "#src/shared/asserts.ts";
 import type { Page, ScreenCell } from "#src/shared/types.ts";
 import { tryCatch } from "#src/shared/utils.ts";
-import { useGridContext } from "#src/client/use-grid-context.ts";
+import { gridContext } from "#src/client/grid-context.ts";
 import {
   mdCursorForPointer,
   useGridCursorMode,
@@ -242,11 +241,17 @@ export function Grid({ page }: GridProps) {
     },
   });
 
-  const contextAt = useGridContext({
-    geometry,
-    mdRows: page.lines,
-    screenRows,
-  });
+  // Grid is opted out of the compiler until 05, so its contextAt closure is memoized by hand
+  const contextAt = useCallback(
+    (scroll: HTMLDivElement) =>
+      gridContext({
+        geometry,
+        mdRows: page.lines,
+        screenRows,
+        scrollTop: scroll.scrollTop,
+      }),
+    [geometry, page.lines, screenRows],
+  );
 
   const endGlide = useCallback(() => {
     setGlide(null);
@@ -554,7 +559,7 @@ interface RowViewProps {
   gutter: string;
 }
 
-const RowView = memo(function RowView({
+function RowView({
   screenRowIndex,
   screenRow,
   geometry,
@@ -623,7 +628,7 @@ const RowView = memo(function RowView({
       ))}
     </div>
   );
-});
+}
 
 function findRankAt(
   ranks: FindHighlightRanks,

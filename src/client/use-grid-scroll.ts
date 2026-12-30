@@ -1,9 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useState,
-} from "@tanstack/redact";
+import { useEffect, useLayoutEffect, useState } from "@tanstack/redact";
 import { snapScrollOffset } from "#src/client/geometry.ts";
 import type { GridContext } from "#src/client/grid-state.ts";
 import type { GridStore } from "#src/client/grid-store.ts";
@@ -116,13 +111,13 @@ export function useGridScroll({
   timers,
 }: UseGridScrollOptions): number {
   const [topRow, setTopRow] = useState(0);
-  const publishTopRow = useCallback((context: GridContext) => {
+  const publishTopRow = (context: GridContext) => {
     setTopRow(
       snapScrollOffset(context.scrollTop, {
         cellH: context.geometry.cellH,
       }).topScreenRow,
     );
-  }, []);
+  };
   const settle = (context: GridContext) => {
     store.dispatch({ type: "scroll-settled", context });
   };

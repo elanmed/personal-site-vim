@@ -26,6 +26,11 @@ export function useIncrement(count: number) {
 }
 `;
 
+const HOOKLESS_HOOK = `export function useRows(count: number) {
+  return (offset: number) => count + offset;
+}
+`;
+
 const INCOMPATIBLE_COMPONENT = `import { useVirtualizer } from "@tanstack/react-virtual";
 
 export function Rows({ count }: { count: number }) {
@@ -66,6 +71,24 @@ describe("#compileClientModule", () => {
       'import { c as _c } from "react/compiler-runtime";',
       'import { useCallback } from "@tanstack/redact";',
     ]);
+  });
+
+  it("leaves a hook that calls no hook without a memo cache, logging nothing", async () => {
+    const logged: string[] = [];
+    const capture = (message: string) => {
+      logged.push(message);
+    };
+    mock.method(console, "log", capture);
+    mock.method(console, "warn", capture);
+    mock.method(console, "error", capture);
+
+    const code = await compileClientModule(
+      HOOKLESS_HOOK,
+      "src/client/use-rows.ts",
+    );
+
+    assert.deepEqual(importLines(code), []);
+    assert.deepEqual(logged, []);
   });
 
   it("rejects a component that calls an incompatible library, logging the compiler's diagnostic", async () => {
