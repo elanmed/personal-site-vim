@@ -291,7 +291,11 @@ export function Grid({ page }: GridProps) {
   }, [layout]);
 
   const widths = statusWidths(page.lines);
-  const statusText = selectStatusText(state, { route, widths });
+  const statusText = selectStatusText(state, {
+    route,
+    widths,
+    cols: geometry === null ? null : geometry.cols,
+  });
   const glideNode =
     glide === null || layout === null || cursorCell === null ? null : (
       <GlideOverlay

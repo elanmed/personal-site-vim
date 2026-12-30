@@ -37,6 +37,7 @@ import { linkAt } from "#src/client/links.ts";
 const DRAG_THRESHOLD = 4;
 const NO_LINK_MESSAGE = "no link under cursor";
 const NO_PREVIOUS_FIND_MESSAGE = "no previous find";
+const ELLIPSIS = "…";
 
 function noMatchMessage(char: string): string {
   return `no "${char}" on line`;
@@ -173,21 +174,33 @@ export function statusWidths(mdRows: MdRow[]): StatusWidths {
 
 export function selectStatusText(
   state: GridState,
-  options: { route: string; widths: StatusWidths },
+  options: { route: string; widths: StatusWidths; cols: number | null },
 ): string {
   if (state.message !== null) return state.message;
-  if (state.mdCursor === null) return options.route;
 
-  const row = String(state.mdCursor.mdRow + 1).padStart(
-    options.widths.rowWidth,
-    " ",
-  );
-  const col = String(state.mdCursor.mdCol + 1).padEnd(
-    options.widths.colWidth,
-    " ",
-  );
+  const suffix = statusSuffix(state, options.widths);
+  const routeBudget =
+    options.cols === null
+      ? null
+      : options.cols - suffix.length - state.pending.length;
 
-  return `${options.route}  ${row}:${col}  NORMAL`;
+  return `${trimmedRoute(options.route, routeBudget)}${suffix}`;
+}
+
+function statusSuffix(state: GridState, widths: StatusWidths): string {
+  if (state.mdCursor === null) return "";
+
+  const row = String(state.mdCursor.mdRow + 1).padStart(widths.rowWidth, " ");
+  const col = String(state.mdCursor.mdCol + 1).padEnd(widths.colWidth, " ");
+
+  return `  ${row}:${col}  NORMAL`;
+}
+
+function trimmedRoute(route: string, budget: number | null): string {
+  if (budget === null || route.length <= budget) return route;
+  if (budget <= 0) return "";
+
+  return `${route.slice(0, budget - 1)}${ELLIPSIS}`;
 }
 
 type PressDecision =

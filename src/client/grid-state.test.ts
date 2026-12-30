@@ -1802,6 +1802,7 @@ describe("#selectStatusText", () => {
       selectStatusText(state, {
         route: "/about",
         widths: statusWidths([rowOf("abcd")]),
+        cols: 80,
       }),
       "unknown key: x",
     );
@@ -1814,6 +1815,7 @@ describe("#selectStatusText", () => {
       selectStatusText(state, {
         route: "/about",
         widths: statusWidths([rowOf("a"), rowOf("abcde")]),
+        cols: 80,
       }),
       "/about  2:5  NORMAL",
     );
@@ -1826,6 +1828,7 @@ describe("#selectStatusText", () => {
       selectStatusText(state, {
         route: "/",
         widths: { rowWidth: 2, colWidth: 2 },
+        cols: 80,
       }),
       "/   1:1   NORMAL",
     );
@@ -1838,9 +1841,103 @@ describe("#selectStatusText", () => {
       selectStatusText(state, {
         route: "/about",
         widths: statusWidths([rowOf("a"), rowOf("abcde")]),
+        cols: 80,
       }),
       "/about",
     );
+  });
+
+  it("leaves the route whole when the width is not yet measured", () => {
+    const state = makeState({ mdCursor: cursor(1, 4) });
+
+    assert.equal(
+      selectStatusText(state, {
+        route: "/content/blog/long-post",
+        widths: statusWidths([rowOf("abcd")]),
+        cols: null,
+      }),
+      "/content/blog/long-post  2:5  NORMAL",
+    );
+  });
+
+  it("leaves the route whole when it fills the row exactly", () => {
+    const state = makeState({ mdCursor: cursor(1, 4) });
+
+    assert.equal(
+      selectStatusText(state, {
+        route: "/content/blog/lo",
+        widths: statusWidths([rowOf("abcd")]),
+        cols: 30,
+      }),
+      "/content/blog/lo  2:5  NORMAL",
+    );
+  });
+
+  describe("when the row would overflow", () => {
+    it("trims the end of the route behind an ellipsis", () => {
+      const state = makeState({ mdCursor: cursor(1, 4) });
+
+      assert.equal(
+        selectStatusText(state, {
+          route: "/content/blog/long-post",
+          widths: statusWidths([rowOf("abcd")]),
+          cols: 30,
+        }),
+        "/content/blog/lo…  2:5  NORMAL",
+      );
+    });
+
+    it("reserves room for the pending keys", () => {
+      const state = makeState({ mdCursor: cursor(1, 4), pending: "3g" });
+
+      assert.equal(
+        selectStatusText(state, {
+          route: "/content/blog/long-post",
+          widths: statusWidths([rowOf("abcd")]),
+          cols: 30,
+        }),
+        "/content/blog/…  2:5  NORMAL",
+      );
+    });
+
+    it("shows only an ellipsis when a single cell is left for the route", () => {
+      const state = makeState({ mdCursor: cursor(1, 4) });
+
+      assert.equal(
+        selectStatusText(state, {
+          route: "/content/blog/long-post",
+          widths: statusWidths([rowOf("abcd")]),
+          cols: 14,
+        }),
+        "…  2:5  NORMAL",
+      );
+    });
+
+    it("drops the route when the rest of the row fills the width", () => {
+      const state = makeState({ mdCursor: cursor(1, 4) });
+
+      assert.equal(
+        selectStatusText(state, {
+          route: "/content/blog/long-post",
+          widths: statusWidths([rowOf("abcd")]),
+          cols: 13,
+        }),
+        "  2:5  NORMAL",
+      );
+    });
+
+    it("trims the route to the width with no cursor", () => {
+      const state = makeState({ mdCursor: null });
+
+      assert.equal(
+        selectStatusText(state, {
+          route: "/content/blog/long-post",
+          widths: statusWidths([rowOf("abcd")]),
+          cols: 10,
+        }),
+        "/content/…",
+      );
+    });
   });
 });
 
