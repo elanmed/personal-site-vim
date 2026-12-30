@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { GridMeasurement } from "#src/client/geometry.ts";
 import { wireGridLayoutRefresh } from "#src/client/use-grid-layout-refresh.ts";
 
 interface WireScene {
@@ -10,7 +11,10 @@ interface WireScene {
   cleanup: () => void;
 }
 
-function wireScene(container: string | null): WireScene {
+function wireScene(
+  container: string | null,
+  options?: { measure?: () => GridMeasurement | null },
+): WireScene {
   const events: string[] = [];
   let resizeCallback: (() => void) | undefined;
   let pixelRatioCallback: (() => void) | undefined;
@@ -21,6 +25,13 @@ function wireScene(container: string | null): WireScene {
 
   const cleanup = wireGridLayoutRefresh({
     container,
+    measure: () => {
+      events.push("measure");
+
+      return options?.measure === undefined
+        ? { cellSize: { cellW: 10, cellH: 20 }, box: { width: 80, height: 60 } }
+        : options.measure();
+    },
     refresh: () => {
       events.push("refresh");
     },
@@ -71,18 +82,21 @@ describe("#wireGridLayoutRefresh", () => {
     assert.deepEqual(scene.events, [
       "observe:container",
       "watch-pixel-ratio",
+      "measure",
       "refresh",
     ]);
   });
 
-  it("refreshes again when the observer fires", () => {
+  it("refreshes again when the observer fires, measuring first (§10.4)", () => {
     const scene = wireScene("container");
     scene.resize();
 
     assert.deepEqual(scene.events, [
       "observe:container",
       "watch-pixel-ratio",
+      "measure",
       "refresh",
+      "measure",
       "refresh",
     ]);
   });
@@ -94,7 +108,9 @@ describe("#wireGridLayoutRefresh", () => {
     assert.deepEqual(scene.events, [
       "observe:container",
       "watch-pixel-ratio",
+      "measure",
       "refresh",
+      "measure",
       "refresh",
     ]);
   });
@@ -106,7 +122,9 @@ describe("#wireGridLayoutRefresh", () => {
     assert.deepEqual(scene.events, [
       "observe:container",
       "watch-pixel-ratio",
+      "measure",
       "refresh",
+      "measure",
       "refresh",
     ]);
   });
@@ -118,9 +136,20 @@ describe("#wireGridLayoutRefresh", () => {
     assert.deepEqual(scene.events, [
       "observe:container",
       "watch-pixel-ratio",
+      "measure",
       "refresh",
       "disconnect",
       "stop-pixel-ratio",
+    ]);
+  });
+
+  it("skips the refresh while the grid elements are not measurable", () => {
+    const scene = wireScene("container", { measure: () => null });
+
+    assert.deepEqual(scene.events, [
+      "observe:container",
+      "watch-pixel-ratio",
+      "measure",
     ]);
   });
 

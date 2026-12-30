@@ -1156,10 +1156,10 @@ describe("#createScreenLayoutStore", () => {
     assert.equal(store.getSnapshot(), null);
   });
 
-  it("measures on refresh and publishes the wrapped layout (§10.1, §10.3)", () => {
+  it("publishes the wrapped layout on refresh (§10.1, §10.3)", () => {
     const store = createStore();
 
-    store.refresh();
+    store.refresh(measuredDefault());
 
     assert.deepEqual(store.getSnapshot(), {
       mdRows: [lineOf("ab")],
@@ -1177,52 +1177,26 @@ describe("#createScreenLayoutStore", () => {
     });
   });
 
-  it("measures synchronously on every refresh (§10.4)", () => {
-    let measures = 0;
-    const store = createStore({
-      measure: () => {
-        measures += 1;
-        return measuredDefault();
-      },
-    });
-
-    store.refresh();
-    store.refresh();
-
-    assert.equal(measures, 2);
-  });
-
   it("notifies subscribers on publish until they unsubscribe (§10.4)", () => {
     const notifications = fakeRuns();
     const store = createStore();
     const unsubscribe = store.subscribe(notifications.run);
 
-    store.refresh();
+    store.refresh(measuredDefault());
     assert.equal(notifications.count, 1);
 
     unsubscribe();
-    store.refresh();
+    store.refresh(measuredDefault());
     assert.equal(notifications.count, 1);
   });
 
   it("flushes nothing while no layout has been measured", () => {
     const recorder = createLayoutEffectsRecorder();
-    const store = createStore({ measure: () => null });
+    const store = createStore();
 
     store.flush(recorder.effects);
 
     assert.deepEqual(recorder.calls, []);
-  });
-
-  it("publishes nothing while the grid elements are not measurable", () => {
-    const notifications = fakeRuns();
-    const store = createStore({ measure: () => null });
-    store.subscribe(notifications.run);
-
-    store.refresh();
-
-    assert.equal(store.getSnapshot(), null);
-    assert.equal(notifications.count, 0);
   });
 
   it("flushes a cursor reveal on the first layout (§10.5)", () => {
@@ -1313,15 +1287,13 @@ function createStoreHarness() {
   const initial = measuredDefault();
   let cellSize: CellSize = initial.cellSize;
   let box: ContainerBox = initial.box;
-  const store = createStore({
-    measure: () => ({ cellSize, box }),
-  });
+  const store = createStore();
   const recorder = createLayoutEffectsRecorder();
 
   return {
     recorder,
     refresh: () => {
-      store.refresh();
+      store.refresh({ cellSize, box });
     },
     flush: () => {
       store.flush(recorder.effects);
@@ -1352,13 +1324,9 @@ function createLayoutEffectsRecorder() {
   };
 }
 
-function createStore(overrides?: {
-  mdRows?: MdRow[];
-  measure?: () => { cellSize: CellSize; box: ContainerBox } | null;
-}) {
+function createStore(overrides?: { mdRows?: MdRow[] }) {
   return createScreenLayoutStore({
     mdRows: overrides?.mdRows ?? [lineOf("ab")],
-    measure: overrides?.measure ?? (() => measuredDefault()),
   });
 }
 

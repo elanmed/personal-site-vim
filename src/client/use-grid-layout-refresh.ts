@@ -1,6 +1,8 @@
 import { useLayoutEffect } from "@tanstack/redact";
 import {
+  measureGrid,
   watchDevicePixelRatio,
+  type GridMeasurement,
   type ScreenLayoutStore,
 } from "#src/client/geometry.ts";
 
@@ -11,7 +13,8 @@ interface LayoutRefreshObserver<Container> {
 
 interface GridLayoutRefreshOptions<Container> {
   container: Container | null;
-  refresh: () => void;
+  measure: () => GridMeasurement | null;
+  refresh: (measurement: GridMeasurement) => void;
   createObserver: (onChange: () => void) => LayoutRefreshObserver<Container>;
   watchPixelRatio: (onChange: () => void) => () => void;
   fontsReady: Promise<unknown>;
@@ -20,18 +23,28 @@ interface GridLayoutRefreshOptions<Container> {
 export function wireGridLayoutRefresh<Container>(
   options: GridLayoutRefreshOptions<Container>,
 ): () => void {
-  const { container, refresh, createObserver, watchPixelRatio, fontsReady } =
-    options;
+  const {
+    container,
+    measure,
+    refresh,
+    createObserver,
+    watchPixelRatio,
+    fontsReady,
+  } = options;
   if (container === null) return () => undefined;
 
-  const observer = createObserver(refresh);
+  const runRefresh = () => {
+    const measurement = measure();
+    if (measurement !== null) refresh(measurement);
+  };
+  const observer = createObserver(runRefresh);
   observer.observe(container);
 
-  const stopPixelRatioWatch = watchPixelRatio(refresh);
+  const stopPixelRatioWatch = watchPixelRatio(runRefresh);
 
-  void fontsReady.then(refresh);
+  void fontsReady.then(runRefresh);
 
-  refresh();
+  runRefresh();
 
   return () => {
     observer.disconnect();
@@ -41,16 +54,26 @@ export function wireGridLayoutRefresh<Container>(
 
 interface UseGridLayoutRefreshOptions {
   containerRef: { current: HTMLDivElement | null };
+  scrollRef: { current: HTMLDivElement | null };
+  probeRef: { current: HTMLSpanElement | null };
   layoutStore: ScreenLayoutStore;
 }
 
 export function useGridLayoutRefresh({
   containerRef,
+  scrollRef,
+  probeRef,
   layoutStore,
 }: UseGridLayoutRefreshOptions): void {
   useLayoutEffect(() => {
     return wireGridLayoutRefresh({
       container: containerRef.current,
+      measure: () =>
+        measureGrid({
+          container: containerRef.current,
+          scroll: scrollRef.current,
+          probe: probeRef.current,
+        }),
       refresh: layoutStore.refresh,
       createObserver: (onChange) => new ResizeObserver(onChange),
       watchPixelRatio: (onChange) =>
@@ -61,5 +84,5 @@ export function useGridLayoutRefresh({
         }),
       fontsReady: document.fonts.ready,
     });
-  }, [layoutStore]);
+  }, [layoutStore, containerRef, scrollRef, probeRef]);
 }

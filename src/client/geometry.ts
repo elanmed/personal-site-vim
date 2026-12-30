@@ -502,13 +502,12 @@ export interface LayoutEffects {
 export interface ScreenLayoutStore {
   getSnapshot: () => ScreenLayout | null;
   subscribe: (listener: () => void) => () => void;
-  refresh: () => void;
+  refresh: (measurement: GridMeasurement) => void;
   flush: (effects: LayoutEffects) => void;
 }
 
 export interface CreateScreenLayoutStoreOptions {
   mdRows: MdRow[];
-  measure: () => GridMeasurement | null;
 }
 
 export function createScreenLayoutStore(
@@ -524,14 +523,11 @@ export function createScreenLayoutStore(
     for (const listener of Array.from(listeners)) listener();
   };
 
-  const refresh = () => {
-    const measured = options.measure();
-    if (measured === null) return;
-
+  const refresh = (measurement: GridMeasurement) => {
     const result = recomputeScreenLayout(options.mdRows, {
       previous: layout,
-      cellSize: measured.cellSize,
-      box: measured.box,
+      cellSize: measurement.cellSize,
+      box: measurement.box,
     });
 
     pendingReveal = pendingReveal || result.cursorNeedsScroll;

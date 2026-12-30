@@ -1,8 +1,6 @@
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -14,7 +12,6 @@ import {
   gutterBandCols,
   gutterText,
   gutterWidth,
-  measureGrid,
   PROBE_TEXT,
   progressBarFraction,
   snapScrollOffset,
@@ -107,23 +104,10 @@ interface GridProps {
 }
 
 export function Grid({ page }: GridProps) {
-  "use no memo"; // Grid opts back in once its hand-written memos go in 05
   const containerRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const probeRef = useRef<HTMLSpanElement | null>(null);
-  const layoutStore = useMemo(
-    () =>
-      createScreenLayoutStore({
-        mdRows: page.lines,
-        measure: () =>
-          measureGrid({
-            container: containerRef.current,
-            scroll: scrollRef.current,
-            probe: probeRef.current,
-          }),
-      }),
-    [page.lines],
-  );
+  const layoutStore = createScreenLayoutStore({ mdRows: page.lines });
   const layout = useSyncExternalStore(
     layoutStore.subscribe,
     layoutStore.getSnapshot,
@@ -175,29 +159,16 @@ export function Grid({ page }: GridProps) {
 
   const geometry = layout?.geometry ?? null;
   const screenRows = layout?.screenRows ?? NO_SCREEN_ROWS;
-  const screenCursor = useMemo(
-    () =>
-      mdCursor === null || screenRows.length === 0
-        ? null
-        : toScreenCursor(screenRows, { mdCursor }),
-    [mdCursor, screenRows],
-  );
-  const cursorCell = useMemo(
-    () =>
-      screenCursor === null ? null : screenCellAt(screenRows, screenCursor),
-    [screenRows, screenCursor],
-  );
-  const cursorTarget = useMemo(
-    () =>
-      mdCursor === null ? null : (linkAt(page.lines, { mdCursor }) ?? null),
-    [mdCursor, page.lines],
-  );
-  const activeTargets = useMemo(
-    () =>
-      [cursorTarget, hoveredTarget].filter(
-        (target): target is string => target !== null,
-      ),
-    [cursorTarget, hoveredTarget],
+  const screenCursor =
+    mdCursor === null || screenRows.length === 0
+      ? null
+      : toScreenCursor(screenRows, { mdCursor });
+  const cursorCell =
+    screenCursor === null ? null : screenCellAt(screenRows, screenCursor);
+  const cursorTarget =
+    mdCursor === null ? null : (linkAt(page.lines, { mdCursor }) ?? null);
+  const activeTargets = [cursorTarget, hoveredTarget].filter(
+    (target): target is string => target !== null,
   );
   const trackHover = (node: EventTarget | null) => {
     setHoveredTarget(
@@ -206,7 +177,6 @@ export function Grid({ page }: GridProps) {
   };
 
   const cellH = geometry?.cellH ?? 0;
-
   useGridEffectApply({
     applyRef,
     route,
@@ -231,21 +201,17 @@ export function Grid({ page }: GridProps) {
     },
   });
 
-  // Grid is opted out of the compiler until 05, so its contextAt closure is memoized by hand
-  const contextAt = useCallback(
-    (scroll: HTMLDivElement) =>
-      gridContext({
-        geometry,
-        mdRows: page.lines,
-        screenRows,
-        scrollTop: scroll.scrollTop,
-      }),
-    [geometry, page.lines, screenRows],
-  );
+  const contextAt = (scroll: HTMLDivElement) =>
+    gridContext({
+      geometry,
+      mdRows: page.lines,
+      screenRows,
+      scrollTop: scroll.scrollTop,
+    });
 
-  const endGlide = useCallback(() => {
+  const endGlide = () => {
     setGlide(null);
-  }, []);
+  };
 
   useGridKeyboard({
     coarsePointer,
@@ -260,29 +226,26 @@ export function Grid({ page }: GridProps) {
     containerRef.current?.focus();
   }, []);
 
-  const findHighlight = useMemo((): FindHighlight | null => {
-    if (mdCursor === null) return null;
-    const motion = pendingFindMotion(state.pending);
-    if (motion === null) return null;
-    const mdRow = page.lines[mdCursor.mdRow];
-    if (mdRow === undefined) return null;
+  const findMotion = pendingFindMotion(state.pending);
+  const findMdRow = mdCursor === null ? undefined : page.lines[mdCursor.mdRow];
+  const findHighlight: FindHighlight | null =
+    mdCursor === null || findMotion === null || findMdRow === undefined
+      ? null
+      : {
+          mdRow: mdCursor.mdRow,
+          ranks: findHighlightRanks(findMdRow, {
+            fromMdCol: mdCursor.mdCol,
+            motion: findMotion,
+          }),
+        };
 
-    return {
-      mdRow: mdCursor.mdRow,
-      ranks: findHighlightRanks(mdRow, {
-        fromMdCol: mdCursor.mdCol,
-        motion,
-      }),
-    };
-  }, [mdCursor, page.lines, state.pending]);
-
-  const widths = useMemo(() => statusWidths(page.lines), [page.lines]);
+  const widths = statusWidths(page.lines);
   const glideOverlay =
     glide === null || layout === null || cursorCell === null
       ? null
       : { glide, geometry: layout.geometry, ch: cursorCell.ch };
 
-  useGridLayoutRefresh({ containerRef, layoutStore });
+  useGridLayoutRefresh({ containerRef, scrollRef, probeRef, layoutStore });
 
   useGridScrollRestore({
     coarsePointer,
