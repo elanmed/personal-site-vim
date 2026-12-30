@@ -16,15 +16,13 @@ interface ReflowFields<Scroll> {
 }
 
 interface ReflowOptions<Scroll> extends ReflowFields<Scroll> {
-  measure: () => void;
   dispatch: (action: GridAction) => void;
 }
 
 export function gridReflow<Scroll>(options: ReflowOptions<Scroll>): void {
-  const { scrollRef, contextAt, layoutStore, measure, dispatch } = options;
+  const { scrollRef, contextAt, layoutStore, dispatch } = options;
 
   layoutStore.flush({
-    measure,
     tryRevealCursor: () => {
       const scroll = scrollRef.current;
       if (scroll === null) return false;
@@ -40,7 +38,6 @@ export function gridReflow<Scroll>(options: ReflowOptions<Scroll>): void {
 
 interface UseGridReflowOptions extends ReflowFields<HTMLDivElement> {
   layoutStore: ScreenLayoutStore;
-  virtualizer: { measure: () => void };
   store: GridStore;
 }
 
@@ -48,7 +45,6 @@ export function useGridReflow({
   layoutStore,
   scrollRef,
   contextAt,
-  virtualizer,
   store,
 }: UseGridReflowOptions): void {
   useLayoutEffect(() => {
@@ -56,12 +52,9 @@ export function useGridReflow({
       scrollRef,
       contextAt,
       layoutStore,
-      measure: () => {
-        virtualizer.measure();
-      },
       dispatch: (action) => {
         store.dispatch(action);
       },
     });
-  }, [layoutStore, contextAt, virtualizer, store]);
+  }, [layoutStore, contextAt, store]);
 }

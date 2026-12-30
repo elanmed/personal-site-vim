@@ -83,6 +83,42 @@ export function snapScrollOffset(
   return { topScreenRow, scrollTop: topScreenRow * options.cellH };
 }
 
+export interface RowWindow {
+  start: number;
+  end: number;
+}
+
+export interface VisibleScreenRowRangeOptions {
+  screenRowCount: number;
+  cellH: number;
+  scrollTop: number;
+  viewportHeight: number;
+  overscan: number;
+}
+
+export function visibleScreenRowRange(
+  options: VisibleScreenRowRangeOptions,
+): RowWindow {
+  if (options.screenRowCount <= 0 || options.cellH <= 0) {
+    return { start: 0, end: 0 };
+  }
+
+  const firstVisible = Math.floor(options.scrollTop / options.cellH);
+  const lastVisible = Math.ceil(
+    (options.scrollTop + options.viewportHeight) / options.cellH,
+  );
+  const start = Math.min(
+    Math.max(firstVisible - options.overscan, 0),
+    options.screenRowCount,
+  );
+  const end = Math.min(
+    Math.max(lastVisible + options.overscan, start),
+    options.screenRowCount,
+  );
+
+  return { start, end };
+}
+
 export interface SnapScrollBox {
   scrollTop: number;
   scrollTo(options: { top: number; behavior: "smooth" }): void;
@@ -341,6 +377,27 @@ export interface ScreenLayout {
   contentHeight: number;
 }
 
+export interface RowWindowForLayoutOptions {
+  layout: ScreenLayout | null;
+  scrollTop: number;
+  overscan: number;
+}
+
+export function rowWindowForLayout(
+  options: RowWindowForLayoutOptions,
+): RowWindow {
+  const { layout } = options;
+  if (layout === null) return { start: 0, end: 0 };
+
+  return visibleScreenRowRange({
+    screenRowCount: layout.screenRows.length,
+    cellH: layout.geometry.cellH,
+    scrollTop: options.scrollTop,
+    viewportHeight: layout.windowHeight,
+    overscan: options.overscan,
+  });
+}
+
 export interface RecomputeScreenLayoutOptions {
   previous: ScreenLayout | null;
   cellSize: CellSize;
@@ -349,7 +406,6 @@ export interface RecomputeScreenLayoutOptions {
 
 export interface ScreenLayoutUpdate {
   layout: ScreenLayout;
-  cellSizeChanged: boolean;
   cursorNeedsScroll: boolean;
 }
 
@@ -362,7 +418,6 @@ export function recomputeScreenLayout(
     box,
     mdRowCount: mdRows.length,
   });
-  const cellSizeChanged = didCellSizeChange(previous, geometry);
   const rewrap = needsRewrap(previous, { mdRows, cols: geometry.cols });
   const geometryChanged = didGeometryChange(
     previous?.geometry ?? null,
@@ -382,20 +437,8 @@ export function recomputeScreenLayout(
       windowHeight: geometry.rows * geometry.cellH,
       contentHeight: screenRows.length * geometry.cellH,
     },
-    cellSizeChanged,
     cursorNeedsScroll,
   };
-}
-
-function didCellSizeChange(
-  previous: ScreenLayout | null,
-  geometry: ScreenGeometry,
-): boolean {
-  if (previous === null) return false;
-  return (
-    previous.geometry.cellW !== geometry.cellW ||
-    previous.geometry.cellH !== geometry.cellH
-  );
 }
 
 function needsRewrap(
@@ -453,7 +496,6 @@ function dprQuery(dpr: number): string {
 }
 
 export interface LayoutEffects {
-  measure: () => void;
   tryRevealCursor: () => boolean;
 }
 
@@ -473,7 +515,6 @@ export function createScreenLayoutStore(
   options: CreateScreenLayoutStoreOptions,
 ): ScreenLayoutStore {
   let layout: ScreenLayout | null = null;
-  let pendingMeasure = false;
   let pendingReveal = false;
   const listeners = new Set<() => void>();
 
@@ -493,7 +534,6 @@ export function createScreenLayoutStore(
       box: measured.box,
     });
 
-    pendingMeasure = pendingMeasure || result.cellSizeChanged;
     pendingReveal = pendingReveal || result.cursorNeedsScroll;
     publish(result.layout);
   };
@@ -510,10 +550,6 @@ export function createScreenLayoutStore(
     flush: (effects) => {
       if (layout === null) return;
 
-      if (pendingMeasure) {
-        pendingMeasure = false;
-        effects.measure();
-      }
       if (pendingReveal) {
         const revealed = effects.tryRevealCursor();
         pendingReveal = !revealed;

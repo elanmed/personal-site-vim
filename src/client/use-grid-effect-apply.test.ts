@@ -10,7 +10,6 @@ import {
 
 interface EffectsScene {
   scroll: FakeScrollBox;
-  scrolledOffsets: number[];
   assigned: string[];
   opened: string[];
   themeToggles: string[];
@@ -21,7 +20,6 @@ interface EffectsScene {
 
 function effectsScene(options: { reducedMotion: boolean }): EffectsScene {
   const scroll = fakeScrollBox(40);
-  const scrolledOffsets: number[] = [];
   const assigned: string[] = [];
   const opened: string[] = [];
   const themeToggles: string[] = [];
@@ -30,7 +28,6 @@ function effectsScene(options: { reducedMotion: boolean }): EffectsScene {
 
   return {
     scroll,
-    scrolledOffsets,
     assigned,
     opened,
     themeToggles,
@@ -41,9 +38,6 @@ function effectsScene(options: { reducedMotion: boolean }): EffectsScene {
         route: "/long",
         scroll,
         cellH: 20,
-        scrollToOffset: (offset) => {
-          scrolledOffsets.push(offset);
-        },
         linkBrowser: {
           assign: (route) => {
             assigned.push(route);
@@ -75,7 +69,6 @@ describe("#applyGridEffects", () => {
       {
         scrollTop: scene.scroll.scrollTop,
         smoothScrolls: scene.scroll.smoothScrolls,
-        scrolledOffsets: scene.scrolledOffsets,
         assigned: scene.assigned,
         opened: scene.opened,
         themeToggles: scene.themeToggles,
@@ -85,7 +78,6 @@ describe("#applyGridEffects", () => {
       {
         scrollTop: 40,
         smoothScrolls: [],
-        scrolledOffsets: [],
         assigned: [],
         opened: [],
         themeToggles: [],
@@ -123,12 +115,18 @@ describe("#applyGridEffects", () => {
     );
   });
 
-  it("scrolls to the ScreenRow's offset times the cell height", () => {
+  it("jumps the scroll box to the ScreenRow's offset times the cell height", () => {
     const scene = effectsScene({ reducedMotion: false });
 
     scene.apply([{ type: "scroll-to-row", topScreenRow: 3 }]);
 
-    assert.deepEqual(scene.scrolledOffsets, [60]);
+    assert.deepEqual(
+      {
+        scrollTop: scene.scroll.scrollTop,
+        smoothScrolls: scene.scroll.smoothScrolls,
+      },
+      { scrollTop: 60, smoothScrolls: [] },
+    );
   });
 
   it("assigns the link browser to the route", () => {

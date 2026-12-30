@@ -60,12 +60,8 @@ function reflowScene(options: ReflowSceneOptions = {}): ReflowScene {
     layoutStore: {
       flush: (effects) => {
         calls.push("flush");
-        effects.measure();
         revealed.push(effects.tryRevealCursor());
       },
-    },
-    measure: () => {
-      calls.push("measure");
     },
     dispatch: (action) => {
       dispatched.push(action);
@@ -76,9 +72,9 @@ function reflowScene(options: ReflowSceneOptions = {}): ReflowScene {
 }
 
 describe("#gridReflow", () => {
-  it("hands the layout store a measure and a reveal, and reveals by dispatching the reflow", () => {
+  it("flushes the layout effects and reveals by dispatching the reflow", () => {
     assert.deepEqual(reflowScene(), {
-      calls: ["flush", "measure"],
+      calls: ["flush"],
       revealed: [true],
       dispatched: [{ type: "reflow", context: CONTEXT }],
     });
@@ -86,7 +82,7 @@ describe("#gridReflow", () => {
 
   it("reports no reveal while there is no context yet", () => {
     assert.deepEqual(reflowScene({ context: null }), {
-      calls: ["flush", "measure"],
+      calls: ["flush"],
       revealed: [false],
       dispatched: [],
     });
@@ -94,7 +90,7 @@ describe("#gridReflow", () => {
 
   it("reports no reveal when the scroll element is gone", () => {
     assert.deepEqual(reflowScene({ scroll: null }), {
-      calls: ["flush", "measure"],
+      calls: ["flush"],
       revealed: [false],
       dispatched: [],
     });

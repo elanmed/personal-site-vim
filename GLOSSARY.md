@@ -42,6 +42,10 @@ _Avoid_: line number column, number column
 **Viewport**:
 The visible window onto the **ScreenRows**: a `topScreenRow` and a height in rows.
 
+**Row window**:
+The contiguous range of **ScreenRows** the grid paints: the **Viewport** rows plus an overscan above and below, clamped to the **Document**. Derived from the row count, cell height, scroll position and **Viewport** height.
+_Avoid_: virtual items, visible items
+
 **ScreenCursor**:
 A **ScreenRow** index and a cell in it — where the **MdCursor** sits in the laid-out **Document**. Derived, never stored.
 
@@ -105,7 +109,7 @@ The 3px yellow hairline in the grid's top padding, showing how far the **Viewpor
 _Avoid_: reading position, scroll indicator
 
 **Layout effect**:
-One thing a layout change asks of the row window once the re-wrapped **ScreenRows** have rendered: re-measure the row heights when the cell size changed, and anchor the **MdCursor** — its **desired column** and the reveal of its **ScreenRow** — whenever the **ScreenRows** were wrapped or the geometry changed, the first layout included, so a load reveals the restored **MdCursor**'s **ScreenRow** when the **Viewport** does not already show it (§12.1). The layout store holds them pending until Grid flushes them from a layout effect, and a reveal with nothing to reveal against yet stays pending.
+One thing a layout change asks of the row window once the re-wrapped **ScreenRows** have rendered: anchor the **MdCursor** — its **desired column** and the reveal of its **ScreenRow** — whenever the **ScreenRows** were wrapped or the geometry changed, the first layout included, so a load reveals the restored **MdCursor**'s **ScreenRow** when the **Viewport** does not already show it (§12.1). The layout store holds it pending until Grid flushes it from a layout effect, and a reveal with nothing to reveal against yet stays pending.
 _Avoid_: layout callback
 
 **Reflow**:

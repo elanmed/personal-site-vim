@@ -1,11 +1,16 @@
 import { useEffect, useLayoutEffect, useState } from "@tanstack/redact";
-import { snapScrollOffset } from "#src/client/geometry.ts";
+import {
+  rowWindowForLayout,
+  type RowWindow,
+  type ScreenLayout,
+} from "#src/client/geometry.ts";
 import type { GridContext } from "#src/client/grid-state.ts";
 import type { GridStore } from "#src/client/grid-store.ts";
 
 const SCROLL_IDLE_MS = 120;
 
 interface ScrollBox {
+  readonly scrollTop: number;
   addEventListener: (
     type: "scroll" | "scrollend",
     listener: () => void,
@@ -31,7 +36,6 @@ interface ScrollTimers {
 
 interface ScrollSettleOptions<Scroll> {
   contextAt: (scroll: Scroll) => GridContext | null;
-  publishTopRow: (context: GridContext) => void;
   settle: (context: GridContext) => void;
 }
 
@@ -47,8 +51,7 @@ export function gridScrollListeners<Scroll extends ScrollBox>(
   scroll: Scroll,
   options: GridScrollListenersOptions<Scroll>,
 ): () => void {
-  const { glideTarget, timers, contextAt, publishTopRow, settle, endGlide } =
-    options;
+  const { glideTarget, timers, contextAt, settle, endGlide } = options;
 
   let idleTimer: number | null = null;
   const clearIdleTimer = () => {
@@ -58,12 +61,10 @@ export function gridScrollListeners<Scroll extends ScrollBox>(
   };
   const settleNow = () => {
     clearIdleTimer();
-    gridScrollPublishAndSettle(scroll, { contextAt, publishTopRow, settle });
+    gridScrollSettle(scroll, { contextAt, settle });
   };
   const onScroll = () => {
     clearIdleTimer();
-    const context = contextAt(scroll);
-    if (context !== null) publishTopRow(context);
     idleTimer = timers.setTimeout(settleNow, SCROLL_IDLE_MS);
   };
 
@@ -81,15 +82,89 @@ export function gridScrollListeners<Scroll extends ScrollBox>(
   };
 }
 
-export function gridScrollPublishAndSettle<Scroll>(
+interface AnimationFrames {
+  requestAnimationFrame: (callback: () => void) => number;
+  cancelAnimationFrame: (id: number) => void;
+}
+
+interface ScrollTopSubscriptionOptions {
+  frames: AnimationFrames;
+  onChange: (scrollTop: number) => void;
+}
+
+export function subscribeScrollTop(
+  scroll: ScrollBox,
+  options: ScrollTopSubscriptionOptions,
+): () => void {
+  const { frames, onChange } = options;
+  let pending: number | null = null;
+
+  const publish = () => {
+    pending = null;
+    onChange(scroll.scrollTop);
+  };
+  const onScroll = () => {
+    if (pending !== null) return;
+    pending = frames.requestAnimationFrame(publish);
+  };
+
+  scroll.addEventListener("scroll", onScroll);
+
+  return () => {
+    scroll.removeEventListener("scroll", onScroll);
+    if (pending !== null) frames.cancelAnimationFrame(pending);
+  };
+}
+
+interface UseGridRowWindowOptions {
+  scrollRef: { current: HTMLDivElement | null };
+  layout: ScreenLayout | null;
+  overscan: number;
+}
+
+export interface RowWindowState {
+  scrollTop: number;
+  rowWindow: RowWindow;
+}
+
+export function useGridRowWindow({
+  scrollRef,
+  layout,
+  overscan,
+}: UseGridRowWindowOptions): RowWindowState {
+  const [scrollTop, setScrollTop] = useState(0);
+
+  useEffect(() => {
+    const scroll = scrollRef.current;
+    if (scroll === null) return;
+
+    return subscribeScrollTop(scroll, {
+      frames: window,
+      onChange: setScrollTop,
+    });
+  }, [scrollRef]);
+
+  useLayoutEffect(() => {
+    const scroll = scrollRef.current;
+    if (scroll === null) return;
+
+    setScrollTop(scroll.scrollTop);
+  }, [layout, scrollRef]);
+
+  return {
+    scrollTop,
+    rowWindow: rowWindowForLayout({ layout, scrollTop, overscan }),
+  };
+}
+
+export function gridScrollSettle<Scroll>(
   scroll: Scroll,
   options: ScrollSettleOptions<Scroll>,
 ): void {
-  const { contextAt, publishTopRow, settle } = options;
+  const { contextAt, settle } = options;
   const context = contextAt(scroll);
   if (context === null) return;
 
-  publishTopRow(context);
   settle(context);
 }
 
@@ -109,15 +184,7 @@ export function useGridScroll({
   endGlide,
   glideTarget,
   timers,
-}: UseGridScrollOptions): number {
-  const [topRow, setTopRow] = useState(0);
-  const publishTopRow = (context: GridContext) => {
-    setTopRow(
-      snapScrollOffset(context.scrollTop, {
-        cellH: context.geometry.cellH,
-      }).topScreenRow,
-    );
-  };
+}: UseGridScrollOptions): void {
   const settle = (context: GridContext) => {
     store.dispatch({ type: "scroll-settled", context });
   };
@@ -130,18 +197,15 @@ export function useGridScroll({
       glideTarget,
       timers,
       contextAt,
-      publishTopRow,
       settle,
       endGlide,
     });
-  }, [contextAt, endGlide, publishTopRow, store]);
+  }, [contextAt, endGlide, settle, store]);
 
   useLayoutEffect(() => {
     const scroll = scrollRef.current;
     if (scroll === null) return;
 
-    gridScrollPublishAndSettle(scroll, { contextAt, publishTopRow, settle });
-  }, [contextAt, publishTopRow, store]);
-
-  return topRow;
+    gridScrollSettle(scroll, { contextAt, settle });
+  }, [contextAt, settle, store]);
 }

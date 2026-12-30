@@ -11,11 +11,13 @@ import {
   measureGrid,
   recomputeScreenLayout,
   progressBarFraction,
+  rowWindowForLayout,
   restoredTopScreenRow,
   revealViewport,
   scrollTopForAnchor,
   snapScroll,
   snapScrollOffset,
+  visibleScreenRowRange,
   watchDevicePixelRatio,
   wrap,
   type CellSize,
@@ -270,6 +272,127 @@ describe("#snapScrollOffset", () => {
       topScreenRow: 2,
       scrollTop: 63,
     });
+  });
+});
+
+describe("#visibleScreenRowRange", () => {
+  it("yields an empty range for an empty document", () => {
+    assert.deepEqual(
+      visibleScreenRowRange({
+        screenRowCount: 0,
+        cellH: 20,
+        scrollTop: 0,
+        viewportHeight: 120,
+        overscan: 4,
+      }),
+      { start: 0, end: 0 },
+    );
+  });
+
+  it("yields no rows while the cell height is zero", () => {
+    assert.deepEqual(
+      visibleScreenRowRange({
+        screenRowCount: 100,
+        cellH: 0,
+        scrollTop: 0,
+        viewportHeight: 120,
+        overscan: 4,
+      }),
+      { start: 0, end: 0 },
+    );
+  });
+
+  it("windows the visible ScreenRows plus overscan around a scroll position inside the document", () => {
+    assert.deepEqual(
+      visibleScreenRowRange({
+        screenRowCount: 200,
+        cellH: 20,
+        scrollTop: 1000,
+        viewportHeight: 120,
+        overscan: 4,
+      }),
+      { start: 46, end: 60 },
+    );
+  });
+
+  it("clamps overscan past the start of the document", () => {
+    assert.deepEqual(
+      visibleScreenRowRange({
+        screenRowCount: 20,
+        cellH: 20,
+        scrollTop: 0,
+        viewportHeight: 120,
+        overscan: 4,
+      }),
+      { start: 0, end: 10 },
+    );
+  });
+
+  it("clamps overscan past the end of the document", () => {
+    assert.deepEqual(
+      visibleScreenRowRange({
+        screenRowCount: 20,
+        cellH: 20,
+        scrollTop: 280,
+        viewportHeight: 120,
+        overscan: 4,
+      }),
+      { start: 10, end: 20 },
+    );
+  });
+
+  it("re-derives the window from a fixed scroll position when the cell height changes", () => {
+    assert.deepEqual(
+      visibleScreenRowRange({
+        screenRowCount: 100,
+        cellH: 10,
+        scrollTop: 100,
+        viewportHeight: 100,
+        overscan: 4,
+      }),
+      { start: 6, end: 24 },
+    );
+  });
+});
+
+describe("#rowWindowForLayout", () => {
+  it("yields no rows before the first layout", () => {
+    assert.deepEqual(
+      rowWindowForLayout({ layout: null, scrollTop: 0, overscan: 4 }),
+      { start: 0, end: 0 },
+    );
+  });
+
+  it("windows the laid-out ScreenRows from the Viewport height and the scroll position", () => {
+    // cols 4, rows 2, cellH 20, scrolled to ScreenRow 2 with an overscan of 1:
+    // "abcd"
+    // "abcd"
+    // "abcd"
+    // "abcd"
+    // "abcd"
+    // "abcd"
+    // "abcd"
+    // "abcd"
+    // "abcd"
+    // "abcd"
+    //   the ten ScreenRows
+    const mdRows: MdRow[] = Array.from({ length: 10 }, () => lineOf("abcd"));
+    const screenRows = layoutScreenRows(mdRows, 4);
+
+    assert.deepEqual(
+      rowWindowForLayout({
+        layout: {
+          mdRows,
+          geometry: { cellW: 10, cellH: 20, cols: 4, rows: 2, gutterCols: 3 },
+          screenRows,
+          windowHeight: 40,
+          contentHeight: 200,
+        },
+        scrollTop: 40,
+        overscan: 1,
+      }),
+      { start: 1, end: 5 },
+    );
   });
 });
 
@@ -667,10 +790,22 @@ describe("#recomputeScreenLayout", () => {
           windowHeight: 80,
           contentHeight: 20,
         },
-        cellSizeChanged: false,
         cursorNeedsScroll: true,
       },
     );
+  });
+
+  it("sets the scrollable height to the ScreenRow count times the cell height (§10.3)", () => {
+    // cols 4:
+    // "ab "
+    // "cd"
+    const result = recomputeScreenLayout([lineOf("ab cd")], {
+      previous: null,
+      cellSize: { cellW: 10, cellH: 20 },
+      box: { width: 80, height: 100 },
+    });
+
+    assert.equal(result.layout.contentHeight, 40);
   });
 
   it("re-wraps every MdRow, the screen rows and the pixel heights and reveals the Cursor when cols changes (§10.3, §10.5)", () => {
@@ -697,7 +832,6 @@ describe("#recomputeScreenLayout", () => {
           windowHeight: 80,
           contentHeight: 20,
         },
-        cellSizeChanged: false,
         cursorNeedsScroll: true,
       },
     );
@@ -727,7 +861,6 @@ describe("#recomputeScreenLayout", () => {
           windowHeight: 80,
           contentHeight: 20,
         },
-        cellSizeChanged: false,
         cursorNeedsScroll: true,
       },
     );
@@ -757,7 +890,6 @@ describe("#recomputeScreenLayout", () => {
           windowHeight: 180,
           contentHeight: 20,
         },
-        cellSizeChanged: false,
         cursorNeedsScroll: true,
       },
     );
@@ -782,7 +914,6 @@ describe("#recomputeScreenLayout", () => {
         windowHeight: 180,
         contentHeight: 40,
       },
-      cellSizeChanged: false,
       cursorNeedsScroll: true,
     });
   });
@@ -806,7 +937,6 @@ describe("#recomputeScreenLayout", () => {
         windowHeight: 90,
         contentHeight: 20,
       },
-      cellSizeChanged: true,
       cursorNeedsScroll: true,
     });
   });
@@ -830,7 +960,6 @@ describe("#recomputeScreenLayout", () => {
         windowHeight: 80,
         contentHeight: 40,
       },
-      cellSizeChanged: true,
       cursorNeedsScroll: true,
     });
   });
@@ -871,7 +1000,6 @@ describe("#recomputeScreenLayout", () => {
           .map((screenRow) => [screenRow.fromMdCol, screenRow.usedCols]),
         rowCount: after.layout.screenRows.length,
         contentHeight: after.layout.contentHeight,
-        cellSizeChanged: after.cellSizeChanged,
         cursorNeedsScroll: after.cursorNeedsScroll,
       },
       {
@@ -882,7 +1010,6 @@ describe("#recomputeScreenLayout", () => {
         ],
         rowCount: 20,
         contentHeight: 400,
-        cellSizeChanged: false,
         cursorNeedsScroll: true,
       },
     );
@@ -907,7 +1034,6 @@ describe("#recomputeScreenLayout", () => {
         windowHeight: 80,
         contentHeight: 40,
       },
-      cellSizeChanged: false,
       cursorNeedsScroll: false,
     });
   });
@@ -1123,7 +1249,7 @@ describe("#createScreenLayoutStore", () => {
     ]);
   });
 
-  it("flushes a cell measure and a cursor reveal when the cell size changes (§10.3, §10.5)", () => {
+  it("flushes a cursor reveal when the cell size changes (§10.3, §10.5)", () => {
     const harness = createStoreHarness();
 
     harness.refresh();
@@ -1131,7 +1257,7 @@ describe("#createScreenLayoutStore", () => {
     harness.refresh();
     harness.flush();
 
-    assert.deepEqual(harness.recorder.calls, ["measure", "tryRevealCursor"]);
+    assert.deepEqual(harness.recorder.calls, ["tryRevealCursor"]);
   });
 
   it("flushes a cursor reveal when only the viewport rows change (§10.5)", () => {
@@ -1156,7 +1282,7 @@ describe("#createScreenLayoutStore", () => {
     assert.deepEqual(harness.recorder.calls, ["tryRevealCursor"]);
   });
 
-  it("flushes pending work in order: measure the cells, then reveal the cursor", () => {
+  it("flushes one cursor reveal when the cell size and the viewport rows change together", () => {
     const harness = createStoreHarness();
 
     harness.refresh();
@@ -1166,7 +1292,7 @@ describe("#createScreenLayoutStore", () => {
     harness.refresh();
     harness.flush();
 
-    assert.deepEqual(harness.recorder.calls, ["measure", "tryRevealCursor"]);
+    assert.deepEqual(harness.recorder.calls, ["tryRevealCursor"]);
   });
 
   it("keeps pending work until a flush and clears it afterwards", () => {
@@ -1218,9 +1344,6 @@ function createLayoutEffectsRecorder() {
       revealSucceeds = succeeds;
     },
     effects: {
-      measure: () => {
-        calls.push("measure");
-      },
       tryRevealCursor: () => {
         calls.push("tryRevealCursor");
         return revealSucceeds;

@@ -1,4 +1,3 @@
-import { useVirtualizer, type VirtualItem } from "@tanstack/react-virtual";
 import {
   useCallback,
   useEffect,
@@ -18,7 +17,9 @@ import {
   measureGrid,
   PROBE_TEXT,
   progressBarFraction,
+  snapScrollOffset,
   type Point,
+  type RowWindow,
   type ScreenGeometry,
   type ScreenRow,
 } from "#src/client/geometry.ts";
@@ -69,7 +70,10 @@ import { useGridKeyboard } from "#src/client/use-grid-keyboard.ts";
 import { useGridLayoutRefresh } from "#src/client/use-grid-layout-refresh.ts";
 import { useGridReflow } from "#src/client/use-grid-reflow.ts";
 import { useGridScrollRestore } from "#src/client/use-grid-scroll-restore.ts";
-import { useGridScroll } from "#src/client/use-grid-scroll.ts";
+import {
+  useGridRowWindow,
+  useGridScroll,
+} from "#src/client/use-grid-scroll.ts";
 import {
   prefersReducedMotion,
   useGridEffectApply,
@@ -103,7 +107,7 @@ interface GridProps {
 }
 
 export function Grid({ page }: GridProps) {
-  "use no memo"; // useVirtualizer returns functions the compiler cannot memoize
+  "use no memo"; // Grid opts back in once its hand-written memos go in 05
   const containerRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const probeRef = useRef<HTMLSpanElement | null>(null);
@@ -202,26 +206,12 @@ export function Grid({ page }: GridProps) {
   };
 
   const cellH = geometry?.cellH ?? 0;
-  const virtualizer = useVirtualizer({
-    count: layout?.screenRows.length ?? 0,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => cellH,
-    overscan: OVERSCAN,
-  });
-
-  const scrollToOffset = useCallback(
-    (offset: number) => {
-      virtualizer.scrollToOffset(offset, { align: "start" });
-    },
-    [virtualizer],
-  );
 
   useGridEffectApply({
     applyRef,
     route,
     geometry,
     scrollRef,
-    scrollToOffset,
     glideCursor: (effect) => {
       assertAtRuntime(geometry !== null);
       if (
@@ -300,18 +290,27 @@ export function Grid({ page }: GridProps) {
     storage: window.localStorage,
     layout,
     mdCursor,
-    scrollToOffset,
+    scrollRef,
   });
 
   useGridReflow({
     layoutStore,
     scrollRef,
     contextAt,
-    virtualizer,
     store,
   });
 
-  const topRow = useGridScroll({
+  const { scrollTop, rowWindow } = useGridRowWindow({
+    scrollRef,
+    layout,
+    overscan: OVERSCAN,
+  });
+  const topRow =
+    geometry === null
+      ? 0
+      : snapScrollOffset(scrollTop, { cellH: geometry.cellH }).topScreenRow;
+
+  useGridScroll({
     scrollRef,
     contextAt,
     store,
@@ -425,7 +424,7 @@ export function Grid({ page }: GridProps) {
           {layout === null ? null : (
             <RowViews
               screenRows={screenRows}
-              items={virtualizer.getVirtualItems()}
+              rowWindow={rowWindow}
               geometry={layout.geometry}
               cursor={screenCursor}
               cursorHidden={glideOverlay !== null}
@@ -488,7 +487,7 @@ export function Grid({ page }: GridProps) {
 
 interface RowViewsProps {
   screenRows: ScreenRow[];
-  items: VirtualItem[];
+  rowWindow: RowWindow;
   geometry: ScreenGeometry;
   cursor: ScreenCursor | null;
   cursorHidden: boolean;
@@ -498,21 +497,26 @@ interface RowViewsProps {
 
 function RowViews({
   screenRows,
-  items,
+  rowWindow,
   geometry,
   cursor,
   cursorHidden,
   activeTargets,
   findHighlight,
 }: RowViewsProps) {
+  const indices = Array.from(
+    { length: rowWindow.end - rowWindow.start },
+    (_, offset) => rowWindow.start + offset,
+  );
+
   return (
     <>
-      {items.map((item) => {
-        const screenRow = screenRows[item.index];
+      {indices.map((index) => {
+        const screenRow = screenRows[index];
         if (screenRow === undefined) return null;
 
         const cursorCol =
-          !cursorHidden && cursor?.screenRow === item.index
+          !cursorHidden && cursor?.screenRow === index
             ? cursor.screenCol
             : null;
         const rowActiveTargets =
@@ -527,17 +531,17 @@ function RowViews({
 
         return (
           <RowView
-            key={item.key}
-            screenRowIndex={item.index}
+            key={index}
+            screenRowIndex={index}
             screenRow={screenRow}
             geometry={geometry}
-            offsetY={item.start}
+            offsetY={index * geometry.cellH}
             cursorCol={cursorCol}
-            cursorLine={cursor?.screenRow === item.index}
+            cursorLine={cursor?.screenRow === index}
             activeTargets={rowActiveTargets}
             findRanks={findRanks}
             gutter={gutterText(screenRow, {
-              previous: screenRows[item.index - 1],
+              previous: screenRows[index - 1],
               gutterCols: geometry.gutterCols,
             })}
           />

@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { GridContext } from "#src/client/grid-state.ts";
 import {
-  gridScrollPublishAndSettle,
   gridScrollListeners,
+  gridScrollSettle,
+  subscribeScrollTop,
 } from "#src/client/use-grid-scroll.ts";
 
 const CONTEXT: GridContext = {
@@ -96,7 +97,6 @@ interface ScrollListenersScene {
   scrollEvents: FakeEvents;
   glideEvents: FakeEvents;
   clock: FakeTimers;
-  published: GridContext[];
   settled: GridContext[];
   calls: string[];
   cleanup: () => void;
@@ -112,7 +112,6 @@ function scrollListenersScene(
   const scrollEvents = new FakeEvents();
   const glideEvents = new FakeEvents();
   const clock = fakeTimers();
-  const published: GridContext[] = [];
   const settled: GridContext[] = [];
   const calls: string[] = [];
 
@@ -129,9 +128,6 @@ function scrollListenersScene(
       },
       timers: clock.timers,
       contextAt: options.contextAt ?? (() => CONTEXT),
-      publishTopRow: (context) => {
-        published.push(context);
-      },
       settle: (context) => {
         settled.push(context);
       },
@@ -145,7 +141,6 @@ function scrollListenersScene(
     scrollEvents,
     glideEvents,
     clock,
-    published,
     settled,
     calls,
     cleanup,
@@ -153,36 +148,33 @@ function scrollListenersScene(
 }
 
 describe("#gridScrollListeners", () => {
-  it("publishes the top row at once on scroll and arms the idle timer", () => {
+  it("arms the idle timer on scroll", () => {
     const scene = scrollListenersScene();
 
     scene.scrollEvents.fire("scroll");
 
-    assert.deepEqual(scene.published, [CONTEXT]);
     assert.deepEqual(scene.settled, []);
     assert.deepEqual(scene.clock.delays, [120]);
     scene.cleanup();
   });
 
-  it("publishes and settles when the idle timer fires", () => {
+  it("settles when the idle timer fires", () => {
     const scene = scrollListenersScene();
 
     scene.scrollEvents.fire("scroll");
     scene.clock.runAll();
 
-    assert.deepEqual(scene.published, [CONTEXT, CONTEXT]);
     assert.deepEqual(scene.settled, [CONTEXT]);
     assert.deepEqual(scene.clock.pendingIds(), []);
     scene.cleanup();
   });
 
-  it("publishes and settles on scrollend, clearing the pending timer", () => {
+  it("settles on scrollend, clearing the pending timer", () => {
     const scene = scrollListenersScene();
 
     scene.scrollEvents.fire("scroll");
     scene.scrollEvents.fire("scrollend");
 
-    assert.deepEqual(scene.published, [CONTEXT, CONTEXT]);
     assert.deepEqual(scene.settled, [CONTEXT]);
     assert.deepEqual(scene.clock.cleared, [1]);
     assert.deepEqual(scene.clock.pendingIds(), []);
@@ -227,7 +219,6 @@ describe("#gridScrollListeners", () => {
 });
 
 interface ScrollChangeScene {
-  published: GridContext[];
   settled: GridContext[];
 }
 
@@ -238,37 +229,133 @@ interface ScrollChangeSceneOptions {
 function scrollChangeScene(
   options: ScrollChangeSceneOptions,
 ): ScrollChangeScene {
-  const published: GridContext[] = [];
   const settled: GridContext[] = [];
 
-  gridScrollPublishAndSettle(
+  gridScrollSettle(
     { scrollTop: 40 },
     {
       contextAt: () => options.context,
-      publishTopRow: (context) => {
-        published.push(context);
-      },
       settle: (context) => {
         settled.push(context);
       },
     },
   );
 
-  return { published, settled };
+  return { settled };
 }
 
-describe("#gridScrollPublishAndSettle", () => {
-  it("publishes and settles for the current context", () => {
+describe("#gridScrollSettle", () => {
+  it("settles for the current context", () => {
     assert.deepEqual(scrollChangeScene({ context: CONTEXT }), {
-      published: [CONTEXT],
       settled: [CONTEXT],
     });
   });
 
   it("does nothing when there is no context yet", () => {
-    assert.deepEqual(scrollChangeScene({ context: null }), {
-      published: [],
-      settled: [],
-    });
+    assert.deepEqual(scrollChangeScene({ context: null }), { settled: [] });
+  });
+});
+
+interface FakeAnimationFrames {
+  frames: {
+    requestAnimationFrame: (callback: () => void) => number;
+    cancelAnimationFrame: (id: number) => void;
+  };
+  cancelled: number[];
+  pendingIds: () => number[];
+  runFrame: () => void;
+}
+
+function fakeAnimationFrames(): FakeAnimationFrames {
+  let nextId = 1;
+  const pending = new Map<number, () => void>();
+  const cancelled: number[] = [];
+
+  return {
+    frames: {
+      requestAnimationFrame: (callback) => {
+        const id = nextId;
+        nextId += 1;
+        pending.set(id, callback);
+        return id;
+      },
+      cancelAnimationFrame: (id) => {
+        cancelled.push(id);
+        pending.delete(id);
+      },
+    },
+    cancelled,
+    pendingIds: () => Array.from(pending.keys()),
+    runFrame: () => {
+      for (const callback of Array.from(pending.values())) callback();
+      pending.clear();
+    },
+  };
+}
+
+interface ScrollTopScene {
+  scroll: {
+    scrollTop: number;
+    addEventListener: (type: string, listener: () => void) => void;
+    removeEventListener: (type: string, listener: () => void) => void;
+  };
+  events: FakeEvents;
+  clock: FakeAnimationFrames;
+  published: number[];
+  cleanup: () => void;
+}
+
+function scrollTopScene(): ScrollTopScene {
+  const events = new FakeEvents();
+  const clock = fakeAnimationFrames();
+  const scroll = {
+    scrollTop: 0,
+    addEventListener: events.addEventListener,
+    removeEventListener: events.removeEventListener,
+  };
+  const published: number[] = [];
+
+  const cleanup = subscribeScrollTop(scroll, {
+    frames: clock.frames,
+    onChange: (scrollTop) => {
+      published.push(scrollTop);
+    },
+  });
+
+  return { scroll, events, clock, published, cleanup };
+}
+
+describe("#subscribeScrollTop", () => {
+  it("publishes the scroll position at most once per animation frame", () => {
+    const scene = scrollTopScene();
+
+    scene.scroll.scrollTop = 40;
+    scene.events.fire("scroll");
+    scene.scroll.scrollTop = 80;
+    scene.events.fire("scroll");
+    assert.deepEqual(scene.clock.pendingIds(), [1]);
+    assert.deepEqual(scene.published, []);
+
+    scene.clock.runFrame();
+    assert.deepEqual(scene.published, [80]);
+
+    scene.scroll.scrollTop = 120;
+    scene.events.fire("scroll");
+    scene.clock.runFrame();
+    assert.deepEqual(scene.published, [80, 120]);
+    scene.cleanup();
+  });
+
+  it("cancels the pending frame and removes the listener on teardown", () => {
+    const scene = scrollTopScene();
+
+    scene.events.fire("scroll");
+    scene.cleanup();
+    scene.clock.runFrame();
+
+    assert.deepEqual(scene.published, []);
+    assert.deepEqual(scene.clock.cancelled, [1]);
+    assert.deepEqual(scene.clock.pendingIds(), []);
+    assert.deepEqual(scene.events.removed, ["scroll"]);
   });
 });

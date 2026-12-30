@@ -25,10 +25,32 @@ export function viewportTopForPointer({
   return coarsePointer ? null : loadViewportTop({ storage, route });
 }
 
+interface RestoreScrollBox {
+  scrollTop: number;
+}
+
+interface RestoreScrollOptions {
+  layout: ScreenLayout | null;
+  mdCursor: MdCursor | null;
+  top: MdPosition | null;
+}
+
+export function restoreScroll(
+  scroll: RestoreScrollBox,
+  options: RestoreScrollOptions,
+): boolean {
+  const { layout, mdCursor, top } = options;
+  if (top === null || layout === null || mdCursor === null) return false;
+  if (layout.screenRows.length === 0) return false;
+
+  scroll.scrollTop = restoredScrollTop({ layout, mdCursor, top });
+  return true;
+}
+
 interface UseGridScrollRestoreOptions extends PointerStorageInput {
   layout: ScreenLayout | null;
   mdCursor: MdCursor | null;
-  scrollToOffset: (offset: number) => void;
+  scrollRef: { current: HTMLDivElement | null };
 }
 
 export function useGridScrollRestore({
@@ -37,17 +59,16 @@ export function useGridScrollRestore({
   storage,
   layout,
   mdCursor,
-  scrollToOffset,
+  scrollRef,
 }: UseGridScrollRestoreOptions): void {
   const [top, setTop] = useState(() =>
     viewportTopForPointer({ coarsePointer, route, storage }),
   );
 
   useLayoutEffect(() => {
-    if (top === null || layout === null || mdCursor === null) return;
-    if (layout.screenRows.length === 0) return;
+    const scroll = scrollRef.current;
+    if (scroll === null) return;
 
-    setTop(null);
-    scrollToOffset(restoredScrollTop({ layout, mdCursor, top }));
-  }, [layout, mdCursor, scrollToOffset, top]);
+    if (restoreScroll(scroll, { layout, mdCursor, top })) setTop(null);
+  }, [layout, mdCursor, scrollRef, top]);
 }

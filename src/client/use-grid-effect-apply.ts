@@ -23,7 +23,6 @@ interface ApplyGridEffectsOptions {
   route: string;
   scroll: SnapScrollBox;
   cellH: number;
-  scrollToOffset: (offset: number) => void;
   linkBrowser: LinkBrowser;
   toggleTheme: () => void;
   storage: EffectsStorage;
@@ -44,7 +43,7 @@ export function applyGridEffects(
         });
         break;
       case "scroll-to-row":
-        options.scrollToOffset(effect.topScreenRow * options.cellH);
+        options.scroll.scrollTop = effect.topScreenRow * options.cellH;
         break;
       case "assign":
         options.linkBrowser.assign(effect.route);
@@ -95,7 +94,6 @@ interface UseGridEffectApplyOptions {
   route: string;
   geometry: ScreenGeometry | null;
   scrollRef: { current: HTMLDivElement | null };
-  scrollToOffset: (offset: number) => void;
   glideCursor: (effect: GlideCursorEffect) => void;
   linkBrowser?: LinkBrowser;
   storage?: EffectsStorage;
@@ -108,7 +106,6 @@ export function useGridEffectApply({
   route,
   geometry,
   scrollRef,
-  scrollToOffset,
   glideCursor,
   linkBrowser = defaultLinkBrowser(),
   storage = window.localStorage,
@@ -125,7 +122,6 @@ export function useGridEffectApply({
         route,
         scroll,
         cellH: geometry.cellH,
-        scrollToOffset,
         linkBrowser,
         toggleTheme: () => {
           toggleTheme({ root: themeRoot, storage });
