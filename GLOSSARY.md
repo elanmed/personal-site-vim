@@ -23,6 +23,10 @@ _Avoid_: link span, anchor
 The named semantic role painted onto a **ScreenCell** (`text`, `markup.heading.1`, `markup.link.url`, …), keyed by the theme.
 _Avoid_: Style, class, token
 
+**Fence language**:
+The first word of a fenced code block's info string, mapped to the tree-sitter grammar that highlights its content (`ts`→typescript, `sh`→bash). Absent, unrecognised or unsupported, the fence paints `markup.raw`.
+_Avoid_: code language, syntax, block type
+
 **ScreenRow**:
 One band of the laid-out **Document**: up to `cols` **ScreenCells**, produced by slicing an **MdRow**; an **MdRow** becomes one or more **ScreenRows**. It depends on `cols` alone — scroll and viewport height leave it alone.
 _Avoid_: Display line, md row
