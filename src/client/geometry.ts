@@ -140,6 +140,21 @@ function anchorRowOffset(anchor: ScrollAnchor, rows: number): number {
   return rows - 1;
 }
 
+export interface ProgressBarFractionOptions {
+  rows: number;
+  screenRowCount: number;
+}
+
+export function progressBarFraction(
+  topRow: number,
+  options: ProgressBarFractionOptions,
+): number {
+  const scrollRange = options.screenRowCount - options.rows;
+  if (scrollRange <= 0) return 0;
+
+  return Math.min(Math.max(topRow / scrollRange, 0), 1);
+}
+
 const GUTTER_PAD_COLS = 1;
 const GUTTER_SEPARATOR_COLS = 1;
 const GUTTER_GAP_COLS = 1;

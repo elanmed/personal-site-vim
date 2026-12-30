@@ -323,6 +323,7 @@ rows = floor((containerHeight - cellH) / cellH)         // the status Row holds 
 
 - `cols` is the text grid's width and excludes the **Gutter**; the status row lays out over the full `cols + gutterCols` (§13.1).
 - The `max(1, …)` clamp keeps `wrap` (§10.2) terminating when the window is narrower than the Gutter plus one cell.
+- The container's 8px top padding above the scroll box holds the **Progress bar**'s 3px hairline, laid over it so the grid's first Row does not move (§11.5).
 
 ### 10.2 Wrapping (pure function, §19 node tier)
 
@@ -416,6 +417,16 @@ Mid-scroll the Cursor stays where it logically is (off-screen if it is). A key p
 - Zero scroll margin: after any motion, the viewport scrolls the minimum needed to keep the Cursor's Row visible (`revealViewport`, written through the virtualizer's `scrollToOffset` — not `scrollToIndex`'s `align: "auto"`, which trusts the virtualizer's cached scroll offset and so mis-scrolls mid-scroll), so `j` at the bottom Row scrolls by one Row.
 - One grid component owns all state (Document, Cursor, desired column, geometry) and maps `virtualItems` to memoised `Row` components taking `cursorCol`; a cursor move re-renders only the two affected Rows.
 - Cells are plain spans written from the `Char`s — no direct DOM writes, no mutable store.
+
+### 11.5 Progress bar
+
+A yellow **Progress bar** is a 3px hairline laid in the container's top padding — full container width, above the scroll box, so the grid's first Row does not move (§10.1).
+
+- It shows the scroll fraction of the current **Document**: `topRow / (screenRows.length − rows)`, clamped to 0–1 — 0 at the top, 1 at the last screen. Not the **MdCursor**'s position and not a high-water mark: it follows wheel and touch scrolling as well as keys, and stores nothing.
+- Hidden when the **ScreenRows** fit the **Viewport** (`screenRows.length <= rows`); otherwise drawn on every **Route** and every pointer type.
+- Painted with `transform: scaleX(fraction)` (`transform-origin: left`) and a ~150 ms ease-out transition the browser interpolates; an `@media (prefers-reduced-motion: reduce)` rule drops the transition (the **Glide** drops its own in script) (§12.3).
+- The fill takes the `progress` palette slot (§15.2); there is no track — the unfilled strip stays `text-bg`.
+- The strip carries `data-progress` and the fill `data-progress-fill`, so the Playwright specs read the bar's geometry and paint (§19.3).
 
 ---
 
@@ -579,8 +590,9 @@ The light palette's `base00` is softened from Tomorrow's `#ffffff` to `#f5f5f5`,
 - `StatusLine` — fg `base05`, bg `base01`.
 - `lineNr` — fg `base03`, bg `base01` (the **Gutter**; a palette variable, not a **Highlight group**).
 - `cursorLine` — bg `base01` (the **ScreenRow** holding the **Cursor**; a palette variable, not a **Highlight group**).
+- `progress` — `base0A`, the same yellow as the **Find highlight**'s warn rank (the **Progress bar**'s fill; a palette variable, not a **Highlight group**).
 
-One CSS-variable block per palette (`[data-theme="dark"]`, `[data-theme="light"]`), one declaration per **Highlight group** keyed by group name, plus the `lineNr` pair and `cursorLine`'s background. `punctuation.special` and `markup.quote` share `base03` in both palettes, knowingly.
+One CSS-variable block per palette (`[data-theme="dark"]`, `[data-theme="light"]`), one declaration per **Highlight group** keyed by group name, plus the `lineNr` pair, `cursorLine`'s background and `progress`. `punctuation.special` and `markup.quote` share `base03` in both palettes, knowingly.
 
 ### 15.3 Toggle
 
@@ -661,8 +673,8 @@ Tests are hard acceptance criteria. Each section above that defines behaviour na
 
 ### 19.2 Tiers (two, both mandatory)
 
-- **`node --test`, Node 24 native type stripping, zero deps** — pure logic (char→cell §5.1, wrap §10.2, cursor/motions §12, link resolution §14), the build (two-pass parse §4, group vocabulary and paint order §4.3–4.5, routes and validation §6, artifacts §5.2 and §7.2) and the server (negotiation, 404s, headers §8, head filling §9).
-- **Playwright in Chromium only, against the built site** — the keymap (`h j k l w b e ge 0 ^ $ gg G` `{`/`}`, `f`/`t`/`F`/`T` and `;`/`,`, `Ctrl-D`/`Ctrl-U`/`Ctrl-F`/`Ctrl-B`, counts, `gf` §12 and §14.3), the virtualizer window over the native scroll container and scroll-end settlement (§11.2–11.3), reflow on viewport resize, font ready and DPR change (§10), the status row (§13), the theme toggle and first-visit notice (§15, §16), mouse (§17), routes and the raw-markdown responses (§8).
+- **`node --test`, Node 24 native type stripping, zero deps** — pure logic (char→cell §5.1, wrap §10.2, the scroll fraction §11.5, cursor/motions §12, link resolution §14), the build (two-pass parse §4, group vocabulary and paint order §4.3–4.5, routes and validation §6, artifacts §5.2 and §7.2) and the server (negotiation, 404s, headers §8, head filling §9).
+- **Playwright in Chromium only, against the built site** — the keymap (`h j k l w b e ge 0 ^ $ gg G` `{`/`}`, `f`/`t`/`F`/`T` and `;`/`,`, `Ctrl-D`/`Ctrl-U`/`Ctrl-F`/`Ctrl-B`, counts, `gf` §12 and §14.3), the virtualizer window over the native scroll container and scroll-end settlement (§11.2–11.3), reflow on viewport resize, font ready and DPR change (§10), the status row (§13), the **Progress bar** (§11.5), the theme toggle and first-visit notice (§15, §16), mouse (§17), routes and the raw-markdown responses (§8).
 
 No jsdom tier: it has no layout (every size 0, no `ResizeObserver`, no `document.fonts`, no `scrollTo`), so geometry would be stubbed, and Redact's React Testing Library compatibility is unverified.
 

@@ -18,6 +18,7 @@ import {
   gutterWidth,
   measureGrid,
   PROBE_TEXT,
+  progressBarFraction,
   type Point,
   type ScreenGeometry,
   type ScreenRow,
@@ -75,6 +76,7 @@ import {
 } from "#src/client/use-grid-effect-apply.ts";
 
 const OVERSCAN = 4;
+const PROGRESS_BAR_HEIGHT = 3;
 const NO_SCREEN_ROWS: ScreenRow[] = [];
 const NO_ACTIVE_TARGETS: readonly string[] = [];
 
@@ -296,6 +298,14 @@ export function Grid({ page }: GridProps) {
     timers: window,
   });
 
+  const progress =
+    geometry === null || screenRows.length <= geometry.rows
+      ? null
+      : progressBarFraction(topRow, {
+          rows: geometry.rows,
+          screenRowCount: screenRows.length,
+        });
+
   useLayoutEffect(() => {
     if (layout === null) return;
 
@@ -429,6 +439,26 @@ export function Grid({ page }: GridProps) {
         {selectStatusText(state, { route, widths })}
         <span data-status-pending="">{state.pending}</span>
       </div>
+      {progress === null ? null : (
+        <div
+          data-progress=""
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: "100%",
+            height: PROGRESS_BAR_HEIGHT,
+          }}
+        >
+          <div
+            data-progress-fill=""
+            style={{
+              height: "100%",
+              transform: `scaleX(${String(progress)})`,
+            }}
+          />
+        </div>
+      )}
       {noticeShown ? <p data-notice="">{NOTICE_SENTENCE}</p> : null}
     </div>
   );

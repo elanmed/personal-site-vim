@@ -19,3 +19,7 @@ A yellow bar at the bottom of the screen shows how much the reader has scrolled,
 **Colour.** A new `--progress` palette slot in both theme blocks holding the `--find-warn` yellow (`#f0c674` dark, `#eab700` light), so the bar doesn't move when find colours change. No track: the unfilled strip stays `--text-bg`.
 
 **Record.** A new effort, `docs/issues/progress-bar/`; the spec gains `§11.5 Progress bar`, §10.1 notes the spare strip is the bar's height and §15.2 gains the `--progress` slot; the glossary gains **Progress bar** (avoid: reading position, scroll indicator).
+
+## Comments
+
+On review the reader found a bar the height of the whole spare strip too tall and distracting, so it became a 3px hairline, in the same `--progress` yellow, laid in the container's top padding above the scroll box so the grid's first Row does not move; its box is no longer the spare strip under the status Row. Spec §10.1, §11.5 and the glossary follow.

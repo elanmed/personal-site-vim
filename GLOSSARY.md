@@ -100,6 +100,10 @@ One thing a **Grid state** action asks of the grid beyond the next state — scr
 The animated carry of the **ScreenCursor**'s paint from the cell it held to the cell a key-driven **Motion** landed on, while the **MdCursor** is already at the destination.
 _Avoid_: animation, tween, transition
 
+**Progress bar**:
+The 3px yellow hairline in the grid's top padding, showing how far the **Viewport** has scrolled through the **Document**: the fraction `topRow / (screenRows.length − rows)` clamped to 0–1 — 0 at the top, 1 at the last screen, eased with `transform: scaleX` over ~150 ms, absent when the **ScreenRows** fit the **Viewport**. No track; it stores nothing.
+_Avoid_: reading position, scroll indicator
+
 **Layout effect**:
 One thing a layout change asks of the row window once the re-wrapped **ScreenRows** have rendered: re-measure the row heights when the cell size changed, and anchor the **MdCursor** — its **desired column** and the reveal of its **ScreenRow** — whenever the re-wrapped **ScreenRows** or the geometry changed after the first layout. The layout store holds them pending until Grid flushes them from a layout effect.
 _Avoid_: layout callback

@@ -10,6 +10,7 @@ import {
   layoutScreenRows,
   measureGrid,
   recomputeScreenLayout,
+  progressBarFraction,
   revealViewport,
   scrollTopForAnchor,
   snapScroll,
@@ -241,6 +242,45 @@ describe("#snapScroll", () => {
     assert.deepEqual(
       { scrollTop: scroll.scrollTop, smoothScrolls: scroll.smoothScrolls },
       { scrollTop: 240, smoothScrolls: [{ top: 240, behavior: "smooth" }] },
+    );
+  });
+});
+
+describe("#progressBarFraction", () => {
+  it("is 0 at the top and 1 at the last scrollable ScreenRow (§11.5)", () => {
+    assert.deepEqual(
+      [
+        progressBarFraction(0, { rows: 10, screenRowCount: 18 }),
+        progressBarFraction(8, { rows: 10, screenRowCount: 18 }),
+      ],
+      [0, 1],
+    );
+  });
+
+  it("scales with topRow across the scrollable ScreenRows (§11.5)", () => {
+    assert.equal(
+      progressBarFraction(3, { rows: 10, screenRowCount: 18 }),
+      0.375,
+    );
+  });
+
+  it("clamps topRow outside the scrollable ScreenRows (§11.5)", () => {
+    assert.deepEqual(
+      [
+        progressBarFraction(-2, { rows: 10, screenRowCount: 18 }),
+        progressBarFraction(12, { rows: 10, screenRowCount: 18 }),
+      ],
+      [0, 1],
+    );
+  });
+
+  it("is 0 when the ScreenRows fit the Viewport, having no scroll range (§11.5)", () => {
+    assert.deepEqual(
+      [
+        progressBarFraction(0, { rows: 10, screenRowCount: 10 }),
+        progressBarFraction(3, { rows: 10, screenRowCount: 4 }),
+      ],
+      [0, 0],
     );
   });
 });

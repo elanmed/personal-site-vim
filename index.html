@@ -60,6 +60,7 @@
         --lineNr-bg: #282a2e;
         --find-warn: #f0c674;
         --find-error: #cc6666;
+        --progress: #f0c674;
         --cursorLine-bg: #282a2e;
       }
       [data-theme="light"] {
@@ -86,6 +87,7 @@
         --lineNr-bg: #e0e0e0;
         --find-warn: #eab700;
         --find-error: #c82829;
+        --progress: #eab700;
         --cursorLine-bg: #e0e0e0;
       }
       body {
@@ -189,6 +191,19 @@
       [data-gutter] {
         color: var(--lineNr);
         background: var(--lineNr-bg);
+      }
+      [data-progress] {
+        background: var(--text-bg);
+      }
+      [data-progress-fill] {
+        background: var(--progress);
+        transform-origin: left;
+        transition: transform 150ms ease-out;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        [data-progress-fill] {
+          transition: none;
+        }
       }
       [data-notice] {
         position: fixed;
