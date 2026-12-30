@@ -1,7 +1,6 @@
 # Cursor position model and core motions
 
-Type: grilling
-Blocked by: 04
+Type: grilling Blocked by: 04
 
 ## Question
 
@@ -11,7 +10,7 @@ Cursor is `(line, col)`; `j`/`k` move by screen row and there is no `gj`/`gk`. D
 
 ## Answer
 
-**State.** `{ line, col, curswant }`. `line` is a logical **Line** index and `col` a **Char** index in it — always a real Char, never past the end; an empty Line puts the cursor at col 0 on its blank Row. Screen position (which **Row** of the Line, which cell in the Row) is derived from the current wrap and never stored. `curswant` is the desired *screen* column, kept unclamped (a move that clamps it does not overwrite it) and re-applied on the next vertical move; every horizontal move and every jump sets it to the landed screen column.
+**State.** `{ line, col, curswant }`. `line` is a logical **Line** index and `col` a **Char** index in it — always a real Char, never past the end; an empty Line puts the cursor at col 0 on its blank Row. Screen position (which **Row** of the Line, which cell in the Row) is derived from the current wrap and never stored. `curswant` is the desired _screen_ column, kept unclamped (a move that clamps it does not overwrite it) and re-applied on the next vertical move; every horizontal move and every jump sets it to the landed screen column.
 
 **Vertical.** `j`/`k` move one **Row** down/up, landing in `curswant` (clamped to the Row's length), so crossing a short tail Row loses nothing on the way back.
 
@@ -28,3 +27,4 @@ Cursor is `(line, col)`; `j`/`k` move by screen row and there is no `gj`/`gk`. D
 **Ctrl-D / Ctrl-U.** `half = max(1, floor(rows / 2))` Rows, where `rows` is the body height (grid height less the status/message row). The cursor moves `half` Rows by the same vertical-motion rule as `j`/`k` (honouring `curswant`), clamped at the Document ends; the scroll offset is then adjusted minimally to keep the cursor's Row visible (the offset's own rules belong to the scroll/virtualization ticket).
 
 **Cursor paint.** A `Cursor` **Highlight group** (a theme CSS-variable block like every other group, ported from `colorscheme.lua`): the cursor's **Cell** renders with `Cursor`'s fg/bg in place of the Char's own group, so a cursor on `markup.heading.1` reads as a solid block. Legal on any cell, filler included. Repainted by swapping the class on the two affected cell spans — no Row re-render.
+

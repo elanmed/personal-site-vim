@@ -17,3 +17,4 @@ The user wants a left click to move the **Cursor**. Decide: what a click on a **
 **Everything else is inert.** Text selection is disabled on the grid (`user-select: none`), so drag and double click do not paint a browser selection across Cells. Double click is simply two single clicks. Drag, right click (the browser's own context menu stays) and middle click have no app behaviour. The wheel remains the native scroll.
 
 **Link affordance.** A **Link run** — every Cell where `gf` resolves — underlines and shows `cursor: pointer` when the pointer is over the run or the **Cursor** sits in it; the whole run, across every ScreenRow it wrapped onto, and either signal alone is enough. Both sit behind `@media (hover: hover) and (pointer: fine)`, so a coarse pointer never underlines. The underline is a decoration marker attribute, not a Highlight group.
+

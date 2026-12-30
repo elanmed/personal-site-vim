@@ -50,3 +50,4 @@ The profile photo is dropped. The `/resume.pdf` print link stays, as a `[pdf](/r
 Design agreed, nothing implemented: this repo's `content/`, `src/server/links.ts`, `src/server/handler.ts` and `src/shared/utils.ts` are untouched by this spec.
 
 Implementation tickets: [issues/](issues/) — 01 link-target plumbing, 02 the blog posts and list, 03 the resume, 04 the blog images as webp.
+

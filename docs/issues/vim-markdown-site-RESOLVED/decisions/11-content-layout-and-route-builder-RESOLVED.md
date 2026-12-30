@@ -19,3 +19,4 @@ Decide: the directory layout (`content/`? nested dirs?); the route function (`co
 **Non-markdown files.** Any non-`.md` file in `content/` fails the build; static assets live in Vite's `public/`.
 
 **404.** Built-in default page rendered by the app shell; no `content/404.md` convention (it would just be a normal `/404`). Server 404 status and negotiation are ticket 13's.
+

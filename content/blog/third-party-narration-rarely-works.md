@@ -39,3 +39,4 @@ Let's take another example: this bit of narration from _Superman: Space Age_, re
 Dramatic, over-the-top narration is certainly core to comic history, but for me, these kinds of blocks don't _quite_ land. They contribute a dramatic tone to the comic, but it feels like the writer is trying to get a "woah" moment out of us, and I just never get there. For one reason or another, they always fall flat, and any immersion the comic would otherwise have peters away.
 
 It's gotten to the point where, when starting a new series, I'll veto the run if the first issue has too much of this kind of narration. It's not the absurdity of a god-narrator that bothers me, rather that it feels a little inauthentic and pretentious. Nobody wants to read a pretentious comic.
+

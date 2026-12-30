@@ -1,7 +1,6 @@
 # The `z` family and page aliases
 
-Type: grilling
-Blocked by: 25
+Type: grilling Blocked by: 25
 
 ## Question
 
@@ -14,3 +13,4 @@ What do `zt`/`zz`/`zb`, `z<CR>`/`z.`/`z-` and `Space`/`Backspace` do?
 `Space` and `Backspace` are keymap aliases of `page-down` and `page-up`, exactly `Ctrl-F` and `Ctrl-B`.
 
 **Record**: the `z` and `Space`/`Backspace` bullets in spec §12.2 and §16.2.
+

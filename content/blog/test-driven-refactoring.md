@@ -35,3 +35,4 @@ I'm a big believer in being unafraid of my code. If I want to update a feature, 
 To hammer in the point, I'm not afraid of breaking my app; I'm afraid of _silently_ breaking my app. If I have good test coverage, that'll never happen.
 
 So for those who are skeptical of test-driven development: don't give up on tests altogether. Write tests to catch regressions, not to speed-up writing original code. Adopt test-driven refactoring, not test-driven development.
+

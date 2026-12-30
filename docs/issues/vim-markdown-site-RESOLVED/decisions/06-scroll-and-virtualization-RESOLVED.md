@@ -1,7 +1,6 @@
 # Scroll offset and row virtualization
 
-Type: grilling
-Blocked by: 04
+Type: grilling Blocked by: 04
 
 ## Question
 
@@ -24,3 +23,4 @@ Decide: the virtualization window (viewport rows plus how much overscan); whethe
 **Status Row.** A fixed sibling below the scroll container: the scroll box is exactly `rows * cellH`, the status Row sits beneath it, is not virtualized, never scrolls, and the scrollbar stops at it.
 
 **Mouse wheel / trackpad.** Works natively — the container scrolls — and settles through the same scroll-end rule.
+

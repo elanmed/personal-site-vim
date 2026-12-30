@@ -14,3 +14,4 @@ The help dialog becomes a **Notice** — a one-line, first-visit toast saying th
 ## Decisions so far
 
 - [A notice, not a help dialog](decisions/01-notice-instead-of-help-dialog-RESOLVED.md): the dialog becomes a one-line toast pinned bottom-center, dismissed by any key, any click or ~8s, the grid live throughout; `?`/`q` leave the keymap, `helpSeen` becomes `noticeSeen`, **Notice** enters the glossary.
+

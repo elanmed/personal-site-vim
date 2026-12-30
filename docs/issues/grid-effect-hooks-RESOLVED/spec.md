@@ -73,3 +73,4 @@ Each effect moves into its own custom hook, in its own file, named after the con
 - No ticket blocks another: each extraction is a mechanical move plus a new test file, and each leaves the suite green on its own. The numbering is a suggested reading order, not a dependency chain.
 - The two pure relocations (`measureGrid`, `snapScroll`) are the "make the change easy" prefactor for the hooks that use them.
 - The hook shells gain no unit tests by design (decision 7); a regression in a hook's wiring is caught by the Playwright specs, which already drive scroll settlement, `keydown`, hover, pointer-down and the help dialog.
+

@@ -1,7 +1,6 @@
 # Two palettes and the theme toggle
 
-Type: grilling
-Blocked by: 02
+Type: grilling Blocked by: 02
 
 ## Question
 
@@ -32,3 +31,4 @@ One CSS-variable block per Highlight group, one block per palette.
 **Persistence.** `localStorage` key `theme`, value `dark` or `light`; the key absent means "follow the system". No cookie, no server involvement.
 
 **Toggle.** `<Space>t`: `<Space>` enters a leader-pending state; `t` toggles the theme, any other second key cancels both (the key is consumed, not re-dispatched). The toggle flips `data-theme` on the root element between `dark` and `light`, writes `localStorage.theme`, and triggers no React re-render — the palette is pure CSS, so the repaint is the browser's.
+

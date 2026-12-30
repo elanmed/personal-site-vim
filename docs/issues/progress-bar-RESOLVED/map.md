@@ -14,3 +14,4 @@ A yellow **Progress bar** — a 3px hairline in the grid's top padding, full wid
 ## Decisions so far
 
 - [Read progress bar](decisions/01-read-progress-bar-RESOLVED.md): scroll fraction of ScreenRows, a 3px hairline in the container's top padding (the whole spare strip was too tall on review), hidden when the Document fits the viewport, eased with a ~150ms transition, `--progress` yellow, no track.
+

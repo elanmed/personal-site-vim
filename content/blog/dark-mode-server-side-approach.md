@@ -406,3 +406,4 @@ Let's consider the condition in the `useEffect`: If the `isDarkMode` state is `n
 Instead, let's allow our state and cookie to be misaligned for just a little while. In fact, as soon as the user directly sets the state with `setIsDarkMode`, `isDarkMode` won't be `null`, we'll skip the `if` block, and we'll align the cookie and state once again.
 
 I'll leave it up to you to decide if the improved user experience is worth the extra code complexity. Thanks for reading!
+

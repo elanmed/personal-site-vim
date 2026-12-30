@@ -59,6 +59,10 @@ describe("#parseDocument", () => {
     assert.deepEqual(linesOf("# Hi\n"), [["#", " ", "H", "i"]]);
   });
 
+  it("drops trailing blank lines instead of adding empty MdRows", () => {
+    assert.deepEqual(linesOf("# Hi\n\n"), [["#", " ", "H", "i"]]);
+  });
+
   it("keeps an empty source line as an empty MdRow", () => {
     assert.deepEqual(linesOf("one\n\ntwo\n"), [
       ["o", "n", "e"],

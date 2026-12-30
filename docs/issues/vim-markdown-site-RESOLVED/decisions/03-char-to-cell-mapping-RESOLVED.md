@@ -18,3 +18,4 @@ The browser turns each logical `Line`'s `Char[]` into cells at the viewport widt
 - Every tab expanded to spaces at 4-column tab stops (CommonMark's tab rule).
 - A blank source line is an empty `Line` (`[]`); a whitespace-only line keeps its spaces as `text` chars; trailing spaces are kept as `text` chars.
 - The raw SEO response is the untouched file.
+

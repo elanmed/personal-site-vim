@@ -34,3 +34,4 @@ The table is markdown, rendered raw: §3.2 puts tables out of v1 markdown scope,
 ## Current state
 
 Implemented: `content/index.md` carries the intro and keymap table, and `/` records the keymaps as seen without auto-opening the help dialog.
+

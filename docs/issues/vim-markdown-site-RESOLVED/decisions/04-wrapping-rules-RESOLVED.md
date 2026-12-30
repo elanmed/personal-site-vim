@@ -16,3 +16,4 @@ Decide: where breaks are allowed (after whitespace only? code blocks too? punctu
 - The same rule for prose and code-block lines; `Line` carries no kind.
 - No prefix or indent on continuation rows: row two starts at column 0 with the next chunk.
 - Every row is exactly `cols` cells: unused tail cells are `ch: " "`, group `text`. An empty `Line` is one blank row of `cols` spaces.
+

@@ -12,3 +12,4 @@
 ## Comments
 
 - Bumped `tree-sitter` to `^0.25.1` (resolves to 0.25.1); `@tree-sitter-grammars/tree-sitter-markdown` stays at 0.3.2 and its declared peer `^0.21.1` is left as-is. The markdown grammar needed no change — all 794 tests pass with the markdown tests unmodified, including the fenced code block painting `markup.raw`; lint, types, prettier-check and build are green.
+

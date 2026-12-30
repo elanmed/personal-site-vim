@@ -19,3 +19,4 @@ The help dialog is to keep only the "This site is ..." sentence — no heading, 
 **Vocabulary.** **Notice** enters the glossary (avoid: toast, hint, banner, tooltip); **Keymaps** loses its "what the help dialog shows" clause; **Grid state** loses "help open" — a notice that blocks nothing is not interaction state.
 
 **Record.** This effort, the spec's §16 rewritten (§16.4 modal deleted) and §12.4's `?` removed, ticket `01` for the implementation; decision 18 of the site effort stays untouched as the record of the dialog.
+

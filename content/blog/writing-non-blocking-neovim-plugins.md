@@ -493,3 +493,4 @@ end
 ```
 
 I'll leave the `Batch` class as an exercise to the reader - thanks for reading.
+

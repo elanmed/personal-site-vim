@@ -1,7 +1,6 @@
 # The Sentence
 
-Type: grilling
-Blocked by: 25
+Type: grilling Blocked by: 25
 
 ## Question
 
@@ -14,3 +13,4 @@ A **Sentence** ends at a terminator cell (`.`/`!`/`?`) followed, after any run o
 `)` lands on the first non-blank cell of the next sentence, crossing MdRows; `(` on the first non-blank of the current sentence unless already there, else of the one before. Both clamp at the Document ends, reset the **desired column**, and repeat with a count.
 
 **Record**: the **Sentence** term in `GLOSSARY.md` and the `(`/`)` bullet in spec §12.2.
+

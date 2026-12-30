@@ -1,7 +1,6 @@
 # Motions to add
 
-Type: grilling
-Blocked by: 01
+Type: grilling Blocked by: 01
 
 ## Question
 
@@ -20,3 +19,4 @@ Nine bindings, all reusing definitions the model already has:
 **Parked** (each cheap, none needed now): `%` (matching bracket), `(`/`)` (sentence — vim's rule is fiddly), `W`/`B`/`E` (vim WORD — needs a second word class), `H`/`M`/`L`, `+`/`-`/`Enter`, `|`, `zt`/`zz`/`zb`. **Search** (`/`, `*`, `n`/`N`) stays fog.
 
 **Deliberately not done.** No ADR: an additive list, reversible by deleting entries.
+

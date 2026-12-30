@@ -6,4 +6,9 @@ if [[ $mode != "write" && $mode != "check" ]]; then
   exit 1
 fi
 
-npx prettier "--$mode" src/ scripts/ e2e/ content/ playwright.config.ts index.html vite.config.ts eslint.config.mjs tsconfig.json || exit 1
+targets=(src/ scripts/ e2e/ playwright.config.ts index.html vite.config.ts eslint.config.mjs tsconfig.json)
+if [[ $mode == "write" ]]; then
+  targets+=(content/)
+fi
+
+npx prettier "--$mode" "${targets[@]}" || exit 1

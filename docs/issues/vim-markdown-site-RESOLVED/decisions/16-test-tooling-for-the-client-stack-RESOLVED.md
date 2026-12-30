@@ -77,3 +77,4 @@ Char→cell, wrap, cursor/motions and link resolution are plain data-in/data-out
 - TanStack Virtual: https://github.com/TanStack/virtual/blob/main/docs/testing.md , packages/virtual-core/src/index.ts, packages/react-virtual/src/index.tsx, packages/react-virtual/tests/test-setup.ts, packages/marko-virtual/tests/setup.ts
 - jsdom: https://github.com/jsdom/jsdom/blob/main/README.md , lib/jsdom/living/interfaces.js, lib/jsdom/browser/Window.js
 - Playwright: https://playwright.dev/docs/api/class-keyboard , https://playwright.dev/docs/api/class-page , https://playwright.dev/docs/api/class-mouse , https://playwright.dev/docs/api/class-browsertype , https://playwright.dev/docs/test-assertions
+

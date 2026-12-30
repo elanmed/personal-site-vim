@@ -21,3 +21,4 @@ Decide: the artifacts and their location (`dist/`?) — one page-data JSON per r
 **Serving and delivery.** The server serves `dist/` read-only (`/` → `index.html`, `/assets/*`) and embeds the current route's page JSON in the shell `<head>` as `<script type="application/json" id="page-data">` (with `<` escaped as `\u003c`), which the client parses synchronously at boot; no client fetch of `/pages/*.json`. Whether those files stay publicly reachable is ticket 13's call.
 
 **Dev loop.** No Vite dev server in v1: `vite build --watch`, `node --watch-path=content scripts/build.ts`, and `node --watch src/server.ts` run alongside; manual browser reload.
+

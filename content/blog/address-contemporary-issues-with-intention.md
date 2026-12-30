@@ -45,3 +45,4 @@ It's a really interesting metaphor for how people from different backgrounds can
 Unfortunately, it's not all perfect. Writers can get lazy: sometimes, instead of a well thought-out story to act as a metaphor for a contemporary debate, we'll get a few panels of a background character monologuing to the reader. When the narration feels a bit preachy, disconnected from the main narrative, and the story itself has little to say on these topics, that's normally a good sign of this phenomenon.
 
 The characters should feel compelled to speak by the story, not by the writer. If you can't create a story that naturally conveys the tension of a contemporary debate, using your characters as dialogue machines to explicitly speak on these issues is a poor replacement.
+

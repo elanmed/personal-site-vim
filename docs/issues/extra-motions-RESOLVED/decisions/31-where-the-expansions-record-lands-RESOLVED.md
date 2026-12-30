@@ -1,7 +1,6 @@
 # Where this expansion's record lands
 
-Type: grilling
-Blocked by: 30
+Type: grilling Blocked by: 30
 
 ## Question
 
@@ -14,3 +13,4 @@ In this effort: decisions 25 to 30 and this one in this directory, map lines in 
 Three tickets, all unblocked and none blocking `09`: `12-sentence-motions`, `13-line-motions` (`+`/`-`/`Enter`, `g_`, the alias keys) and `14-scroll-motions` (`zt`/`zz`/`zb`, `z<CR>`/`z.`/`z-`, `Space`/`Backspace`).
 
 No ADR: every decision is cheap to reverse and reads as plain vim.
+

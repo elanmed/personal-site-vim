@@ -319,8 +319,8 @@ function paragraphOwners(tree: Parser.Tree): Map<number, number> {
 function splitRows(text: string): SourceRow[] {
   const rows = text.split("\n");
 
-  // A trailing newline ends the last row; it does not start an empty one.
-  if (rows.length > 1 && rows[rows.length - 1] === "") {
+  // Trailing newlines end the last row; they do not start empty ones.
+  while (rows.length > 1 && rows[rows.length - 1] === "") {
     rows.pop();
   }
 

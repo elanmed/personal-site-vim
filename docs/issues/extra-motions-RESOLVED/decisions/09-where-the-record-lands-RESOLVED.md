@@ -1,7 +1,6 @@
 # Where the record lands
 
-Type: grilling
-Blocked by: 01, 02, 03, 04, 05, 06, 07, 08
+Type: grilling Blocked by: 01, 02, 03, 04, 05, 06, 07, 08
 
 ## Question
 
@@ -16,3 +15,4 @@ Three places, each owning what it already owns:
 - the glossary gaining **Paragraph**, **Find** and **Last find**, with **Keymaps**' group list and **Word**'s motions updated.
 
 Implementation is sliced separately under `issues/`.
+

@@ -65,3 +65,4 @@ A fenced code block is tokenised at build time by the tree-sitter grammar its **
 
 - Decision record: [ADR 0002](../../adr/0002-code-highlighting-with-tree-sitter.md); vocabulary: **Fence language** in `GLOSSARY.md`.
 - Content contains no tabs and no indented or list-nested fences, so fence content spans map straight back to source offsets and the no-tab check is unaffected.
+

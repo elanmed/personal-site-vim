@@ -15,7 +15,7 @@ The canonical header is three **MdRows** — the link line, the `---` divider, a
 
 - **Brand**: `**[elanmed.dev](/)**` — the homepage link, bolded in source.
 - **Links**: `[resume](/resume)` and `[blog](/blog)`, separated from each other and from the brand by `·` (space, middle dot, space).
-- **Divider**: a `---` on the row below the link line, with no blank row between them — so the link line is a setext h2 and its ` · ` separators take `markup.heading.2`; the `---` is a `punctuation.special` row either way. A blank row closes the header block.
+- **Divider**: a `---` on the row below the link line, with no blank row between them — so the link line is a setext h2 and its `·` separators take `markup.heading.2`; the `---` is a `punctuation.special` row either way. A blank row closes the header block.
 - The header is **not pinned**: it scrolls away with the page. The grid is unchanged otherwise — the header is ordinary content rows, not a chrome band.
 - **Narrow widths**: the header wraps like any prose row — greedy word-wrap, so the separators trail wrapped rows (`**[elanmed.dev](/)** ·`) at narrow `cols`; no special wrapping or separator glyphs.
 - **Cursor**: no special case. A fresh visit opens on the brand link's first `*` (**MdCursor** `{mdRow: 0, mdCol: 0}`), `gg` lands on the header's first non-blank, and the **Gutter** numbers the header row 1.
@@ -48,3 +48,4 @@ A rule requiring every content `.md` to end with two newlines (it contradicts Pr
 ## Current state
 
 Tickets 01–05 are done: `src/server/links.ts` resolves root-absolute destinations against the route table, the highlight queries paint the `---` divider and the bold brand label, `buildContent` fails with `<file>: missing header` when a content file does not open with the canonical block, every `content/**/*.md` (including `resume.md` and `blog/index.md`) opens with the header, and `buildContent` fails with `<post>: missing link in blog/index.md` when a post under `content/blog/` is not linked from the list page.
+

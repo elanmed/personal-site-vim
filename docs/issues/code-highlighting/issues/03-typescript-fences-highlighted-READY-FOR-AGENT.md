@@ -12,3 +12,4 @@
 - [ ] A fence with an absent, unknown or unsupported fence language is wholly `markup.raw`, as is an inline code span
 - [ ] Every language query emits only the eight code group names; a capture outside the vocabulary fails
 - [ ] Ticket 02's theme completeness check passes with the new groups
+

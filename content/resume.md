@@ -66,3 +66,4 @@ description: Elan Medoff's resume.
 ### Johns Hopkins University
 
 Bachelor's degree in Computer Science (3.83), 2017 - 2021
+

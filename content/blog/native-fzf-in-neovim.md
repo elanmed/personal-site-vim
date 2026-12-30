@@ -384,3 +384,4 @@ fzf {
 If you've used `fzf`'s builtin vim functions (i.e. `fzf#run`), the arguments to our homegrown `fzf` lua function might look familiar. That's no accident - this article came about because I was experimenting with `fzf#run`, and I was curious how it worked internally. I was pleasantly surprised by how seamless it is to connect `fzf` to Neovim with a terminal buffer - even with as little code as I have in this article.
 
 The RPC pattern in this article is pretty flexible - using this approach, you can likely build out all the classic pickers with standalone lua scripts. I'll leave that as an exercise for the reader. Thanks for reading.
+

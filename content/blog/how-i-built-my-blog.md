@@ -68,3 +68,4 @@ Check out this other [post](/blog/third-party-narration-rarely-works) I wrote on
 - [The Grug Brained Developer](https://grugbrain.dev/)
 
 You can get a pretty good idea of my interests from this list!
+

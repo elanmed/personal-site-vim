@@ -21,3 +21,4 @@ Decide: how the React + Vite client fits (lasso's tsconfig has `lib: ["ESNext"]`
 **Versions and package setup** — lasso's versions verbatim where the packages overlap (TypeScript `^6`, eslint `^10`, `@eslint/js`, `eslint-plugin-import-x`, `eslint-import-resolver-typescript`, `typescript-eslint` `^8`, prettier `^3`), with the client and test packages added on top (`vite`, `react`, `react-dom`, `@tanstack/redact`, `@tanstack/react-virtual`, `@playwright/test`, `eslint-plugin-react-hooks`). pnpm, `"type": "module"`, `engines.node >= 24`.
 
 **Prettier** — `.prettierrc` is `{ "proseWrap": "never" }` (the one deliberate deviation from lasso's `{}`), so hard-wrapped prose in `content/*.md` is joined back to one line and authored lines match logical Lines.
+

@@ -1,7 +1,6 @@
 # Scope of this batch
 
-Type: grilling
-Blocked by: 02
+Type: grilling Blocked by: 02
 
 ## Question
 
@@ -19,3 +18,4 @@ Six bindings in two groups:
 **Still parked** — `%`, `(`/`)`, `+`/`-`/`Enter`, `|`, `zt`/`zz`/`zb`. **Search** stays fog (site map).
 
 **Deliberately not done.** No ADR: an additive list, reversible by deleting entries.
+

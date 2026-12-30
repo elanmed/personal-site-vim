@@ -68,3 +68,4 @@ This supports the following vim normal-mode keybindings - and mouse movements:
 | T                | to just after the previous matching character on the line      |
 | ;                | repeat the last find                                           |
 | ,                | repeat the last find in the opposite direction                 |
+

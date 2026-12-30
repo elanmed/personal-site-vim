@@ -1,7 +1,6 @@
 # Find misses
 
-Type: grilling
-Blocked by: 03
+Type: grilling Blocked by: 03
 
 ## Question
 
@@ -15,3 +14,4 @@ The cursor stays put and the status row shows a failure message in the decision 
 - `no previous find` — `;` or `,` before any `f`/`t`/`F`/`T`.
 
 A miss never wraps to the other end of the **MdRow**.
+

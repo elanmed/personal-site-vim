@@ -51,3 +51,4 @@ The grid's normal-mode keymap gains the character-find family (`f`/`t`/`F`/`T` p
 - **Parked motions** — `%`, `|`, `Ctrl-E`/`Ctrl-Y`: each is cheap, none is needed now.
 - **Stateful motions** — marks, the jump list and `g;`/`g,`: they need stored state the model has none of.
 - **Search** — `/pattern`, `n`/`N`, `*`/`#`, a match highlight group: still fog (site map).
+

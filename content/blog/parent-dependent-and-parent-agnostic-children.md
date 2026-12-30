@@ -218,3 +218,4 @@ Is the child a general-purpose component designed to be used by multiple parents
 On the other hand, if the child is only used by a single parent, that may be a better case for writing a Parent-dependent child. The mental effort of remembering to pass non-nullish values to the child (either by returning early, or passing a fallback value when performing inline null checking), may be worth the code saved by making the child Parent-dependent.
 
 It's not ideal, but for situations where we have to rely on best practices instead of compile-time checks, all you can do is use your best judgment.
+

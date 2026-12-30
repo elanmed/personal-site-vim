@@ -23,3 +23,4 @@ A yellow bar at the bottom of the screen shows how much the reader has scrolled,
 ## Comments
 
 On review the reader found a bar the height of the whole spare strip too tall and distracting, so it became a 3px hairline, in the same `--progress` yellow, laid in the container's top padding above the scroll box so the grid's first Row does not move; its box is no longer the spare strip under the status Row. Spec §10.1, §11.5 and the glossary follow.
+

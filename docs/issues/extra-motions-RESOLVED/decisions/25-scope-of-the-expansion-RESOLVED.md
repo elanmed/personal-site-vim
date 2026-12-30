@@ -1,7 +1,6 @@
 # Scope of the expansion
 
-Type: grilling
-Blocked by: 24
+Type: grilling Blocked by: 24
 
 ## Question
 
@@ -19,3 +18,4 @@ Eighteen bindings in four families:
 **Still parked** — `%`, `|`, `Ctrl-E`/`Ctrl-Y`. **Out** — the stateful group: marks, the jump list and `g;`/`g,` need stored state the model has none of. **Search** stays fog.
 
 **Deliberately not done.** No ADR: an additive list, reversible by deleting entries.
+

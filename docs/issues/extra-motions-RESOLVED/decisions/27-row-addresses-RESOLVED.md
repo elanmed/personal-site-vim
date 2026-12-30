@@ -1,7 +1,6 @@
 # Row addresses and counts
 
-Type: grilling
-Blocked by: 25
+Type: grilling Blocked by: 25
 
 ## Question
 
@@ -16,3 +15,4 @@ What do `+`, `-`, `Enter` and `g_` land on, and which take a count?
 **`|` is dropped** — it stays parked with `%` and `Ctrl-E`/`Ctrl-Y`, since a screen-column address adds nothing the row ends do not cover.
 
 **Record**: the `+`/`-`/`Enter` and `g_` bullets in spec §12.2.
+

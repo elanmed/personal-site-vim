@@ -1,7 +1,6 @@
 # Word classes for w, b and e
 
-Type: grilling
-Blocked by: 05
+Type: grilling Blocked by: 05
 
 ## Question
 
@@ -22,3 +21,4 @@ Thus `foo(bar)` is `foo`, `(`, `bar`, `)`.
 **Empty MdRows.** `w` stops at each empty **MdRow** it crosses, at column 0 of that blank **ScreenRow**; the next `w` moves on to the next **Word**. `e` and `b` cross an empty **MdRow** without stopping, as in vim. The rest of the rule is unchanged: the **Document** is one stream, Line boundaries and blank **MdRows** are crossed as whitespace, and every motion clamps at the **Document** ends.
 
 **Deliberately not done.** No ADR: the rule is easy to take back out, and this ticket is the record of the reversal. Supersedes the whitespace-run word clause of decision 05.
+

@@ -1,7 +1,6 @@
 # Statusline and messages
 
-Type: grilling
-Blocked by: 05
+Type: grilling Blocked by: 05
 
 ## Question
 
@@ -18,3 +17,4 @@ Decide: its contents and layout (route/path, position — logical line:col or sc
 **Display and clearing.** A message replaces the whole row's text; the next keypress clears it and is then processed normally (never swallowed); no timeout.
 
 **Styling.** The whole row, messages included, is the `StatusLine` Highlight group (`base05` on `base01`); no separate message or error group.
+

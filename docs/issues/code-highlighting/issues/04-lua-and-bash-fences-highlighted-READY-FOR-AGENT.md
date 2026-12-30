@@ -8,3 +8,4 @@
 - [ ] A `lua` fence and a `bash` fence each assert their painted rows, tokens over a `text` base
 - [ ] The aliases `sh`, `shell` and `zsh` highlight as bash; every supported language still highlights in both themes
 - [ ] Fences labelled in any language still unsupported stay wholly `markup.raw`
+

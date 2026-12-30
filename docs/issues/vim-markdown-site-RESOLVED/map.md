@@ -30,6 +30,7 @@ A spec precise enough for an implementation session to build the site from with 
 ## Decisions so far
 
 <!-- one line per closed ticket; zoom the link for the detail the ticket holds -->
+
 - [Tree-sitter markdown in Node](decisions/01-tree-sitter-markdown-in-node-RESOLVED.md): one npm package (`@tree-sitter-grammars/tree-sitter-markdown`) ships both grammars; parse blocks, then re-parse `inline` ranges with `includedRanges` using native `tree-sitter` (N-API prebuilds); priority is repo-owned (core has none, only pattern-level `#set!`); untagged text has no named node.
 - [Highlight group vocabulary](decisions/02-highlight-group-vocabulary-RESOLVED.md): 15 modern nvim-treesitter `markup.*` group names, the captures themselves with one `text` default; narrower span wins (block pass then inline), equal spans tie-break on pattern order.
 - [Char to cell mapping](decisions/03-char-to-cell-mapping-RESOLVED.md): one char is one cell, no width logic; normalise line endings and expand tabs at 4-column stops before the parse; blank line is an empty `Line`, trailing spaces kept.
@@ -81,3 +82,4 @@ A spec precise enough for an implementation session to build the site from with 
 ## Out of scope
 
 - **Tables and footnotes** — not in v1's markdown scope.
+

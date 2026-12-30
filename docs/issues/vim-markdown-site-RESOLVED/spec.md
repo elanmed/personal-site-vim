@@ -137,19 +137,25 @@ Any char still unpainted after both passes gets `text`.
 type GroupName =
   | "text"
   | `markup.heading.${1 | 2 | 3 | 4 | 5 | 6}`
-  | "markup.strong" | "markup.italic" | "markup.raw"
-  | "markup.link.label" | "markup.link.url"
-  | "markup.quote" | "markup.list"
-  | "punctuation.special" | "punctuation.delimiter"
-  | "Cursor" | "StatusLine";
+  | "markup.strong"
+  | "markup.italic"
+  | "markup.raw"
+  | "markup.link.label"
+  | "markup.link.url"
+  | "markup.quote"
+  | "markup.list"
+  | "punctuation.special"
+  | "punctuation.delimiter"
+  | "Cursor"
+  | "StatusLine";
 
 interface Char {
-  ch: string;        // exactly one character
-  group: GroupName;  // one highlight group
-  link?: string;     // resolved target; the key is omitted when there is none
+  ch: string; // exactly one character
+  group: GroupName; // one highlight group
+  link?: string; // resolved target; the key is omitted when there is none
 }
 
-type Line = Char[];                    // a logical line
+type Line = Char[]; // a logical line
 
 interface Document {
   lines: Line[];
@@ -165,16 +171,18 @@ interface Document {
 
 ```ts
 interface Page {
-  title: string;        // from frontmatter
-  description: string;  // from frontmatter
-  lines: Line[];        // the Document's lines, top-level (no wrapper object)
+  title: string; // from frontmatter
+  description: string; // from frontmatter
+  lines: Line[]; // the Document's lines, top-level (no wrapper object)
 }
 ```
 
 Written to `dist/pages/**.json` and embedded verbatim in the shell `<head>` as
 
 ```html
-<script type="application/json" id="page-data">{…}</script>
+<script type="application/json" id="page-data">
+  {…}
+</script>
 ```
 
 with `<` escaped as `\u003c`. The client parses it synchronously at boot. Nothing else is fetched.
@@ -294,9 +302,7 @@ Vite's `index.html` is the shell; the server fills it per route from the Page ar
 - `<link rel="icon" href="/favicon.svg">` — static `public/favicon.svg`.
 - The `#page-data` script (§5.2) — absent on 404.
 - An inline `<script>` in `<head>`, before paint, that sets `data-theme` on the root from `localStorage.theme` or `prefers-color-scheme` (§15.4).
-- A JS-disabled fallback: a `<noscript>` in the head carrying
-  `<meta http-equiv="refresh" content="0; url=/markdown/<path>.md">`
-  (the route's `/markdown/` URL, mirroring `content/`), plus a body `<noscript>` link to the same URL as a no-refresh fallback. No "JavaScript is required" message.
+- A JS-disabled fallback: a `<noscript>` in the head carrying `<meta http-equiv="refresh" content="0; url=/markdown/<path>.md">` (the route's `/markdown/` URL, mirroring `content/`), plus a body `<noscript>` link to the same URL as a no-refresh fallback. No "JavaScript is required" message.
 
 The grid font is Comic Mono (`public/fonts/ComicMono.ttf`, `ComicMono-Bold.ttf`), declared `@font-face` in the shell with `font-display: block`, preloaded from the `<head>` (`<link rel="preload" as="font" type="font/ttf" crossorigin>` for both faces), family stack `"Comic Mono", monospace`. The client blocks its first layout on the font: `main.tsx` awaits `document.fonts.load` for the 400 and 700 faces before `createRoot(...).render(...)`, and on a failed load renders with the fallback stack instead.
 
@@ -437,8 +443,8 @@ A yellow **Progress bar** is a 3px hairline laid in the container's top padding 
 
 ```ts
 interface MdCursor {
-  mdRow: number;         // logical MdRow index
-  mdCol: number;         // MdCell index in that MdRow — always a real MdCell, never past the end
+  mdRow: number; // logical MdRow index
+  mdCol: number; // MdCell index in that MdRow — always a real MdCell, never past the end
   desiredColumn: number; // desired screen column (0-based), unclamped
 }
 ```
@@ -712,3 +718,4 @@ Not in this spec; revisit as a later effort:
 - **Screen-reader access** — a visually hidden semantic HTML copy of the current document.
 
 Ruled out of v1 entirely (won't return without a new destination): **tables and footnotes**. (Counts were ruled out here too, and have since been taken up — [decision 22](decisions/22-counts-RESOLVED.md).)
+

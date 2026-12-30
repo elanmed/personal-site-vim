@@ -20,3 +20,4 @@ Fenced code blocks are tokenised at build time by a tree-sitter grammar chosen f
 - `@tree-sitter-grammars/tree-sitter-markdown` publishes a release whose peer range covers the core, or 0.25 turns out to break it.
 - A `vim` grammar is published to npm, or the site starts writing fences in a language no grammar covers.
 - The native grammar deps start failing to build on a Node upgrade, which would make the tokenizer detour the cheaper path.
+

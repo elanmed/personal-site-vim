@@ -1,7 +1,6 @@
 # Testing approach in the spec
 
-Type: grilling
-Blocked by: 16
+Type: grilling Blocked by: 16
 
 ## Question
 
@@ -24,3 +23,4 @@ Decide: which layers get tests in the delivered code — pure logic (char→cell
 **Layout and scripts.** `*.test.ts` colocated beside the modules it pins; Playwright specs in `e2e/*.spec.ts`. Scripts: `test` → `node --test`, `test:e2e` → `playwright test`, `types` → `tsc` (renamed from `typecheck` when the lint/TS ticket adopted lasso's script names).
 
 **Test bar.** Every test names the spec section it pins; drives the public interface (exported function, component props, real key events), not internals; writes expected values as literals rather than recomputing them from the code under test; no large snapshots; no timing sleeps — Playwright waits on an app-owned readiness marker, since Redact exposes no React internals to wait on; deterministic across runs.
+

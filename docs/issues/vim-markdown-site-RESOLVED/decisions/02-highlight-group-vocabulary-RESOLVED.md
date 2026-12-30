@@ -1,7 +1,6 @@
 # Highlight group vocabulary
 
-Type: grilling
-Blocked by: 01
+Type: grilling Blocked by: 01
 
 ## Question
 
@@ -22,7 +21,7 @@ Group names are the capture names themselves: repo-owned `highlights.scm` for th
 - `punctuation.special` — heading `#` markers, setext `===`/`---` underlines, container indentation (`block_continuation` that is not a `>`).
 - `markup.quote` — `>` quote markers.
 - `markup.list` — list markers (`-`, `*`, `+`, `1.`, `1)`).
-- `punctuation.delimiter` — `*`/`_` emphasis delimiters, code-span backticks, link brackets `[ ] ( )`, link-title quotes, code-fence fences (```` ``` ````, `~~~`), autolink `< >`.
+- `punctuation.delimiter` — `*`/`_` emphasis delimiters, code-span backticks, link brackets `[ ] ( )`, link-title quotes, code-fence fences (` ``` `, `~~~`), autolink `< >`.
 - `markup.strong` — bold text.
 - `markup.italic` — italic text.
 - `markup.raw` — inline code content, fenced code content, and the fence info string.
@@ -34,3 +33,4 @@ Group names are the capture names themselves: repo-owned `highlights.scm` for th
 - Paint the block pass first, then the inline pass; within a pass paint the largest span first, the smallest last — last write wins, so inner markup beats outer context and no rank table is maintained.
 - Equal spans tie-break by later pattern in the `.scm`; never by engine return order (matches are not document-ordered).
 - One char carries one group: `***x***` resolves to the innermost capture, attributes do not combine.
+

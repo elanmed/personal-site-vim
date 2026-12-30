@@ -19,3 +19,4 @@ It opens automatically on the first visit (a `localStorage` flag records that it
 **Modal.** While open the grid is inert: only the close keys are read — no motions, no scroll, no scroll-end snapping, no `<Space>t`; the scroll container does not scroll. Native modal inertness covers the pointer.
 
 **Closing.** `Esc`, `?` (toggle), and a click on the backdrop close it; every other key is ignored, so a stray keypress cannot dismiss it. On close focus returns to the grid and any pending state is cleared.
+

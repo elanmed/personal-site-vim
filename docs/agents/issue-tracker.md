@@ -36,3 +36,4 @@ Used by `/wayfinder`. The **map** is a file with one **child** file per ticket.
 - **Frontier**: scan `docs/issues/<effort>/decisions/` for files that are open, unblocked, and unclaimed; first by number wins.
 - **Claim**: rename the file to end in `-CLAIMED.md` before any work.
 - **Resolve**: append the answer under an `## Answer` heading, rename the file to end in `-RESOLVED.md`, then append a context pointer (gist + link) to the map's Decisions-so-far in `map.md`.
+

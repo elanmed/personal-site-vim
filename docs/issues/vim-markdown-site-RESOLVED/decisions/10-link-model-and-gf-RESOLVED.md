@@ -19,3 +19,4 @@ Decide: what makes a link run (every char whose metadata carries a target — in
 **Failures.** A cell with no target → `no link under cursor`; an internal route that does not resolve at runtime → `unknown route: /x` (ticket-09 message row).
 
 **Validation.** The build resolves every internal `.md` link against the route table and fails (non-zero exit, error naming the source file and target) on a missing one.
+

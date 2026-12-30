@@ -1,7 +1,6 @@
 # Reflow on resize
 
-Type: grilling
-Blocked by: 05, 06
+Type: grilling Blocked by: 05, 06
 
 ## Question
 
@@ -18,3 +17,4 @@ Decide: what a resize recomputes (cols and rows, cell geometry, every line's wra
 **Timing.** Live reflow: every trigger re-measures and recomputes directly — the ResizeObserver already fires at most once per frame — so the grid tracks the window edge during a drag. The layout state lives in an external store read through `useSyncExternalStore`: the first measure runs in `useLayoutEffect` and publishes render synchronously, so re-wrapped Rows render before paint.
 
 **Anchor.** The **Cursor** keeps its logical `(line, col)`; its desired column becomes its new screen column; then scroll the minimum to keep the Cursor's new Row visible (`scrollToIndex(cursorRow, { align: 'auto' })`). When `cols` changed, the virtualizer's `count` is updated before that scroll. Nothing else about the scroll position is preserved.
+

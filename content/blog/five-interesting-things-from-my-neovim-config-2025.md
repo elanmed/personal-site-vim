@@ -239,3 +239,4 @@ vim.keymap.set("n", "dgm", function()
   vim.notify "No global mark in the buffer"
 end, { desc = "Delete a global mark for the buffer", })
 ```
+

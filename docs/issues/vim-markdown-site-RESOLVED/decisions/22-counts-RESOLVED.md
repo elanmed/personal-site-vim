@@ -1,7 +1,6 @@
 # Counts before motions
 
-Type: grilling
-Blocked by: 05
+Type: grilling Blocked by: 05
 
 ## Question
 
@@ -24,3 +23,4 @@ A **Count** is a number typed before a motion: digits accumulate in the keymap's
 **Help dialog.** One extra row in the keymap-derived table — keys `[count]`, description "repeat a motion; `[count]gg` and `[count]G` go to line `[count]`". Per-binding descriptions are unchanged.
 
 **Deliberately not done.** No ADR: counts are cheap to take back out, and this ticket is the record of the reversal.
+

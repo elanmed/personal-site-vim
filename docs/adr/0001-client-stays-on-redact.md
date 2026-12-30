@@ -21,3 +21,4 @@ The client runs on TanStack Redact, not React, and the React Compiler effort doe
 - The client needs concurrent rendering — transitions, Suspense, streaming — that Redact does not provide.
 - Redact's memo cache cannot be made to match a pattern the compiler emits that the client relies on — a compiler-runtime incompatibility rather than a Redact bug to fix.
 - Another dependency or requirement forces `react`/`react-dom` into the dependency tree anyway.
+

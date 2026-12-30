@@ -19,3 +19,4 @@ Decide: whether the **ScreenCursor** can enter the number column (`h`/`l`, click
 - One muted colour, the `lineNr` palette variable (`base03`, the same in both palettes); no cursor-row emphasis.
 - The status row is not indented: it spans `cols + gutterCols` from column 0, so its right-hand text stays flush with the container edge.
 - Each virtual **Row** renders its Gutter cell (number or blank) beside its **Cells**, so the numbers scroll with the rows they label.
+

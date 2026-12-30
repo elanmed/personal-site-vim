@@ -1,7 +1,6 @@
 # Cursor glide
 
-Type: grilling
-Blocked by: 09
+Type: grilling Blocked by: 09
 
 ## Question
 
@@ -19,3 +18,4 @@ Yes, as paint only. The **MdCursor** lands at the motion's destination on the pr
 - **Record**: this decision, issue 09 (blocked by 05 and 06), spec §12.3 and the **Glide** term in the glossary.
 
 **Deliberately not done.** Walking the MdCursor a ScreenRow per frame was rejected as expensive; the glide is paint only. No ADR: cheap to reverse and it reads as a plain visual easing.
+

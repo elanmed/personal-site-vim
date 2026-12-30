@@ -46,3 +46,4 @@ I have a bit to say on the topic of comics, so I'll split this up into a few sho
 1. [Third-party narration never works](/blog/third-party-narration-rarely-works)
 1. [Address Contemporary Issues with Intention](/blog/address-contemporary-issues-with-intention)
 1. [Tie Together Smaller Arcs with an Overarching Story](/blog/tie-together-smaller-arcs)
+

@@ -4,7 +4,7 @@ Type: grilling
 
 ## Question
 
-Loading the grid font jitters the page: the shell declares the faces `font-display: swap`, and the probe span measures the *fallback* monospace before Comic Mono arrives, so the first layout wraps at the wrong `cols`/`cellH` and rewraps on `document.fonts.ready`. Stop the jitter by blocking rendering on the font — but where does the block live, and what does the user see while it waits?
+Loading the grid font jitters the page: the shell declares the faces `font-display: swap`, and the probe span measures the _fallback_ monospace before Comic Mono arrives, so the first layout wraps at the wrong `cols`/`cellH` and rewraps on `document.fonts.ready`. Stop the jitter by blocking rendering on the font — but where does the block live, and what does the user see while it waits?
 
 ## Answer
 
@@ -19,3 +19,4 @@ Loading the grid font jitters the page: the shell declares the faces `font-displ
 **Reflow triggers.** The `document.fonts.ready` re-measure from decision 07 stays (a no-op once the gate has run, and it covers a face loaded late for any other reason); the container `ResizeObserver` and the DPR-change listener are unchanged.
 
 **Test impact.** The first layout is now final, so the "re-measures cellH once the grid font has loaded" e2e test pins a behaviour that no longer occurs; it is replaced by a check that the first painted grid already carries font metrics.
+
