@@ -14,12 +14,14 @@ interface StoredSeed {
   theme?: string;
   noticeSeen?: boolean;
   cursor?: string;
+  top?: string;
 }
 
 interface StoredSnapshot {
   theme: string | null;
   noticeSeen: string | null;
   cursor: string | null;
+  top: string | null;
 }
 
 interface BootOptions {
@@ -40,6 +42,7 @@ async function seedStoredState(page: Page, stored: StoredSeed) {
   if (stored.noticeSeen !== false) entries.push(["noticeSeen", "true"]);
   if (stored.theme !== undefined) entries.push(["theme", stored.theme]);
   if (stored.cursor !== undefined) entries.push(["cursor", stored.cursor]);
+  if (stored.top !== undefined) entries.push(["top", stored.top]);
 
   await page.addInitScript((pairs) => {
     for (const [key, value] of pairs) {
@@ -87,6 +90,7 @@ export async function storedState(page: Page): Promise<StoredSnapshot> {
     theme: localStorage.getItem("theme"),
     noticeSeen: localStorage.getItem("noticeSeen"),
     cursor: localStorage.getItem("cursor"),
+    top: localStorage.getItem("top"),
   }));
 }
 

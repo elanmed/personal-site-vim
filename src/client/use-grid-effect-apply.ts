@@ -1,5 +1,5 @@
 import { useLayoutEffect } from "@tanstack/redact";
-import { storeMdCursor } from "#src/client/cursor-storage.ts";
+import { storeMdCursor, storeViewportTop } from "#src/client/cursor-storage.ts";
 import {
   snapScroll,
   type ScreenGeometry,
@@ -20,6 +20,7 @@ interface ThemeRoot {
 }
 
 interface ApplyGridEffectsOptions {
+  route: string;
   scroll: SnapScrollBox;
   cellH: number;
   scrollToOffset: (offset: number) => void;
@@ -60,6 +61,13 @@ export function applyGridEffects(
           mdCursor: effect.mdCursor,
         });
         break;
+      case "persist-top":
+        storeViewportTop({
+          storage: options.storage,
+          route: options.route,
+          top: effect.top,
+        });
+        break;
       case "glide-cursor":
         options.glideCursor(effect);
         break;
@@ -84,6 +92,7 @@ function defaultLinkBrowser(): LinkBrowser {
 
 interface UseGridEffectApplyOptions {
   applyRef: { current: (effects: GridEffect[]) => void };
+  route: string;
   geometry: ScreenGeometry | null;
   scrollRef: { current: HTMLDivElement | null };
   scrollToOffset: (offset: number) => void;
@@ -96,6 +105,7 @@ interface UseGridEffectApplyOptions {
 
 export function useGridEffectApply({
   applyRef,
+  route,
   geometry,
   scrollRef,
   scrollToOffset,
@@ -112,6 +122,7 @@ export function useGridEffectApply({
       if (scroll === null) return;
 
       applyGridEffects(effects, {
+        route,
         scroll,
         cellH: geometry.cellH,
         scrollToOffset,

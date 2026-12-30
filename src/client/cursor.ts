@@ -1,8 +1,10 @@
 import { assertAtRuntime } from "#src/shared/asserts.ts";
 import {
   gutterWidth,
+  restoredTopScreenRow,
   type Point,
   type ScreenGeometry,
+  type ScreenLayout,
   type ScreenRow,
   type ScrollAnchor,
   type Viewport,
@@ -212,11 +214,7 @@ export function toScreenCursor(
   options: { mdCursor: MdCursor },
 ): ScreenCursor {
   const { mdCursor } = options;
-  const screenRowIndex = screenRows.findLastIndex(
-    (screenRow) =>
-      screenRow.fromMdRow === mdCursor.mdRow &&
-      screenRow.fromMdCol <= mdCursor.mdCol,
-  );
+  const screenRowIndex = screenRowIndexAt(screenRows, { position: mdCursor });
   const screenRow = screenRows[screenRowIndex];
   assertAtRuntime(screenRow !== undefined);
 
@@ -224,6 +222,47 @@ export function toScreenCursor(
     screenRow: screenRowIndex,
     screenCol: mdCursor.mdCol - screenRow.fromMdCol,
   };
+}
+
+function screenRowOfPosition(
+  screenRows: ScreenRow[],
+  options: { position: MdPosition },
+): number {
+  const screenRowIndex = screenRowIndexAt(screenRows, options);
+
+  return screenRowIndex === -1 ? screenRows.length - 1 : screenRowIndex;
+}
+
+export function restoredScrollTop(options: {
+  layout: ScreenLayout;
+  mdCursor: MdCursor;
+  top: MdPosition;
+}): number {
+  const { screenRows, geometry } = options.layout;
+
+  return (
+    restoredTopScreenRow({
+      topScreenRow: screenRowOfPosition(screenRows, { position: options.top }),
+      cursorScreenRow: toScreenCursor(screenRows, {
+        mdCursor: options.mdCursor,
+      }).screenRow,
+      rows: geometry.rows,
+      screenRowCount: screenRows.length,
+    }) * geometry.cellH
+  );
+}
+
+function screenRowIndexAt(
+  screenRows: ScreenRow[],
+  options: { position: MdPosition },
+): number {
+  const { position } = options;
+
+  return screenRows.findLastIndex(
+    (screenRow) =>
+      screenRow.fromMdRow === position.mdRow &&
+      screenRow.fromMdCol <= position.mdCol,
+  );
 }
 
 export function anchorMdCursor(
@@ -591,7 +630,7 @@ export function clampCursorToViewport(
   });
 }
 
-interface MdPosition {
+export interface MdPosition {
   mdRow: number;
   mdCol: number;
 }

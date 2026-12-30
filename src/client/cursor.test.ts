@@ -13,6 +13,7 @@ import {
   screenCellAt,
   scrollAnchorOf,
   screenCursorAtPoint,
+  restoredScrollTop,
   toMdCursor,
   toScreenCursor,
   type FindMotion,
@@ -22,6 +23,7 @@ import {
 import {
   layoutScreenRows,
   type ScreenGeometry,
+  type ScreenLayout,
   type Viewport,
 } from "#src/client/geometry.ts";
 import { lineOf } from "#src/server/test-helpers.ts";
@@ -4942,6 +4944,93 @@ describe("#clampCursorToViewport", () => {
         viewport: viewport(2, 0),
       }),
       { mdRow: 0, mdCol: 10, desiredColumn: 8 },
+    );
+  });
+});
+
+describe("#restoredScrollTop", () => {
+  const MD_ROWS: MdRow[] = [
+    lineOf("alpha"),
+    lineOf("beta"),
+    lineOf("gamma"),
+    lineOf("delta"),
+  ];
+
+  function layoutOf(mdRows: MdRow[], rows: number): ScreenLayout {
+    const screenRows = layoutScreenRows(mdRows, 4);
+    const cellH = 20;
+
+    return {
+      mdRows,
+      geometry: { cellW: 10, cellH, cols: 4, rows, gutterCols: 3 },
+      screenRows,
+      windowHeight: rows * cellH,
+      contentHeight: screenRows.length * cellH,
+    };
+  }
+
+  it("opens the Viewport at the stored top ScreenRow while the Cursor is in view (§12.1)", () => {
+    // cols 4, rows 2:
+    // "alph"
+    // "a   "
+    // "[x]eta"
+    // "gamm"
+    // "a   "
+    // "delt"
+    // "a   "
+    //   the stored Viewport opens at "beta" and the Cursor sits in it, so it stays
+    const layout = layoutOf(MD_ROWS, 2);
+
+    assert.equal(
+      restoredScrollTop({
+        layout,
+        mdCursor: { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+        top: { mdRow: 1, mdCol: 0 },
+      }),
+      40,
+    );
+  });
+
+  it("pulls the Viewport down just enough to reveal a Cursor the stored top hides (§10.5, §12.1)", () => {
+    // cols 4, rows 2:
+    // "alph"   ← stored top
+    // "a   "
+    // "beta"
+    // "gamm"
+    // "a   "
+    // "[x]elt"
+    // "a   "
+    //   the Cursor is below the stored Viewport, so the top lands on "gamm"'s continuation
+    const layout = layoutOf(MD_ROWS, 2);
+
+    assert.equal(
+      restoredScrollTop({
+        layout,
+        mdCursor: { mdRow: 3, mdCol: 0, desiredColumn: 0 },
+        top: { mdRow: 0, mdCol: 0 },
+      }),
+      80,
+    );
+  });
+
+  it("clamps a stored top ScreenRow past the Document's last screen (§12.1)", () => {
+    // cols 4, rows 2:
+    // "alph"
+    // "a   "
+    // "beta"
+    // "gamm"
+    // "a   "
+    // "[x]elt"  ← the stored top is past the Document, so the Viewport stops at ScreenRow 5
+    // "a   "
+    const layout = layoutOf(MD_ROWS, 2);
+
+    assert.equal(
+      restoredScrollTop({
+        layout,
+        mdCursor: { mdRow: 3, mdCol: 0, desiredColumn: 0 },
+        top: { mdRow: 99, mdCol: 0 },
+      }),
+      100,
     );
   });
 });

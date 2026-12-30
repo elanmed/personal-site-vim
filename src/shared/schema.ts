@@ -50,6 +50,12 @@ export const mdCursorSchema = z.object({
   desiredColumn: indexSchema,
 });
 
+export const viewportTopSchema = z.object({
+  route: nonEmptyString,
+  mdRow: indexSchema,
+  mdCol: indexSchema,
+});
+
 export function describeIssues(error: z.ZodError): string {
   return error.issues
     .map((issue) =>

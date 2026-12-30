@@ -369,7 +369,7 @@ Live reflow: every trigger re-measures and recomputes directly — the ResizeObs
 
 ### 10.5 Anchor
 
-The first layout anchors the **Cursor** too, so a load — a reload or a route change — opens with the restored **MdCursor**'s **ScreenRow** revealed (§12.1): the same anchor a reflow does, **desired column** included. Every later geometry change anchors it: it keeps its logical `(line, col)`, its **desired column** becomes its new screen column, and the view then scrolls the minimum to keep the Cursor's new **Row** visible — §11.4's reveal, on the Row boundary and after the virtualizer's `count` is updated, so the scroll-end snap leaves the position alone (not `scrollToIndex`'s `align: "auto"`, whose cached scroll rect is stale until the scroll container's own resize is observed). A mid-Row offset snaps first (§11.3). Nothing else about the scroll position is preserved.
+The first layout anchors the **Cursor** too, so a load — a reload or a route change — opens with the restored **MdCursor**'s **ScreenRow** revealed (§12.1): the same anchor a reflow does, **desired column** included. A reload of the same **Route** opens at the **Viewport**'s stored top **ScreenRow** instead of the top of the **Document**, and the reveal then pulls it only as far as the restored **Cursor** needs (§12.1). Every later geometry change anchors it: it keeps its logical `(line, col)`, its **desired column** becomes its new screen column, and the view then scrolls the minimum to keep the Cursor's new **Row** visible — §11.4's reveal, on the Row boundary and after the virtualizer's `count` is updated, so the scroll-end snap leaves the position alone (not `scrollToIndex`'s `align: "auto"`, whose cached scroll rect is stale until the scroll container's own resize is observed). A mid-Row offset snaps first (§11.3). Nothing else about the scroll position is preserved.
 
 ### 10.6 Gutter
 
@@ -409,6 +409,7 @@ On the container's `scrollend` event (with a ~120 ms idle debounce as a fallback
 
 1. `topRow = round(scrollTop / cellH)`; if `scrollTop` drifted from `topRow * cellH`, `scrollTo({ top: topRow * cellH, behavior: "smooth" })` so it eases back rather than jumping — the browser's smooth scroll yields to a wheel, a touch or another scroll, and under `prefers-reduced-motion: reduce` the offset is written back directly.
 2. If the **Cursor**'s **ScreenRow** is still visible, leave it where it is; otherwise move it to the nearest visible **ScreenRow** — the top Row when it is above the viewport, the bottom Row when it is below — landing at the **desired column** (the `j`/`k` rule).
+3. The **Viewport**'s top **ScreenRow** is persisted for its **Route** (§12.1).
 
 Mid-scroll the Cursor stays where it logically is (off-screen if it is). A key pressed mid-scroll settles first, then the motion applies.
 
@@ -446,6 +447,7 @@ interface MdCursor {
 - Screen position (which **Row** of the Line, which cell in the Row) is derived from the current wrap and never stored.
 - the **desired column** is kept **unclamped** — a move that clamps it does not overwrite it — and re-applied on the next vertical move. Every horizontal move, every jump, every reflow and the first layout's anchor (§10.5) sets it to the landed screen column.
 - The Cursor is stored in `localStorage` under `cursor` and restored on load — a reload or a route change — clamped to the Document, with its **ScreenRow** revealed as the first layout's anchor (§10.5); on a `pointer: coarse` device it is neither read nor written (§12.4).
+- The **Viewport**'s top **ScreenRow** is stored under `top` as the **MdRow** and first **MdCell** that **ScreenRow** starts at, together with the **Route** it belongs to, written on scroll-end settlement (§11.3). A load on that **Route** opens the **Viewport** there — clamped to the Document — before the reveal pulls it for the restored **Cursor**, and a load on another **Route** ignores it; on a `pointer: coarse` device it is neither read nor written (§12.4).
 
 ### 12.2 Motions
 
@@ -488,7 +490,7 @@ The **ScreenCursor**'s paint **Glides** after every key-driven **Motion**: the d
 
 ### 12.4 Coarse pointers
 
-On a touch-primary device (`@media (pointer: coarse)`) the Cursor does not exist: no Cell carries the `data-cursor` marker, no **ScreenRow** the `data-cursorline` marker, the grid states no `data-cursor-row`/`data-cursor-col`/`data-cursor-ch`, the `Cursor` and `cursorLine` styling sits inside `@media (pointer: fine)` so nothing paints or pulses, and `localStorage.cursor` is neither read nor written (§12.1). The keymaps are disabled — every key is inert, including `gt` (§15.3). The status row shows only the route (§13.1). Taps still work: a tap on a Cell where `gf` resolves follows the link (§17), and a tap anywhere else does nothing. Nothing else changes — scrolling, the **Gutter** and the rest of the layout behave as on a fine pointer.
+On a touch-primary device (`@media (pointer: coarse)`) the Cursor does not exist: no Cell carries the `data-cursor` marker, no **ScreenRow** the `data-cursorline` marker, the grid states no `data-cursor-row`/`data-cursor-col`/`data-cursor-ch`, the `Cursor` and `cursorLine` styling sits inside `@media (pointer: fine)` so nothing paints or pulses, and neither `localStorage.cursor` nor `localStorage.top` is read or written (§12.1). The keymaps are disabled — every key is inert, including `gt` (§15.3). The status row shows only the route (§13.1). Taps still work: a tap on a Cell where `gf` resolves follows the link (§17), and a tap anywhere else does nothing. Nothing else changes — scrolling, the **Gutter** and the rest of the layout behave as on a fine pointer.
 
 ---
 

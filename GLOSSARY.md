@@ -94,7 +94,7 @@ The grid's interaction state — **MdCursor**, pending key sequence, **Last find
 _Avoid_: slice, session, app state
 
 **Grid effect**:
-One thing a **Grid state** action asks of the grid beyond the next state — scroll the **ScreenCursor** into view, persist the **MdCursor**, toggle the theme, follow a link, **Glide** the Cursor's paint — returned as data by the listener beside the reducer.
+One thing a **Grid state** action asks of the grid beyond the next state — scroll the **ScreenCursor** into view, persist the **MdCursor**, persist the **Viewport**'s top **ScreenRow**, toggle the theme, follow a link, **Glide** the Cursor's paint — returned as data by the listener beside the reducer.
 
 **Glide**:
 The animated carry of the **ScreenCursor**'s paint from the cell it held to the cell a key-driven **Motion** landed on, while the **MdCursor** is already at the destination.
@@ -105,7 +105,7 @@ The 3px yellow hairline in the grid's top padding, showing how far the **Viewpor
 _Avoid_: reading position, scroll indicator
 
 **Layout effect**:
-One thing a layout change asks of the row window once the re-wrapped **ScreenRows** have rendered: re-measure the row heights when the cell size changed, and anchor the **MdCursor** — its **desired column** and the reveal of its **ScreenRow** — whenever the **ScreenRows** were wrapped or the geometry changed, the first layout included, so a load opens at the restored **MdCursor**'s **ScreenRow**. The layout store holds them pending until Grid flushes them from a layout effect, and a reveal with nothing to reveal against yet stays pending.
+One thing a layout change asks of the row window once the re-wrapped **ScreenRows** have rendered: re-measure the row heights when the cell size changed, and anchor the **MdCursor** — its **desired column** and the reveal of its **ScreenRow** — whenever the **ScreenRows** were wrapped or the geometry changed, the first layout included, so a load reveals the restored **MdCursor**'s **ScreenRow** when the **Viewport** does not already show it (§12.1). The layout store holds them pending until Grid flushes them from a layout effect, and a reveal with nothing to reveal against yet stays pending.
 _Avoid_: layout callback
 
 **Reflow**:

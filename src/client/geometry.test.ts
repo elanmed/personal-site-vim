@@ -11,6 +11,7 @@ import {
   measureGrid,
   recomputeScreenLayout,
   progressBarFraction,
+  restoredTopScreenRow,
   revealViewport,
   scrollTopForAnchor,
   snapScroll,
@@ -158,6 +159,56 @@ describe("#didGeometryChange", () => {
         gutterCols: 5,
       }),
       true,
+    );
+  });
+});
+
+describe("#restoredTopScreenRow", () => {
+  it("keeps the stored top ScreenRow while the Cursor's ScreenRow is in view (§12.1)", () => {
+    assert.equal(
+      restoredTopScreenRow({
+        topScreenRow: 10,
+        cursorScreenRow: 12,
+        rows: 5,
+        screenRowCount: 40,
+      }),
+      10,
+    );
+  });
+
+  it("pulls the top down to reveal a Cursor below the stored Viewport (§10.5, §12.1)", () => {
+    assert.equal(
+      restoredTopScreenRow({
+        topScreenRow: 10,
+        cursorScreenRow: 20,
+        rows: 5,
+        screenRowCount: 40,
+      }),
+      16,
+    );
+  });
+
+  it("pulls the top up to reveal a Cursor above the stored Viewport (§10.5, §12.1)", () => {
+    assert.equal(
+      restoredTopScreenRow({
+        topScreenRow: 10,
+        cursorScreenRow: 4,
+        rows: 5,
+        screenRowCount: 40,
+      }),
+      4,
+    );
+  });
+
+  it("clamps a stored top ScreenRow past the last screen and still reveals the Cursor (§12.1)", () => {
+    assert.equal(
+      restoredTopScreenRow({
+        topScreenRow: 30,
+        cursorScreenRow: 33,
+        rows: 5,
+        screenRowCount: 35,
+      }),
+      30,
     );
   });
 });

@@ -1527,6 +1527,50 @@ test("a reload opens the Viewport at the restored Cursor's ScreenRow (§12.1, §
   await expectCursor(page, { screenRow: 158, screenCol: 0, ch: "T" });
 });
 
+test("a reload opens the Viewport at the stored top ScreenRow (§12.1)", async ({
+  page,
+}) => {
+  await boot(page, { path: "/long", viewport: WIDE_WINDOW });
+
+  await page.keyboard.press("G");
+  await page.keyboard.press("z");
+  await page.keyboard.press("t");
+  await expectViewport(page, { topRow: 147 });
+
+  await reload(page);
+
+  await expectViewport(page, { topRow: 147 });
+  await expectCursor(page, { screenRow: 158, screenCol: 0, ch: "T" });
+});
+
+test("a load pulls the Viewport up to reveal a Cursor the stored top hides (§10.5, §12.1)", async ({
+  page,
+}) => {
+  await boot(page, {
+    path: "/long",
+    viewport: WIDE_WINDOW,
+    stored: {
+      top: '{"route":"/long","mdRow":50,"mdCol":0}',
+      cursor: '{"mdRow":10,"mdCol":0,"desiredColumn":0}',
+    },
+  });
+
+  await expectViewport(page, { topRow: 17, visibleRows: 14 });
+  await expectCursor(page, { screenRow: 17, screenCol: 0, ch: "E" });
+});
+
+test("a load opens at the top when the stored top ScreenRow belongs to another route (§12.1)", async ({
+  page,
+}) => {
+  await boot(page, {
+    path: "/long",
+    viewport: WIDE_WINDOW,
+    stored: { top: '{"route":"/blog","mdRow":60,"mdCol":0}' },
+  });
+
+  await expectViewport(page, { topRow: 0 });
+});
+
 test("a reload with the Cursor on the first ScreenRow still opens at the top (§12.1, §10.5)", async ({
   page,
 }) => {
@@ -2843,6 +2887,7 @@ test.describe("on a coarse pointer", () => {
       theme: null,
       noticeSeen: null,
       cursor: null,
+      top: null,
     });
   });
 
@@ -2852,7 +2897,10 @@ test.describe("on a coarse pointer", () => {
     await boot(page, {
       path: "/long",
       viewport: WIDE_WINDOW,
-      stored: { cursor: '{"mdRow":30,"mdCol":0,"desiredColumn":0}' },
+      stored: {
+        cursor: '{"mdRow":30,"mdCol":0,"desiredColumn":0}',
+        top: '{"route":"/long","mdRow":30,"mdCol":0}',
+      },
     });
 
     await wheelRows(page, 40);
@@ -2862,6 +2910,9 @@ test.describe("on a coarse pointer", () => {
 
     await expectViewport(page, { topRow: 0 });
     await expect(page.locator("[data-cursor]")).toHaveCount(0);
+    expect((await storedState(page)).top).toBe(
+      '{"route":"/long","mdRow":30,"mdCol":0}',
+    );
   });
 
   test("taps do not move or persist a cursor, and a tap on a link Cell still follows the link (§12.4)", async ({
@@ -2883,6 +2934,7 @@ test.describe("on a coarse pointer", () => {
       theme: null,
       noticeSeen: "true",
       cursor: null,
+      top: null,
     });
   });
 

@@ -47,6 +47,28 @@ export function revealViewport(
   return viewport;
 }
 
+export interface RestoredTopOptions {
+  topScreenRow: number;
+  cursorScreenRow: number;
+  rows: number;
+  screenRowCount: number;
+}
+
+export function restoredTopScreenRow(options: RestoredTopOptions): number {
+  const topScreenRow = Math.min(
+    options.topScreenRow,
+    lastTopScreenRow({
+      rows: options.rows,
+      screenRowCount: options.screenRowCount,
+    }),
+  );
+
+  return revealViewport(
+    { topScreenRow, rows: options.rows },
+    { cursorScreenRow: options.cursorScreenRow },
+  ).topScreenRow;
+}
+
 export interface SnappedScroll {
   topScreenRow: number;
   scrollTop: number;
@@ -129,9 +151,18 @@ export interface ScrollTopOptions {
 export function scrollTopForAnchor(options: ScrollTopOptions): number {
   const rows = Math.max(options.rows, 1);
   const offset = anchorRowOffset(options.anchor, rows);
-  const maxTop = Math.max(options.screenRowCount - rows, 0);
 
-  return Math.min(Math.max(options.cursorScreenRow - offset, 0), maxTop);
+  return Math.min(
+    Math.max(options.cursorScreenRow - offset, 0),
+    lastTopScreenRow({ rows, screenRowCount: options.screenRowCount }),
+  );
+}
+
+function lastTopScreenRow(options: {
+  rows: number;
+  screenRowCount: number;
+}): number {
+  return Math.max(options.screenRowCount - Math.max(options.rows, 1), 0);
 }
 
 function anchorRowOffset(anchor: ScrollAnchor, rows: number): number {

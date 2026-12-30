@@ -13,6 +13,7 @@ import {
   toScreenCursor,
   type FindMotion,
   type MdCursor,
+  type MdPosition,
   type Motion,
   type ScreenCursor,
 } from "#src/client/cursor.ts";
@@ -76,6 +77,7 @@ export type GridEffect =
   | { type: "open-external"; url: string }
   | { type: "toggle-theme" }
   | { type: "persist-cursor"; mdCursor: MdCursor }
+  | { type: "persist-top"; top: MdPosition }
   | GlideCursorEffect;
 
 export interface GlideCursorEffect {
@@ -486,9 +488,7 @@ function actionEffects(
     case "press":
       return pressEffects(previous, action, next);
     case "scroll-settled":
-      return previous.mdCursor === null
-        ? snapScroll(action.context).effects
-        : settleCursor(previous.mdCursor, action.context).effects;
+      return scrollSettledEffects(previous, action.context);
     case "reflow":
       return next.mdCursor === null
         ? snapScroll(action.context).effects
@@ -627,6 +627,25 @@ interface SnappedScroll {
   topScreenRow: number;
   scrollTop: number;
   effects: GridEffect[];
+}
+
+function scrollSettledEffects(
+  state: GridState,
+  context: GridContext,
+): GridEffect[] {
+  if (state.mdCursor === null) return snapScroll(context).effects;
+
+  const settled = settleCursor(state.mdCursor, context);
+  const screenRow = context.screenRows[settled.topScreenRow];
+  if (screenRow === undefined) return settled.effects;
+
+  return [
+    ...settled.effects,
+    {
+      type: "persist-top",
+      top: { mdRow: screenRow.fromMdRow, mdCol: screenRow.fromMdCol },
+    },
+  ];
 }
 
 function snapScroll(context: GridContext): SnappedScroll {

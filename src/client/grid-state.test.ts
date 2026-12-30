@@ -1358,12 +1358,13 @@ describe("#reducer", () => {
         state: makeState({ mdCursor: cursor(2, 0) }),
         effects: [
           { type: "snap-scroll", scrollTop: 20 },
+          { type: "persist-top", top: { mdRow: 2, mdCol: 0 } },
           { type: "persist-cursor", mdCursor: cursor(2, 0) },
         ],
       });
     });
 
-    it("returns the same state when nothing changes", () => {
+    it("returns the same state when nothing changes and still persists the top ScreenRow", () => {
       const state = makeState({ mdCursor: cursor(3, 0) });
 
       const result = dispatchOf(state, {
@@ -1372,7 +1373,25 @@ describe("#reducer", () => {
       });
 
       assert.equal(result.state, state);
-      assert.deepEqual(result.effects, []);
+      assert.deepEqual(result.effects, [
+        { type: "persist-top", top: { mdRow: 2, mdCol: 0 } },
+      ]);
+    });
+
+    it("persists the top ScreenRow by the top ScreenRow's MdRow and MdCol when an MdRow wrapped (§10.2, §12.1)", () => {
+      // cols 4:
+      // "abcdefgh"
+      // "ijkl    "
+      const result = dispatchOf(makeState({ mdCursor: cursor(1, 0) }), {
+        type: "scroll-settled",
+        context: contextOf([rowOf("abcdefgh"), rowOf("ijkl")], {
+          scrollTop: 10,
+        }),
+      });
+
+      assert.deepEqual(result.effects, [
+        { type: "persist-top", top: { mdRow: 0, mdCol: 4 } },
+      ]);
     });
   });
 

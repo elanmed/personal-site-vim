@@ -69,6 +69,7 @@ import {
 import { useGridKeyboard } from "#src/client/use-grid-keyboard.ts";
 import { useGridLayoutRefresh } from "#src/client/use-grid-layout-refresh.ts";
 import { useGridReflow } from "#src/client/use-grid-reflow.ts";
+import { useGridScrollRestore } from "#src/client/use-grid-scroll-restore.ts";
 import { useGridScroll } from "#src/client/use-grid-scroll.ts";
 import {
   prefersReducedMotion,
@@ -208,13 +209,19 @@ export function Grid({ page }: GridProps) {
     overscan: OVERSCAN,
   });
 
-  useGridEffectApply({
-    applyRef,
-    geometry,
-    scrollRef,
-    scrollToOffset: (offset) => {
+  const scrollToOffset = useCallback(
+    (offset: number) => {
       virtualizer.scrollToOffset(offset, { align: "start" });
     },
+    [virtualizer],
+  );
+
+  useGridEffectApply({
+    applyRef,
+    route,
+    geometry,
+    scrollRef,
+    scrollToOffset,
     glideCursor: (effect) => {
       assertAtRuntime(geometry !== null);
       if (
@@ -280,6 +287,15 @@ export function Grid({ page }: GridProps) {
       : { glide, geometry: layout.geometry, ch: cursorCell.ch };
 
   useGridLayoutRefresh({ containerRef, layoutStore });
+
+  useGridScrollRestore({
+    coarsePointer,
+    route,
+    storage: window.localStorage,
+    layout,
+    mdCursor,
+    scrollToOffset,
+  });
 
   useGridReflow({
     layoutStore,

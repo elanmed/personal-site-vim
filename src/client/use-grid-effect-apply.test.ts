@@ -38,6 +38,7 @@ function effectsScene(options: { reducedMotion: boolean }): EffectsScene {
     glides,
     apply: (effects) => {
       applyGridEffects(effects, {
+        route: "/long",
         scroll,
         cellH: 20,
         scrollToOffset: (offset) => {
@@ -166,6 +167,16 @@ describe("#applyGridEffects", () => {
 
     assert.deepEqual(scene.storage.writes, [
       ["cursor", '{"mdRow":1,"mdCol":2,"desiredColumn":2}'],
+    ]);
+  });
+
+  it("persists the Viewport's top ScreenRow for its route", () => {
+    const scene = effectsScene({ reducedMotion: false });
+
+    scene.apply([{ type: "persist-top", top: { mdRow: 4, mdCol: 2 } }]);
+
+    assert.deepEqual(scene.storage.writes, [
+      ["top", '{"route":"/long","mdRow":4,"mdCol":2}'],
     ]);
   });
 
