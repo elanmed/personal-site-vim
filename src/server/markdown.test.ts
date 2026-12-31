@@ -367,11 +367,103 @@ describe("#parseDocument", () => {
     });
 
     it("leaves a language with no registered grammar wholly markup.raw", () => {
-      assert.deepEqual(painted("```lua\nlocal a = 1\n```\n"), [
-        "punctuation.delimiter[```] markup.raw[lua]",
-        "markup.raw[local a = 1]",
+      assert.deepEqual(painted('```json\n{"a": 1}\n```\n'), [
+        "punctuation.delimiter[```] markup.raw[json]",
+        'markup.raw[{"a": 1}]',
         "punctuation.delimiter[```]",
       ]);
+    });
+
+    it("paints a lua fence's code groups over a text base", () => {
+      assert.deepEqual(
+        painted(
+          '```lua\n-- count\nlocal n = 1\nfunction f(x)\n  return x + "s"\nend\n```\n',
+        ),
+        [
+          "punctuation.delimiter[```] markup.raw[lua]",
+          "comment[-- count]",
+          "keyword[local] text[ n ] operator[=] text[ ] constant.numeric[1]",
+          "keyword[function] text[ ] function[f] punctuation.bracket[(] text[x] punctuation.bracket[)]",
+          'text[  ] keyword[return] text[ x ] operator[+] text[ ] string["s"]',
+          "keyword[end]",
+          "punctuation.delimiter[```]",
+        ],
+      );
+    });
+
+    it("paints lua word operators as keywords", () => {
+      assert.deepEqual(painted("```lua\nlocal a = b and not c or d\n```\n"), [
+        "punctuation.delimiter[```] markup.raw[lua]",
+        "keyword[local] text[ a ] operator[=] text[ b ] keyword[and] text[ ] keyword[not] text[ c ] keyword[or] text[ d]",
+        "punctuation.delimiter[```]",
+      ]);
+    });
+
+    it("paints a bash fence's code groups over a text base", () => {
+      assert.deepEqual(
+        painted(
+          '```bash\n# count\nfor i in 1 2; do\n  echo "hi" | grep x\ndone\n```\n',
+        ),
+        [
+          "punctuation.delimiter[```] markup.raw[bash]",
+          "comment[# count]",
+          "keyword[for] text[ i ] keyword[in] text[ ] constant.numeric[1] text[ ] constant.numeric[2] text[; ] keyword[do]",
+          'text[  ] function[echo] text[ ] string["hi"] text[ ] operator[|] text[ ] function[grep] text[ x]',
+          "keyword[done]",
+          "punctuation.delimiter[```]",
+        ],
+      );
+    });
+
+    it("paints a bash function definition and its raw and ansi-c strings", () => {
+      assert.deepEqual(painted("```bash\ng() { echo 'r' $'a'; }\n```\n"), [
+        "punctuation.delimiter[```] markup.raw[bash]",
+        "function[g] punctuation.bracket[()] text[ ] punctuation.bracket[{] text[ ] function[echo] text[ ] string['r'] text[ ] string[$'a'] text[; ] punctuation.bracket[}]",
+        "punctuation.delimiter[```]",
+      ]);
+    });
+
+    it("paints a bash heredoc's body as a string and leaves the markers text", () => {
+      assert.deepEqual(painted("```bash\ncat <<EOF\nhello\nEOF\n```\n"), [
+        "punctuation.delimiter[```] markup.raw[bash]",
+        "function[cat] text[ ] operator[<<] text[EOF]",
+        "string[hello]",
+        "text[EOF]",
+        "punctuation.delimiter[```]",
+      ]);
+    });
+
+    it("keeps a bash string's expansion sigil inside the string", () => {
+      assert.deepEqual(painted('```bash\necho "$USER"\n```\n'), [
+        "punctuation.delimiter[```] markup.raw[bash]",
+        'function[echo] text[ ] string["$USER"]',
+        "punctuation.delimiter[```]",
+      ]);
+    });
+
+    it("highlights sh, shell and zsh fences as bash", () => {
+      assert.deepEqual(
+        ["sh", "shell", "zsh"].map((alias) =>
+          painted("```" + alias + "\necho hi\n```\n"),
+        ),
+        [
+          [
+            "punctuation.delimiter[```] markup.raw[sh]",
+            "function[echo] text[ hi]",
+            "punctuation.delimiter[```]",
+          ],
+          [
+            "punctuation.delimiter[```] markup.raw[shell]",
+            "function[echo] text[ hi]",
+            "punctuation.delimiter[```]",
+          ],
+          [
+            "punctuation.delimiter[```] markup.raw[zsh]",
+            "function[echo] text[ hi]",
+            "punctuation.delimiter[```]",
+          ],
+        ],
+      );
     });
   });
 

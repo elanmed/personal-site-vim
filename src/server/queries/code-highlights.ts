@@ -1,5 +1,7 @@
 // Code grammar captures. Capture names are the eight code groups of the
 // Highlight group vocabulary (§4.4); nothing outside them may appear here.
+const brackets = `["(" ")" "[" "]" "{" "}"] @punctuation.bracket`;
+
 const javascriptFamily = `(comment) @comment
 (hash_bang_line) @comment
 (string) @string
@@ -41,7 +43,7 @@ const javascriptFamily = `(comment) @comment
   "^=" "<<=" ">>=" ">>>=" "=>" "++" "--" "&" "|" "^" "~" "<<" ">>" ">>>"
 ] @operator
 
-["(" ")" "[" "]" "{" "}"] @punctuation.bracket
+${brackets}
 `;
 
 const typescriptOnly = `(enum_declaration name: (identifier) @type)
@@ -60,8 +62,51 @@ const jsx = `(jsx_opening_element name: (identifier) @type)
 (jsx_self_closing_element name: (identifier) @type)
 `;
 
+const luaQuery = `(comment) @comment
+(string) @string
+(number) @constant.numeric
+
+[
+  "and" "do" "else" "elseif" "end" "for" "function" "goto" "if" "in"
+  "local" "not" "or" "repeat" "return" "then" "until" "while"
+] @keyword
+(break_statement) @keyword
+[(nil) (true) (false)] @keyword
+
+(function_declaration name: (identifier) @function)
+(function_call name: (identifier) @function)
+
+"=" @operator
+(binary_expression operator: [
+  "%" "&" "*" "+" "-" ".." "/" "//" "<" "<<" "<=" "==" ">" ">=" ">>" "^"
+  "|" "~" "~="
+] @operator)
+(unary_expression operator: ["#" "-" "~"] @operator)
+
+${brackets}
+`;
+
+const bashQuery = `(comment) @comment
+[(string) (raw_string) (ansi_c_string) (translated_string) (heredoc_body)] @string
+(number) @constant.numeric
+
+[
+  "case" "do" "done" "elif" "else" "esac" "export" "fi" "for" "function"
+  "if" "in" "select" "then" "unset" "until" "while"
+] @keyword
+
+(command_name) @function
+(function_definition name: (word) @function)
+
+["&&" "||" "|" ">" ">>" "<" "<<"] @operator
+
+${brackets}
+`;
+
 export const codeHighlights = {
   typescript: `${javascriptFamily}${typescriptOnly}`,
   tsx: `${javascriptFamily}${typescriptOnly}${jsx}`,
   javascript: `${javascriptFamily}${jsx}`,
+  lua: luaQuery,
+  bash: bashQuery,
 };

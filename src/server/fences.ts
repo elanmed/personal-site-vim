@@ -1,3 +1,5 @@
+import Lua from "@tree-sitter-grammars/tree-sitter-lua";
+import Bash from "tree-sitter-bash";
 import JavaScript from "tree-sitter-javascript";
 import TypeScript from "tree-sitter-typescript";
 import Parser, { Query } from "tree-sitter";
@@ -60,6 +62,8 @@ const codeGrammars = new Map<FenceGrammar, CodeGrammar>([
   ],
   ["tsx", codeGrammarFor(TypeScript.tsx, codeHighlights.tsx)],
   ["javascript", codeGrammarFor(JavaScript, codeHighlights.javascript)],
+  ["lua", codeGrammarFor(Lua, codeHighlights.lua)],
+  ["bash", codeGrammarFor(Bash, codeHighlights.bash)],
 ]);
 
 // The third paint pass: each highlighted fence's content gets a `text` base
