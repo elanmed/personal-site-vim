@@ -3,7 +3,7 @@ title: Server Side Rendering vs React Server Components
 description: Comparing, contrasting, and exploring how the two can be used to compliment one another
 ---
 
-**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+[elanmed.dev](/) · [blog](/blog)
 ---
 
 _November 8, 2022_

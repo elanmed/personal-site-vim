@@ -3,7 +3,7 @@ title: "Lesson Two: Address Contemporary Issues"
 description: Comics are more interesting when they relate to real-world events
 ---
 
-**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+[elanmed.dev](/) · [blog](/blog)
 ---
 
 _September 14, 2022_

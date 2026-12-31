@@ -3,7 +3,7 @@ title: "Implementing Dark Mode: A Client-Side Approach with LocalStorage"
 description: A client-only approach using os-level theme preferences and local storage
 ---
 
-**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+[elanmed.dev](/) · [blog](/blog)
 ---
 
 _March 17, 2024_

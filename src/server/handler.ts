@@ -88,10 +88,6 @@ function buildRoutes(): Matcher[] {
       pattern: new URLPattern({ pathname: "/favicon.svg" }),
       handle: serveFile(join(DIST_DIR, "favicon.svg")),
     },
-    {
-      pattern: new URLPattern({ pathname: "/resume.pdf" }),
-      handle: serveFile(join(DIST_DIR, "resume.pdf")),
-    },
     ...buildPageRoutes(),
     // After the page routes: the `/blog/<slug>` pages share the `/blog/` prefix.
     fileRoute("/blog/", serveStatic(BLOG_DIR)),

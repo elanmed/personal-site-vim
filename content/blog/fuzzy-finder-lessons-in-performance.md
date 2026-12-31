@@ -3,7 +3,7 @@ title: "Lessons in Performance: Caching, Batching, and Fuzzy Matching"
 description: How I made my frecency-based fuzzy finder fast enough to actually use
 ---
 
-**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+[elanmed.dev](/) · [blog](/blog)
 ---
 
 _December 17, 2025_

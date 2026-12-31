@@ -3,7 +3,7 @@ title: A Barebones Approach to Continuous Integration
 description: A handful of bash scripts and an unexpected git hook
 ---
 
-**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+[elanmed.dev](/) · [blog](/blog)
 ---
 
 _May 5, 2023_

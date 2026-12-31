@@ -3,7 +3,7 @@ title: Global Find and Replace in Neovim
 description: Stitching together fzf, the quickfix list, and a custom lua function for a decent find and replace in Neovim
 ---
 
-**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+[elanmed.dev](/) · [blog](/blog)
 ---
 
 _November 8, 2022_

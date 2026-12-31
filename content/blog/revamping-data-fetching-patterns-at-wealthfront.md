@@ -3,7 +3,7 @@ title: Revamping Data Fetching Patterns on the Web Platform at Wealthfront
 description: Using React Query to find a hybrid between global and local data fetching
 ---
 
-**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+[elanmed.dev](/) · [blog](/blog)
 ---
 
 _August 5, 2024_

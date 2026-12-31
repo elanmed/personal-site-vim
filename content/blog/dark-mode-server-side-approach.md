@@ -3,7 +3,7 @@ title: "Implementing Dark Mode: A Server-Side Approach with Cookies"
 description: A server-and-client approach using cookies
 ---
 
-**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+[elanmed.dev](/) · [blog](/blog)
 ---
 
 _March 17, 2024_

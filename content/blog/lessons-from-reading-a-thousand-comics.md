@@ -3,7 +3,7 @@ title: "Lessons From Reading a Thousand Comics: An Intro"
 description: An introduction to a new series on the lessons learned from 1,000+ comics
 ---
 
-**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+[elanmed.dev](/) · [blog](/blog)
 ---
 
 _August 28, 2022_

@@ -3,7 +3,7 @@ title: "Lesson One: Third-Party Narration Rarely Works"
 description: There's nothing worse than pseudo-philosophical narration
 ---
 
-**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+[elanmed.dev](/) · [blog](/blog)
 ---
 
 _January 17, 2023_

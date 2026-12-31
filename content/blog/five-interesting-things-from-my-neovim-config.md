@@ -3,7 +3,7 @@ title: Five Interesting Things From my Neovim Config (2022 Edition)
 description: A few interesting tips I've picked up from tinkering with my config
 ---
 
-**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+[elanmed.dev](/) · [blog](/blog)
 ---
 
 _October 16, 2022_

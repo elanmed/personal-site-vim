@@ -20,7 +20,7 @@ A markdown-backed personal site that renders each document as a grid of characte
 
 **ScreenCell**: One **MdCell** occupying one column of a **ScreenRow**, or the filler that pads the **ScreenRow** out to `cols`. _Avoid_: Column, slot
 
-**Header**: The site navigation a **Document** opens with: a bold link to the homepage, then resume and blog links separated by `·`, closed by a `---` divider. It is authored markdown like the rest of the **Document** — reached by the **MdCursor**, numbered by the **Gutter**, wrapped like any **MdRow** — not a band of chrome. _Avoid_: nav bar, navbar, menu
+**Header**: The site navigation a **Document** opens with: a link to the homepage, then a blog link, separated by `·`, closed by a `---` divider. It is authored markdown like the rest of the **Document** — reached by the **MdCursor**, numbered by the **Gutter**, wrapped like any **MdRow** — not a band of chrome. _Avoid_: nav bar, navbar, menu
 
 **Gutter**: The column of line numbers beside the **ScreenRow** grid: an **MdRow**'s 1-based position on its first **ScreenRow**, blank beside its continuation **ScreenRows**. It is not made of **ScreenCells**; the **ScreenCursor** never enters it. _Avoid_: line number column, number column
 

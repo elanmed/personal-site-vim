@@ -3,7 +3,7 @@ title: Elan Medoff
 description: A software engineer specializing in web and fullstack development.
 ---
 
-**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+[elanmed.dev](/) · [blog](/blog)
 ---
 
 # Hey there

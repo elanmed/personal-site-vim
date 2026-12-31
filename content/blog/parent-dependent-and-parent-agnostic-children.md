@@ -3,7 +3,7 @@ title: "Data Fetching in React: Parent-Agnostic vs Parent-Dependent Children"
 description: "Null checking: the responsibility of the parent or the child?"
 ---
 
-**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+[elanmed.dev](/) · [blog](/blog)
 ---
 
 _July 27, 2022_

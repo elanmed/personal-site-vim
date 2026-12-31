@@ -14,11 +14,7 @@ import type { Page } from "#src/shared/types.ts";
 
 const BLOG_INDEX = "blog/index.md";
 
-const HEADER = [
-  "**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)",
-  "---",
-  "",
-];
+const HEADER = ["[elanmed.dev](/) · [blog](/blog)", "---", ""];
 
 interface ContentFile {
   absPath: string;

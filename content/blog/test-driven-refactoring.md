@@ -3,7 +3,7 @@ title: Test-Driven Refactoring
 description: We should think of tests from the angle of easing refactoring rather than development
 ---
 
-**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+[elanmed.dev](/) · [blog](/blog)
 ---
 
 _August 9, 2022_

@@ -3,7 +3,7 @@ title: Conditional Props in React Using Type Discrimination
 description: Type your component to expect different props based on a key discriminator
 ---
 
-**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+[elanmed.dev](/) · [blog](/blog)
 ---
 
 _November 11, 2024_

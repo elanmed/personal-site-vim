@@ -3,7 +3,7 @@ title: JavaScript-Style Promises in Lua
 description: Borrowing the ergonomics of async-await to avoid callback-hell in Lua
 ---
 
-**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+[elanmed.dev](/) · [blog](/blog)
 ---
 
 _January 4, 2026_

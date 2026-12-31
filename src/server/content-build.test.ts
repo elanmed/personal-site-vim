@@ -16,11 +16,7 @@ import {
 } from "#src/server/test-helpers.ts";
 import type { MdRow } from "#src/shared/types.ts";
 
-const HEADER = [
-  "**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)",
-  "---",
-  "",
-] as const;
+const HEADER = ["[elanmed.dev](/) · [blog](/blog)", "---", ""] as const;
 
 function rowText(rows: MdRow[]): string[] {
   return rows.map((row) => row.map((cell) => cell.ch).join(""));
@@ -71,7 +67,6 @@ describe("#buildContent", () => {
     testFs._dirs.add(CONTENT_DIR);
     testFs._dirs.add(join(CONTENT_DIR, "blog"));
     testFs._files.set(join(CONTENT_DIR, "index.md"), INDEX);
-    testFs._files.set(join(CONTENT_DIR, "resume.md"), INDEX);
     testFs._files.set(join(CONTENT_DIR, "blog/index.md"), INDEX);
   });
 
@@ -205,7 +200,7 @@ describe("#buildContent", () => {
 
     const page = writtenPage(join(PAGES_DIR, "index.json"));
     assert.deepEqual(rowText(page.lines.slice(0, HEADER.length)), [
-      "**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)",
+      "[elanmed.dev](/) · [blog](/blog)",
       "---",
       "",
     ]);

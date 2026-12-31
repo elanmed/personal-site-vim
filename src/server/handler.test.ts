@@ -65,7 +65,6 @@ beforeEach(() => {
   setupTestContext();
   testFs._files.set(join(DIST_DIR, "index.html"), testShell);
   testFs._files.set(join(DIST_DIR, "favicon.svg"), "<svg/>");
-  testFs._files.set(join(DIST_DIR, "resume.pdf"), "pdf-bytes");
   testFs._files.set(join(DIST_DIR, "fonts/ComicMono.ttf"), "font-bytes");
   testFs._files.set(join(PAGES_DIR, "index.json"), JSON.stringify(testPage));
   testFs._files.set(
@@ -222,14 +221,6 @@ describe("#createRequestHandler", () => {
     assert.equal(res.status, 200);
     assert.deepEqual(res.headers, { "content-type": "image/svg+xml" });
     assert.equal(res.body, "<svg/>");
-  });
-
-  it("serves the resume pdf the resume links to", async () => {
-    const res = await request("/resume.pdf");
-
-    assert.equal(res.status, 200);
-    assert.deepEqual(res.headers, { "content-type": "application/pdf" });
-    assert.equal(res.body, "pdf-bytes");
   });
 
   it("500s a request with no url (§8.1)", async () => {

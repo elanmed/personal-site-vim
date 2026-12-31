@@ -3,7 +3,7 @@ title: "Lesson Three: Tie Together Smaller Arcs with an Overarching Story"
 description: Jonathan Hickman, Zeb Wells, and the mythical 40-issue arc
 ---
 
-**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+[elanmed.dev](/) · [blog](/blog)
 ---
 
 _December 27, 2022_

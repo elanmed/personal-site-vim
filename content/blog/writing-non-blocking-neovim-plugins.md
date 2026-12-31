@@ -3,7 +3,7 @@ title: Writing Non-Blocking Neovim Plugins
 description: Prevent UI freezes with batching and throttling abstractions
 ---
 
-**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+[elanmed.dev](/) · [blog](/blog)
 ---
 
 _January 4, 2026_

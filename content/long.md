@@ -3,7 +3,7 @@ title: A long document
 description: A long markdown document for scrolling, wrapping and geometry work.
 ---
 
-**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+[elanmed.dev](/) · [blog](/blog)
 ---
 
 # A long document

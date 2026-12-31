@@ -3,7 +3,7 @@ title: How I Built My Blog
 description: The stack I chose, or how I learned to stop worrying and love Next.js
 ---
 
-**[elanmed.dev](/)** · [resume](/resume) · [blog](/blog)
+[elanmed.dev](/) · [blog](/blog)
 ---
 
 _May 5, 2023_
