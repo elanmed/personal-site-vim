@@ -14,6 +14,11 @@ import {
   toMdPath,
 } from "#src/shared/utils.ts";
 
+export const markdownMirror = {
+  prefix: "/markdown/",
+  dir: MARKDOWN_DIR,
+} as const;
+
 export interface PageArtifact {
   relPath: string;
   page: Page;
@@ -30,6 +35,10 @@ export function routeFor(relPath: string): string {
   }
 
   return join("/", withoutExt);
+}
+
+export function markdownUrlFor(relPath: string): string {
+  return `${markdownMirror.prefix}${toMdPath(relPath)}`;
 }
 
 export function routeTableFor(relPaths: string[]): Set<string> {
@@ -131,7 +140,7 @@ function routeSources(): RouteSources {
 }
 
 function markdownPathFor(relPath: string): string {
-  return join(MARKDOWN_DIR, toMdPath(relPath));
+  return join(markdownMirror.dir, toMdPath(relPath));
 }
 
 function screenReaderPathFor(relPath: string): string {

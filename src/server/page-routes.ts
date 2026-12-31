@@ -1,15 +1,13 @@
-import { join } from "node:path";
 import { acceptsMarkdown } from "#src/server/accept.ts";
 import { negotiatedHeaders } from "#src/server/headers.ts";
 import type { Matcher } from "#src/server/middleware.ts";
-import { readPageArtifacts, routeFor } from "#src/server/page-artifacts.ts";
+import {
+  markdownUrlFor,
+  readPageArtifacts,
+  routeFor,
+} from "#src/server/page-artifacts.ts";
 import { readShell, renderShell } from "#src/server/shell.ts";
 import type { Page } from "#src/shared/types.ts";
-import { toMdPath } from "#src/shared/utils.ts";
-
-export function markdownUrlFor(relPath: string): string {
-  return join("/", "markdown", toMdPath(relPath));
-}
 
 export function makePageMatcher(
   relPath: string,

@@ -9,13 +9,13 @@ import {
   type Matcher,
 } from "#src/server/middleware.ts";
 import { makeNotFoundHandler } from "#src/server/not-found.ts";
+import { markdownMirror } from "#src/server/page-artifacts.ts";
 import { buildPageRoutes } from "#src/server/page-routes.ts";
 import {
   ASSETS_DIR,
   BLOG_DIR,
   DIST_DIR,
   FONTS_DIR,
-  MARKDOWN_DIR,
 } from "#src/server/paths.ts";
 import { resolveRequestPath } from "#src/server/request-path.ts";
 import { readShell } from "#src/server/shell.ts";
@@ -79,8 +79,8 @@ function buildRoutes(): Matcher[] {
     fileRoute("/assets/", serveStatic(ASSETS_DIR, { headers: ASSET_HEADERS })),
     fileRoute("/fonts/", serveStatic(FONTS_DIR)),
     fileRoute(
-      "/markdown/",
-      serveStatic(MARKDOWN_DIR, {
+      markdownMirror.prefix,
+      serveStatic(markdownMirror.dir, {
         headers: noCacheHeaders("text/plain; charset=utf-8"),
       }),
     ),

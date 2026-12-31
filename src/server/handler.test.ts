@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { createRequestHandler } from "#src/server/handler.ts";
+import { markdownUrlFor } from "#src/server/page-artifacts.ts";
 import {
   ASSETS_DIR,
   BLOG_DIR,
@@ -175,6 +176,17 @@ describe("#createRequestHandler", () => {
 
   it("serves a raw markdown copy as plain text (§8.3)", async () => {
     const res = await request("/markdown/index.md");
+
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.headers, {
+      "content-type": "text/plain; charset=utf-8",
+      "cache-control": "no-cache",
+    });
+    assert.equal(res.body, testMarkdown);
+  });
+
+  it("serves a page's markdown copy at the url the artifact module gives", async () => {
+    const res = await request(markdownUrlFor("blog/post.json"));
 
     assert.equal(res.status, 200);
     assert.deepEqual(res.headers, {
