@@ -186,4 +186,3 @@ This solution worked great: benchmarks for shorter inputs were down to the same 
 With all the optimizations in place, I average ~20ms on a codebase of 60k files on my local machine - a speed which feels pretty great. It took a bit to get there, but the results are worth it.
 
 Caching bought back wasted computation, batching kept the UI responsive, and the frecency-first heuristic turned the worst case (short inputs) into just another average case. None of these optimizations alone would have been enough, but together they transformed an interesting prototype into something I reach for on the daily. It's stable, fast, most importantly, something I wrote myself. Thanks for reading.
-

@@ -88,4 +88,3 @@ The React Compiler memoizes the client: components and the `use-*.ts` hooks alik
 
 - macOS and Linux only — no Windows, so no CRLF handling anywhere.
 - The client runs on TanStack Redact, not React: import from `@tanstack/redact` (`dom-client`, `server`), never `react` or `react-dom`. `@types/react` stays in devDeps for JSX typechecking only.
-

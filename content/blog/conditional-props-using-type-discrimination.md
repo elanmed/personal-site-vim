@@ -262,4 +262,3 @@ This solution is great because it provides typesafety for the component author t
 ```
 
 Thanks for reading!
-

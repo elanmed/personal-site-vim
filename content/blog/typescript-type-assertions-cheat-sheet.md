@@ -109,4 +109,3 @@ There are seven primitive types in Javascript - `string` , `number` , `BigInt` ,
 However, when the `strictNullChecks` option is disabled in your `tsconfig`, `null` and `undefined` can instead be cast as any type, and any type can be cast as `null` or `undefined` - including complex types like objects!
 
 That's it - a short article, but hopefully helpful in clearing a bit of a tricky area in the distinction between type annotations and type assertions. Thanks for reading!
-

@@ -133,4 +133,3 @@ That's about it - a few daemons, a handful of bash scripts, and you have a simpl
 ## Bonus: Learn Bash in 15 Minutes
 
 Learning Bash is an underrated skill, and just investing [15 minutes](https://learnxinyminutes.com/docs/bash/) can improve your scripting productivity dramatically.
-

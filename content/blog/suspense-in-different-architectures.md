@@ -144,4 +144,3 @@ So there we have it, four different use-cases of React `Suspense` for three diff
 - [New Suspense SSR Architecture in React 18](https://github.com/reactwg/react-18/discussions/37)
 - [Splitting the Work: Streaming Server Rendering with Suspense: Shaundai Person](https://www.youtube.com/watch?v=Q98l5o1y3ao)
 - [react.dev documentation on React.lazy](https://react.dev/reference/react/lazy), [MDN documentation on dynamic imports](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import)
-

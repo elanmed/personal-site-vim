@@ -164,4 +164,3 @@ If you'd like to pass an argument with a space, just escape the white space like
 and the second argument will be passed as `hello there`.
 
 One last note: if you regret your find and replace, don't panic! You can easily undo your changes with `:cdo undo`.
-

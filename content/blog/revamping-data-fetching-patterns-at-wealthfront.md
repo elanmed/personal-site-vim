@@ -373,4 +373,3 @@ When React Suspense is properly stable, we’ll investigate making the transitio
 Data fetching solutions have come a long way since we first adopted client-side data fetching at Wealthfront.
 
 By integrating React Query into our data fetching patterns, we’ve improved the developer experience significantly. We introduced standardized utilities for fetching globally and locally and added reusable components to handle loading and error states – all with strict type safety in mind. The user experience has improved as well. Users see fewer loading states with React Query’s caching and are always presented with the most up-to-date version of their data thanks to behind-the-scenes data revalidation. It’s a great win for the Web Platform, our developers, and our users alike.
-

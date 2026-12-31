@@ -178,4 +178,3 @@ noremap <leader>cw /\<\>\C<left><left><left><left>
 ```
 
 To replace multiple results in a single file, highlight your results with `/` or one of the commands above, type `cgn`, enter the replacement, and press escape. Go to the next entry with `n` as normal, and do the same replacement with `.`.
-

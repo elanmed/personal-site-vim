@@ -179,4 +179,3 @@ export default function useDarkMode() {
 Something like the hook above successfully accesses client-only APIs like local storage and media queries only when they're accessible, but at a heavy cost: when the hook runs on the server, `isDarkMode` is initialized to `false`, and the HTML for the first render is built accordingly. Later, on the client, if the `setIsDarkMode` is called in the `useEffect` with `true`, you'll have a flash between the light theme of the initial content and the dark theme of the app after the page is re-rendered with the new theme. Tricky!
 
 So how can we prevent the dreaded flash? Find out in [Implementing Dark Mode: A Server-Side Approach](/blog/dark-mode-server-side-approach).
-
