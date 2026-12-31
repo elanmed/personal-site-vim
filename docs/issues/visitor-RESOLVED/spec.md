@@ -14,7 +14,7 @@ The cost is that a fifth remembered fact needs a sixth structural storage type a
 
 ## Solution
 
-One module models the **Visitor**: created once from the browser's storage and `matchMedia`, it answers whether this visitor is key-driven and recalls or remembers the four facts, each under its own key and shape — the **MdCursor**, the **Viewport**'s top **ScreenRow** per **Route**, the theme, and whether the **Notice** has been dismissed. The coarse-pointer policy lives there for the two facts that are the grid's: a visitor who is not key-driven has no restored **MdCursor** and no restored top, and no consumer re-checks that.
+One module models the **Visitor**: created once from the browser's storage and `matchMedia`, it answers whether this visitor is key-driven and loads or remembers the four facts, each under its own key and shape — the **MdCursor**, the **Viewport**'s top **ScreenRow** per **Route**, the theme, and whether the **Notice** has been dismissed. The coarse-pointer policy lives there for the two facts that are the grid's: a visitor who is not key-driven has no restored **MdCursor** and no restored top, and no consumer re-checks that.
 
 Consumers ask the **Visitor** instead of carrying `storage`, `route` and `coarsePointer` in their own options. Nothing a visitor sees changes: the same four keys, the same stored shapes, the same fallbacks.
 
@@ -22,7 +22,7 @@ Consumers ask the **Visitor** instead of carrying `storage`, `route` and `coarse
 
 1. As a developer, I want one module that names the storage keys the client owns and the shape each holds, so that a new remembered fact has an obvious home.
 2. As a developer, I want the parse, validate and fallback for each fact written once, so that an unreadable or stale value falls back in one place rather than four.
-3. As a developer, I want the **Viewport**'s top **ScreenRow** recalled only for the **Route** it was stored for, as it is today.
+3. As a developer, I want the **Viewport**'s top **ScreenRow** loaded only for the **Route** it was stored for, as it is today.
 4. As a developer, I want a coalesced pointer to get no restored **MdCursor** and no restored top without any consumer re-checking, so that the policy is one decision rather than five guards.
 5. As a developer, I want one predicate for "this is a key-driven visitor", so that the **Notice** and the **Glide** read it instead of importing a media-query check or accepting a boolean.
 6. As a developer, I want the theme toggle to read and write the theme through the **Visitor**, so that the theme key has one owner.
@@ -35,10 +35,10 @@ Consumers ask the **Visitor** instead of carrying `storage`, `route` and `coarse
 
 ## Implementation Decisions
 
-1. **One module: `src/client/visitor.ts`.** Created once with `{ storage, matchMedia }`. It exposes a store-shaped snapshot (`subscribe`, `getSnapshot`) whose value carries `keyDriven`, and the four memories: `recallCursor({ mdRows })` / `rememberCursor({ mdCursor })`, `recallTop({ route })` / `rememberTop({ route, top })`, `recallTheme()` / `rememberTheme({ theme })`, `hasSeenNotice()` / `markNoticeSeen()`.
-2. **The same four keys and shapes.** `cursor` against `mdCursorSchema`, `top` against `viewportTopSchema` with the **Route** compared on recall, `theme`, `noticeSeen` — unchanged, so no visitor loses state on deploy and the e2e seeding keeps working.
+1. **One module: `src/client/visitor.ts`.** Created once with `{ storage, matchMedia }`. It exposes a store-shaped snapshot (`subscribe`, `getSnapshot`) whose value carries `keyDriven`, and the four memories: `loadCursor({ mdRows })` / `rememberCursor({ mdCursor })`, `loadTop({ route })` / `rememberTop({ route, top })`, `loadTheme()` / `rememberTheme({ theme })`, `hasSeenNotice()` / `markNoticeSeen()`.
+2. **The same four keys and shapes.** `cursor` against `mdCursorSchema`, `top` against `viewportTopSchema` with the **Route** compared on load, `theme`, `noticeSeen` — unchanged, so no visitor loses state on deploy and the e2e seeding keeps working.
 3. **The pointer decision is the Visitor's.** It reads `(pointer: coarse)` through `pointer.ts`, subscribes to the media query's `change` event, and exposes `keyDriven`. `pointer.ts` stays as the media-query adapter and is imported by the **Visitor** alone.
-4. **The coarse-pointer policy is two answers, not five guards.** `recallCursor` returns null and `recallTop` returns null for a non-key-driven visitor, which is the policy `mdCursorForPointer` and `viewportTopForPointer` hold today; everything else a coarse pointer does not get (**Notice**, **Glide**, the key listener) reads `keyDriven`.
+4. **The coarse-pointer policy is two answers, not five guards.** `loadCursor` returns null and `loadTop` returns null for a non-key-driven visitor, which is the policy `mdCursorForPointer` and `viewportTopForPointer` hold today; everything else a coarse pointer does not get (**Notice**, **Glide**, the key listener) reads `keyDriven`.
 5. **The homepage rule stays with the Notice.** `shouldShowNotice` keeps "not on `/`", asking the **Visitor** for the pointer and the dismissal.
 6. **The theme keeps its DOM side.** `toggleTheme` keeps writing the `data-theme` attribute; it takes the **Visitor**'s theme memory instead of a storage.
 7. **`cursor-storage.ts` goes.** Its four functions become the **Visitor**'s two pairs, and its test file's cases move to `visitor.test.ts`.
@@ -46,7 +46,7 @@ Consumers ask the **Visitor** instead of carrying `storage`, `route` and `coarse
 
 ## Testing Decisions
 
-- A good test drives the **Visitor**'s interface with a fake storage and a fake media query, and asserts whole results with `deepEqual` — the stored string, the recalled value, the `keyDriven` snapshot.
+- A good test drives the **Visitor**'s interface with a fake storage and a fake media query, and asserts whole results with `deepEqual` — the stored string, the loaded value, the `keyDriven` snapshot.
 - The seam is the **Visitor**'s interface. The storage cases move over from `cursor-storage.test.ts`; the coarse-pointer policy cases move from the hook-level tests (`cursorModeAction`, `viewportTopForPointer`) into `visitor.test.ts`.
 - The existing `notice.test.ts`, `glide.test.ts` and `theme.test.ts` suites stay and are updated to hand a **Visitor** in where they hand a storage or a `coarsePointer` flag in today.
 - The Playwright specs stay as the acceptance test for persistence: restored scroll, restored **MdCursor**, theme toggle and the **Notice**'s dismissal.

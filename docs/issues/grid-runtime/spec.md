@@ -48,7 +48,7 @@ Nothing a visitor sees changes.
 7. **The view keeps the view.** `RowViews`, `RowView`, `ScreenCellSpan`, the status line, the progress bar, the **Notice** element, the glide overlay and the `data-*` attributes stay in `Grid.tsx`.
 8. **Tests: replace, don't layer.** Each `use-*.test.ts` file goes with the module it pins; the behaviour it covered is asserted through the runtime's interface. `geometry.test.ts`, `cursor.test.ts`, `grid-state.test.ts`, `keys.test.ts`, `links.test.ts`, `glide.test.ts`, `notice.test.ts`, `theme.test.ts`, `visitor.test.ts` and the shared suites stay untouched.
 9. **No new dependency, no DOM shim, no testing library.** The fake browser is plain objects, matching the existing injected-options precedent (`{ matchMedia }`, `{ storage }`).
-10. **The **Visitor** is a collaborator, not a rebuild.** The visitor effort ([visitor](../visitor/spec.md)) owns the pointer decision and the four persisted facts; the runtime asks it and does not re-check a pointer mode of its own.
+10. **The **Visitor** is a collaborator, not a rebuild.** The visitor effort ([visitor](../visitor-RESOLVED/spec.md)) owns the pointer decision and the four persisted facts; the runtime asks it and does not re-check a pointer mode of its own.
 11. **No behavioural change.** Keymaps, scroll settlement, hover, focus, restore, **Reflow**, **Glide** and persistence behave exactly as they do today.
 
 ## Testing Decisions
@@ -70,5 +70,5 @@ Nothing a visitor sees changes.
 ## Further Notes
 
 - Supersedes decision 7 of the [grid-effect-hooks effort](../grid-effect-hooks-RESOLVED/spec.md): the pure core stops being the test surface on its own, because the hook wrapper carrying the behaviour becomes reachable.
-- Blocks nothing else; the [visitor effort](../visitor/spec.md) is a prerequisite for tickets 02 and 03, which read the visitor's answers rather than a `coarsePointer` flag.
+- Blocks nothing else; the [visitor effort](../visitor-RESOLVED/spec.md) is a prerequisite for tickets 02 and 03, which read the visitor's answers rather than a `coarsePointer` flag.
 - The deletions are mechanical per ticket: each one moves its module's logic into the runtime, deletes the module and its test file, and adds runtime cases.
