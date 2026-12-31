@@ -328,8 +328,7 @@ export function wrap(
     }
 
     const chunk = rest.slice(0, options.cols);
-    const spaceAt = chunk.findLastIndex((cell) => cell.ch === " ");
-    const end = spaceAt === -1 ? options.cols : spaceAt + 1;
+    const end = wrapBreakCol(chunk, options.cols);
 
     rows.push(
       padRow(line.slice(start, start + end), {
@@ -352,6 +351,13 @@ export function wrap(
   }
 
   return rows;
+}
+
+function wrapBreakCol(chunk: MdRow, cols: number): number {
+  const spaceAt = chunk.findLastIndex((cell) => cell.ch === " ");
+
+  if (spaceAt === -1) return cols;
+  return spaceAt + 1;
 }
 
 function padRow(

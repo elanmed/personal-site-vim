@@ -660,6 +660,28 @@ describe("#wrap", () => {
     ]);
   });
 
+  it("breaks past the last space in the chunk", () => {
+    assert.deepEqual(wrap(lineOf("ab cdefgh"), { cols: 8, fromMdRow: 0 }), [
+      { fromMdRow: 0, fromMdCol: 0, cells: cellsOf("ab ", 8), usedCols: 3 },
+      { fromMdRow: 0, fromMdCol: 3, cells: cellsOf("cdefgh", 8), usedCols: 6 },
+    ]);
+  });
+
+  it("breaks at the chunk's width when the chunk holds no space", () => {
+    assert.deepEqual(wrap(lineOf("hello,worldly"), { cols: 6, fromMdRow: 0 }), [
+      { fromMdRow: 0, fromMdCol: 0, cells: cellsOf("hello,", 6), usedCols: 6 },
+      { fromMdRow: 0, fromMdCol: 6, cells: cellsOf("worldl", 6), usedCols: 6 },
+      { fromMdRow: 0, fromMdCol: 12, cells: cellsOf("y", 6), usedCols: 1 },
+    ]);
+  });
+
+  it("breaks at the chunk's width when the chunk ends in a space", () => {
+    assert.deepEqual(wrap(lineOf("abc def"), { cols: 4, fromMdRow: 0 }), [
+      { fromMdRow: 0, fromMdCol: 0, cells: cellsOf("abc ", 4), usedCols: 4 },
+      { fromMdRow: 0, fromMdCol: 4, cells: cellsOf("def", 4), usedCols: 3 },
+    ]);
+  });
+
   it("keeps a trailing space in the final ScreenRow's length", () => {
     assert.deepEqual(wrap(lineOf("abc "), { cols: 3, fromMdRow: 0 }), [
       { fromMdRow: 0, fromMdCol: 0, cells: cellsOf("abc", 3), usedCols: 3 },

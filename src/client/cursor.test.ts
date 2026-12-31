@@ -260,6 +260,40 @@ describe("#toScreenCursor", () => {
     );
   });
 
+  it("lands an MdCursor at the start of the last MdRow's final ScreenRow on that ScreenRow", () => {
+    // "one "
+    // "[t]wo"
+    //   md (2,4) is the first MdCell of the last MdRow's final ScreenRow
+    assert.deepEqual(
+      toScreenCursor(PAGE_ROWS, {
+        mdCursor: { mdRow: 2, mdCol: 4, desiredColumn: 0 },
+      }),
+      { screenRow: 5, screenCol: 0 },
+    );
+  });
+
+  it("lands an MdCursor past the last ScreenRow on the last ScreenRow", () => {
+    // "ab  "
+    // "[c]d"  ← the last ScreenRow, where md (2,0) lands at col 0
+    assert.deepEqual(
+      toScreenCursor(layoutScreenRows(TRAILING_SPACES_LINES, 10), {
+        mdCursor: { mdRow: 2, mdCol: 0, desiredColumn: 0 },
+      }),
+      { screenRow: 1, screenCol: 0 },
+    );
+  });
+
+  it("trips when the layout has no ScreenRows", () => {
+    assert.throws(
+      () => {
+        toScreenCursor([], {
+          mdCursor: { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+        });
+      },
+      { message: "assertAtRuntime failed" },
+    );
+  });
+
   it("puts an MdCursor on the ScreenRow that starts at its MdCol", () => {
     // "      "
     // "[d]eep"
@@ -2750,6 +2784,38 @@ describe("#moveMdCursor", () => {
       );
     });
 
+    it("lands ) on the first Sentence from a blank MdRow before it", () => {
+      // " [ ] "
+      // "One. Two!"
+      //   → desiredColumn 0
+      // "   "
+      // "[O]ne. Two!"
+      assert.deepEqual(
+        moveOn([lineOf("   "), lineOf("One. Two!")], {
+          cols: 20,
+          motion: "sentence-forward",
+          mdCursor: { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+        }),
+        { mdRow: 1, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
+    it("lands ( on the Document's start from a blank MdRow before the first Sentence", () => {
+      // " [ ] "
+      // "One. Two!"
+      //   → desiredColumn 0
+      // "[ ]  "
+      // "One. Two!"
+      assert.deepEqual(
+        moveOn([lineOf("   "), lineOf("One. Two!")], {
+          cols: 20,
+          motion: "sentence-back",
+          mdCursor: { mdRow: 0, mdCol: 1, desiredColumn: 1 },
+        }),
+        { mdRow: 0, mdCol: 0, desiredColumn: 0 },
+      );
+    });
+
     it("keeps a Sentence spanning MdRows whole for ( and )", () => {
       // "One two"
       // "[t]hree. Four"
@@ -5010,6 +5076,24 @@ describe("#restoredScrollTop", () => {
         top: { mdRow: 0, mdCol: 0 },
       }),
       80,
+    );
+  });
+
+  it("lands a stored top past the last MdCell on the last ScreenRow (§12.1)", () => {
+    // cols 4, rows 1:
+    // "gamm"
+    // "a   "
+    // "delt"
+    // "[a]   "  ← the last ScreenRow, where a stored top past the Document lands
+    const layout = layoutOf(MD_ROWS, 1);
+
+    assert.equal(
+      restoredScrollTop({
+        layout,
+        mdCursor: { mdRow: 3, mdCol: 4, desiredColumn: 0 },
+        top: { mdRow: 3, mdCol: 99 },
+      }),
+      120,
     );
   });
 

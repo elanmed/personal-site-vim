@@ -224,15 +224,6 @@ export function toScreenCursor(
   };
 }
 
-function screenRowOfPosition(
-  screenRows: ScreenRow[],
-  options: { position: MdPosition },
-): number {
-  const screenRowIndex = screenRowIndexAt(screenRows, options);
-
-  return screenRowIndex === -1 ? screenRows.length - 1 : screenRowIndex;
-}
-
 export function restoredScrollTop(options: {
   layout: ScreenLayout;
   mdCursor: MdCursor;
@@ -242,7 +233,7 @@ export function restoredScrollTop(options: {
 
   return (
     restoredTopScreenRow({
-      topScreenRow: screenRowOfPosition(screenRows, { position: options.top }),
+      topScreenRow: screenRowIndexAt(screenRows, { position: options.top }),
       cursorScreenRow: toScreenCursor(screenRows, {
         mdCursor: options.mdCursor,
       }).screenRow,
@@ -256,13 +247,16 @@ function screenRowIndexAt(
   screenRows: ScreenRow[],
   options: { position: MdPosition },
 ): number {
+  assertAtRuntime(screenRows.length > 0);
   const { position } = options;
-
-  return screenRows.findLastIndex(
+  const screenRowIndex = screenRows.findLastIndex(
     (screenRow) =>
       screenRow.fromMdRow === position.mdRow &&
       screenRow.fromMdCol <= position.mdCol,
   );
+
+  if (screenRowIndex === -1) return screenRows.length - 1;
+  return screenRowIndex;
 }
 
 export function anchorMdCursor(
@@ -689,8 +683,10 @@ function lastVisibleScreenRow(viewport: Viewport): number {
 }
 
 function firstNonBlankScreenCol(screenRow: ScreenRow): number {
-  const screenCol = screenRow.cells.findIndex((cell) => cell.ch !== " ");
-  return screenCol === -1 ? 0 : screenCol;
+  return landedCol(
+    screenRow.cells.findIndex((cell) => cell.ch !== " "),
+    0,
+  );
 }
 
 function clampScreenRow(screenRows: ScreenRow[], screenRow: number): number {
@@ -785,21 +781,22 @@ function lastCol(mdRow: MdRow): number {
   return Math.max(mdRow.length - 1, 0);
 }
 
-function nonBlankCol(mdRow: MdRow, mdCol: number): number {
-  return mdCol === -1 ? lastCol(mdRow) : mdCol;
+function landedCol(found: number, landing: number): number {
+  if (found === -1) return landing;
+  return found;
 }
 
 function firstNonBlank(mdRow: MdRow): number {
-  return nonBlankCol(
-    mdRow,
+  return landedCol(
     mdRow.findIndex((cell) => cell.ch !== " "),
+    lastCol(mdRow),
   );
 }
 
 function lastNonBlank(mdRow: MdRow): number {
-  return nonBlankCol(
-    mdRow,
+  return landedCol(
     mdRow.findLastIndex((cell) => cell.ch !== " "),
+    lastCol(mdRow),
   );
 }
 
@@ -1015,8 +1012,7 @@ function moveBySentence(options: MoveBySentenceOptions): MdCursor {
 
 function sentenceForward(options: SentenceNavigationOptions): MdPosition {
   const { mdRows, starts, from } = options;
-  const current = lastSentenceIndex(starts, from);
-  const next = current === -1 ? starts[0] : starts[current + 1];
+  const next = starts[lastSentenceIndex(starts, from) + 1];
 
   return next ?? clampToDocumentEnd(mdRows, from);
 }
