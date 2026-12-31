@@ -1,49 +1,35 @@
-import { useEffect } from "@tanstack/redact";
-import { clampMdCursor, type MdCursor } from "#src/client/cursor.ts";
-import { loadMdCursor } from "#src/client/cursor-storage.ts";
+import { useEffect, useSyncExternalStore } from "@tanstack/redact";
 import type { GridAction } from "#src/client/grid-state.ts";
 import type { GridStore } from "#src/client/grid-store.ts";
+import type { Visitor } from "#src/client/visitor.ts";
 import type { MdRow } from "#src/shared/types.ts";
 
 type CursorModeAction = Extract<GridAction, { type: "cursor-mode" }>;
 
-interface CursorModeStorage {
-  getItem(key: string): string | null;
+export function cursorModeAction(
+  visitor: Visitor,
+  options: { mdRows: MdRow[] },
+): CursorModeAction {
+  return { type: "cursor-mode", mdCursor: visitor.loadCursor(options) };
 }
 
-interface CursorModeInput {
-  coarsePointer: boolean;
+interface UseGridCursorModeOptions {
   mdRows: MdRow[];
-  storage: CursorModeStorage;
-}
-
-export function mdCursorForPointer({
-  coarsePointer,
-  mdRows,
-  storage,
-}: CursorModeInput): MdCursor | null {
-  return coarsePointer
-    ? null
-    : clampMdCursor(mdRows, {
-        mdCursor: loadMdCursor({ storage }),
-      });
-}
-
-export function cursorModeAction(input: CursorModeInput): CursorModeAction {
-  return { type: "cursor-mode", mdCursor: mdCursorForPointer(input) };
-}
-
-interface UseGridCursorModeOptions extends CursorModeInput {
+  visitor: Visitor;
   store: GridStore;
 }
 
 export function useGridCursorMode({
-  coarsePointer,
   mdRows,
-  storage,
+  visitor,
   store,
 }: UseGridCursorModeOptions): void {
+  const { keyDriven } = useSyncExternalStore(
+    visitor.subscribe,
+    visitor.getSnapshot,
+  );
+
   useEffect(() => {
-    store.dispatch(cursorModeAction({ coarsePointer, mdRows, storage }));
-  }, [coarsePointer, mdRows, storage, store]);
+    store.dispatch(cursorModeAction(visitor, { mdRows }));
+  }, [keyDriven, mdRows, visitor, store]);
 }

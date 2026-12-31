@@ -59,6 +59,8 @@ export const mdCursorSchema = z.object({
   desiredColumn: indexSchema,
 });
 
+export const themeSchema = z.enum(["dark", "light"]);
+
 export const viewportTopSchema = z.object({
   route: nonEmptyString,
   mdRow: indexSchema,

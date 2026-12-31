@@ -4,26 +4,8 @@ import {
   type MdCursor,
   type MdPosition,
 } from "#src/client/cursor.ts";
-import { loadViewportTop } from "#src/client/cursor-storage.ts";
 import type { ScreenLayout } from "#src/client/geometry.ts";
-
-interface RestoreStorage {
-  getItem(key: string): string | null;
-}
-
-interface PointerStorageInput {
-  coarsePointer: boolean;
-  route: string;
-  storage: RestoreStorage;
-}
-
-export function viewportTopForPointer({
-  coarsePointer,
-  route,
-  storage,
-}: PointerStorageInput): MdPosition | null {
-  return coarsePointer ? null : loadViewportTop({ storage, route });
-}
+import type { Visitor } from "#src/client/visitor.ts";
 
 interface RestoreScrollBox {
   scrollTop: number;
@@ -47,23 +29,22 @@ export function restoreScroll(
   return true;
 }
 
-interface UseGridScrollRestoreOptions extends PointerStorageInput {
+interface UseGridScrollRestoreOptions {
   layout: ScreenLayout;
+  route: string;
+  visitor: Visitor;
   mdCursor: MdCursor | null;
   scrollRef: { current: HTMLDivElement | null };
 }
 
 export function useGridScrollRestore({
-  coarsePointer,
-  route,
-  storage,
   layout,
+  route,
+  visitor,
   mdCursor,
   scrollRef,
 }: UseGridScrollRestoreOptions): void {
-  const [top, setTop] = useState(() =>
-    viewportTopForPointer({ coarsePointer, route, storage }),
-  );
+  const [top, setTop] = useState(() => visitor.loadTop({ route }));
 
   useLayoutEffect(() => {
     const scroll = scrollRef.current;

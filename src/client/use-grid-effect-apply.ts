@@ -1,5 +1,4 @@
 import { useLayoutEffect } from "@tanstack/redact";
-import { storeMdCursor, storeViewportTop } from "#src/client/cursor-storage.ts";
 import {
   snapScroll,
   type ScreenGeometry,
@@ -8,11 +7,7 @@ import {
 import type { GlideCursorEffect, GridEffect } from "#src/client/grid-state.ts";
 import type { LinkBrowser } from "#src/client/links.ts";
 import { toggleTheme } from "#src/client/theme.ts";
-
-interface EffectsStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-}
+import type { Visitor } from "#src/client/visitor.ts";
 
 interface ThemeRoot {
   getAttribute(name: string): string | null;
@@ -25,7 +20,7 @@ interface ApplyGridEffectsOptions {
   cellH: number;
   linkBrowser: LinkBrowser;
   toggleTheme: () => void;
-  storage: EffectsStorage;
+  visitor: Visitor;
   reducedMotion: boolean;
   glideCursor: (effect: GlideCursorEffect) => void;
 }
@@ -55,14 +50,10 @@ export function applyGridEffects(
         options.toggleTheme();
         break;
       case "persist-cursor":
-        storeMdCursor({
-          storage: options.storage,
-          mdCursor: effect.mdCursor,
-        });
+        options.visitor.rememberCursor({ mdCursor: effect.mdCursor });
         break;
       case "persist-top":
-        storeViewportTop({
-          storage: options.storage,
+        options.visitor.rememberTop({
           route: options.route,
           top: effect.top,
         });
@@ -95,8 +86,8 @@ interface UseGridEffectApplyOptions {
   geometry: ScreenGeometry;
   scrollRef: { current: HTMLDivElement | null };
   glideCursor: (effect: GlideCursorEffect) => void;
+  visitor: Visitor;
   linkBrowser?: LinkBrowser;
-  storage?: EffectsStorage;
   themeRoot?: ThemeRoot;
   reducedMotion?: () => boolean;
 }
@@ -107,8 +98,8 @@ export function useGridEffectApply({
   geometry,
   scrollRef,
   glideCursor,
+  visitor,
   linkBrowser = defaultLinkBrowser(),
-  storage = window.localStorage,
   themeRoot = document.documentElement,
   reducedMotion = prefersReducedMotion,
 }: UseGridEffectApplyOptions): void {
@@ -123,9 +114,9 @@ export function useGridEffectApply({
         cellH: geometry.cellH,
         linkBrowser,
         toggleTheme: () => {
-          toggleTheme({ root: themeRoot, storage });
+          toggleTheme({ root: themeRoot, themeMemory: visitor });
         },
-        storage,
+        visitor,
         reducedMotion: reducedMotion(),
         glideCursor,
       });

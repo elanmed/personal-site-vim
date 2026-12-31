@@ -2,7 +2,6 @@ import { useEffect, useState } from "@tanstack/redact";
 import {
   NOTICE_DURATION_MS,
   shouldShowNotice,
-  storeNoticeSeen,
   type NoticeShowOptions,
 } from "#src/client/notice.ts";
 
@@ -36,13 +35,9 @@ export function noticeDismissListeners(
   };
 }
 
-export function useNotice({
-  storage,
-  matchMedia,
-  route,
-}: NoticeShowOptions): boolean {
+export function useNotice({ visitor, route }: NoticeShowOptions): boolean {
   const [shown, setShown] = useState(() =>
-    shouldShowNotice({ storage, matchMedia, route }),
+    shouldShowNotice({ visitor, route }),
   );
 
   useEffect(() => {
@@ -50,9 +45,9 @@ export function useNotice({
 
     return noticeDismissListeners(window, () => {
       setShown(false);
-      storeNoticeSeen({ storage });
+      visitor.markNoticeSeen();
     });
-  }, [shown, storage]);
+  }, [shown, visitor]);
 
   return shown;
 }

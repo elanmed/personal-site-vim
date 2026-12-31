@@ -1,56 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import {
-  restoreScroll,
-  viewportTopForPointer,
-} from "#src/client/use-grid-scroll-restore.ts";
+import { restoreScroll } from "#src/client/use-grid-scroll-restore.ts";
 import {
   emptyScreenLayout,
   layoutScreenRows,
   type ScreenLayout,
 } from "#src/client/geometry.ts";
-import { fakeStorage, lineOf } from "#src/server/test-helpers.ts";
-
-describe("#viewportTopForPointer", () => {
-  it("reads the route's stored top ScreenRow for a fine pointer", () => {
-    assert.deepEqual(
-      viewportTopForPointer({
-        coarsePointer: false,
-        route: "/long",
-        storage: fakeStorage([
-          ["top", '{"route":"/long","mdRow":4,"mdCol":2}'],
-        ]),
-      }),
-      { mdRow: 4, mdCol: 2 },
-    );
-  });
-
-  it("ignores the stored top ScreenRow for a coarse pointer", () => {
-    assert.equal(
-      viewportTopForPointer({
-        coarsePointer: true,
-        route: "/long",
-        storage: fakeStorage([
-          ["top", '{"route":"/long","mdRow":4,"mdCol":2}'],
-        ]),
-      }),
-      null,
-    );
-  });
-
-  it("returns nothing when the stored top ScreenRow belongs to another route", () => {
-    assert.equal(
-      viewportTopForPointer({
-        coarsePointer: false,
-        route: "/blog",
-        storage: fakeStorage([
-          ["top", '{"route":"/long","mdRow":4,"mdCol":2}'],
-        ]),
-      }),
-      null,
-    );
-  });
-});
+import { lineOf } from "#src/server/test-helpers.ts";
 
 const SCREEN_ROWS = layoutScreenRows([lineOf("alpha"), lineOf("beta")], 4);
 const GEOMETRY = { cellW: 10, cellH: 20, cols: 4, rows: 2, gutterCols: 3 };

@@ -1,15 +1,9 @@
 const COARSE_POINTER_QUERY = "(pointer: coarse)";
 
-interface MediaQueryListLike {
+export interface MediaQueryListLike {
   matches: boolean;
   addEventListener(type: "change", listener: () => void): void;
   removeEventListener(type: "change", listener: () => void): void;
-}
-
-export function isCoarsePointer(options: {
-  matchMedia: (query: string) => { matches: boolean };
-}): boolean {
-  return options.matchMedia(COARSE_POINTER_QUERY).matches;
 }
 
 export function createCoarsePointerStore(options: {

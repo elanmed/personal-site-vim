@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { mock } from "node:test";
+import {
+  createVisitor,
+  type MediaQueryListLike,
+  type Visitor,
+} from "#src/client/visitor.ts";
 import { fsDeps } from "#src/server/deps.ts";
 import type { LinkContext } from "#src/server/links.ts";
 import type { Context } from "#src/server/middleware.ts";
@@ -138,6 +143,46 @@ export function fakeStorage(entries: [string, string][] = []) {
       writes.push([key, value]);
     },
   };
+}
+
+export interface FakePointerQuery {
+  matchMedia: (query: string) => MediaQueryListLike;
+  changePointer: (coarse: boolean) => void;
+  listenerCount: () => number;
+}
+
+export function fakePointerQuery(coarse: boolean): FakePointerQuery {
+  const listeners = new Set<() => void>();
+  const list: MediaQueryListLike = {
+    matches: coarse,
+    addEventListener: (_type, listener) => {
+      listeners.add(listener);
+    },
+    removeEventListener: (_type, listener) => {
+      listeners.delete(listener);
+    },
+  };
+
+  return {
+    matchMedia: () => list,
+    changePointer: (next) => {
+      list.matches = next;
+      for (const listener of Array.from(listeners)) listener();
+    },
+    listenerCount: () => listeners.size,
+  };
+}
+
+export interface FakeVisitorOptions {
+  storage?: ReturnType<typeof fakeStorage>;
+  coarse?: boolean;
+}
+
+export function fakeVisitor(options: FakeVisitorOptions = {}): Visitor {
+  return createVisitor({
+    storage: options.storage ?? fakeStorage(),
+    matchMedia: fakePointerQuery(options.coarse === true).matchMedia,
+  });
 }
 
 export interface FakeScrollBox {

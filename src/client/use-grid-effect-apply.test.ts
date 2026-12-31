@@ -5,6 +5,7 @@ import { applyGridEffects } from "#src/client/use-grid-effect-apply.ts";
 import {
   fakeScrollBox,
   fakeStorage,
+  fakeVisitor,
   type FakeScrollBox,
 } from "#src/server/test-helpers.ts";
 
@@ -49,7 +50,7 @@ function effectsScene(options: { reducedMotion: boolean }): EffectsScene {
         toggleTheme: () => {
           themeToggles.push("toggle-theme");
         },
-        storage,
+        visitor: fakeVisitor({ storage }),
         reducedMotion: options.reducedMotion,
         glideCursor: (effect) => {
           glides.push(effect);

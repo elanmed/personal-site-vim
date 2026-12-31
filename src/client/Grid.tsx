@@ -42,7 +42,6 @@ import {
   storeNoticeSeenOnHomepage,
 } from "#src/client/notice.ts";
 import { useNotice } from "#src/client/use-notice.ts";
-import { createCoarsePointerStore } from "#src/client/pointer.ts";
 import { pendingFindMotion } from "#src/client/keys.ts";
 import {
   activeLinkColumns,
@@ -58,11 +57,9 @@ import {
 import { assertAtRuntime } from "#src/shared/asserts.ts";
 import type { Page, ScreenCell } from "#src/shared/types.ts";
 import { tryCatch } from "#src/shared/utils.ts";
+import { createVisitor } from "#src/client/visitor.ts";
 import { gridContext } from "#src/client/grid-context.ts";
-import {
-  mdCursorForPointer,
-  useGridCursorMode,
-} from "#src/client/use-grid-cursor-mode.ts";
+import { useGridCursorMode } from "#src/client/use-grid-cursor-mode.ts";
 import { useGridKeyboard } from "#src/client/use-grid-keyboard.ts";
 import { useGridLayoutRefresh } from "#src/client/use-grid-layout-refresh.ts";
 import { useGridReflow } from "#src/client/use-grid-reflow.ts";
@@ -114,28 +111,16 @@ export function Grid({ page }: GridProps) {
   const layout = layoutSnapshot.layout;
   const measured = layoutSnapshot.measured;
   const applyRef = useRef<(effects: GridEffect[]) => void>(() => undefined);
-  const [coarsePointerStore] = useState(() =>
-    createCoarsePointerStore({ matchMedia }),
-  );
-  const coarsePointer = useSyncExternalStore(
-    coarsePointerStore.subscribe,
-    coarsePointerStore.getSnapshot,
+  const [visitor] = useState(() =>
+    createVisitor({ storage: window.localStorage, matchMedia }),
   );
   const route = decodeRoute(window.location.pathname);
   const [glide, setGlide] = useState<Glide | null>(null);
-  const noticeShown = useNotice({
-    storage: window.localStorage,
-    matchMedia,
-    route,
-  });
+  const noticeShown = useNotice({ visitor, route });
   const [store] = useState(() =>
     createGridStore({
       initialState: initialState({
-        mdCursor: mdCursorForPointer({
-          coarsePointer,
-          mdRows: page.lines,
-          storage: window.localStorage,
-        }),
+        mdCursor: visitor.loadCursor({ mdRows: page.lines }),
       }),
       listener: (action, previous, next) => {
         if (interruptsGlide(action)) setGlide(null);
@@ -148,13 +133,12 @@ export function Grid({ page }: GridProps) {
   const [hoveredTarget, setHoveredTarget] = useState<string | null>(null);
 
   useLayoutEffect(() => {
-    storeNoticeSeenOnHomepage({ storage: window.localStorage, route });
-  }, [route]);
+    storeNoticeSeenOnHomepage({ visitor, route });
+  }, [route, visitor]);
 
   useGridCursorMode({
-    coarsePointer,
     mdRows: page.lines,
-    storage: window.localStorage,
+    visitor,
     store,
   });
 
@@ -183,11 +167,12 @@ export function Grid({ page }: GridProps) {
     route,
     geometry,
     scrollRef,
+    visitor,
     glideCursor: (effect) => {
       if (
         !shouldGlide({
+          visitor,
           reducedMotion: prefersReducedMotion(),
-          coarsePointer,
         })
       ) {
         return;
@@ -214,8 +199,8 @@ export function Grid({ page }: GridProps) {
   };
 
   useGridKeyboard({
-    coarsePointer,
     mdCursor,
+    visitor,
     screenRows,
     containerRef,
     scrollRef,
@@ -243,10 +228,9 @@ export function Grid({ page }: GridProps) {
   useGridLayoutRefresh({ containerRef, scrollRef, probeRef, layoutStore });
 
   useGridScrollRestore({
-    coarsePointer,
-    route,
-    storage: window.localStorage,
     layout,
+    route,
+    visitor,
     mdCursor,
     scrollRef,
   });

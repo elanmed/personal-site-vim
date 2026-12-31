@@ -1,23 +1,36 @@
-export type Theme = "dark" | "light";
+import type { z } from "zod";
+import { themeSchema } from "#src/shared/schema.ts";
 
-const THEME_STORAGE_KEY = "theme";
+export type Theme = z.infer<typeof themeSchema>;
+
+export interface ThemeMemory {
+  loadTheme(): Theme | null;
+  rememberTheme(options: { theme: Theme }): void;
+}
+
+interface ThemeRoot {
+  getAttribute(name: string): string | null;
+  setAttribute(name: string, value: string): void;
+}
+
+function rootTheme(root: ThemeRoot): Theme {
+  if (root.getAttribute("data-theme") === "light") return "light";
+
+  return "dark";
+}
 
 export function toggleTheme({
   root,
-  storage,
+  themeMemory,
 }: {
-  root: {
-    getAttribute(name: string): string | null;
-    setAttribute(name: string, value: string): void;
-  };
-  storage: { setItem(key: string, value: string): void };
+  root: ThemeRoot;
+  themeMemory: ThemeMemory;
 }): Theme {
-  const current: Theme =
-    root.getAttribute("data-theme") === "light" ? "light" : "dark";
+  const current: Theme = themeMemory.loadTheme() ?? rootTheme(root);
   const next: Theme = current === "dark" ? "light" : "dark";
 
   root.setAttribute("data-theme", next);
-  storage.setItem(THEME_STORAGE_KEY, next);
+  themeMemory.rememberTheme({ theme: next });
 
   return next;
 }

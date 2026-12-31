@@ -1,4 +1,4 @@
-import { useEffect } from "@tanstack/redact";
+import { useEffect, useSyncExternalStore } from "@tanstack/redact";
 import type { ScreenRow } from "#src/client/geometry.ts";
 import {
   selectPressHandled,
@@ -9,6 +9,7 @@ import {
 import type { GridStore } from "#src/client/grid-store.ts";
 import type { MdCursor } from "#src/client/cursor.ts";
 import type { KeyPress } from "#src/client/keys.ts";
+import type { Visitor } from "#src/client/visitor.ts";
 
 interface GridKeyPressInput {
   state: GridState;
@@ -37,8 +38,8 @@ export function gridKeyPress({
 }
 
 interface UseGridKeyboardOptions {
-  coarsePointer: boolean;
   mdCursor: MdCursor | null;
+  visitor: Visitor;
   screenRows: ScreenRow[];
   containerRef: { current: HTMLDivElement | null };
   scrollRef: { current: HTMLDivElement | null };
@@ -47,18 +48,23 @@ interface UseGridKeyboardOptions {
 }
 
 export function useGridKeyboard({
-  coarsePointer,
   mdCursor,
+  visitor,
   screenRows,
   containerRef,
   scrollRef,
   contextAt,
   store,
 }: UseGridKeyboardOptions): void {
+  const { keyDriven } = useSyncExternalStore(
+    visitor.subscribe,
+    visitor.getSnapshot,
+  );
+
   useEffect(() => {
     const container = containerRef.current;
     const scroll = scrollRef.current;
-    if (coarsePointer || mdCursor === null || screenRows.length === 0) return;
+    if (!keyDriven || mdCursor === null || screenRows.length === 0) return;
     if (container === null || scroll === null) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -78,7 +84,7 @@ export function useGridKeyboard({
       container.removeEventListener("keydown", onKeyDown);
     };
   }, [
-    coarsePointer,
+    keyDriven,
     containerRef,
     contextAt,
     mdCursor,

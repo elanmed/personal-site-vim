@@ -4,6 +4,7 @@ import {
   type Point,
   type ScreenGeometry,
 } from "#src/client/geometry.ts";
+import type { Visitor } from "#src/client/visitor.ts";
 
 const GLIDE_MAX_MS = 120;
 const GLIDE_MS_PER_CELL = 4;
@@ -36,8 +37,10 @@ export function glideTransform(offset: Point): string {
 }
 
 export function shouldGlide(options: {
+  visitor: Visitor;
   reducedMotion: boolean;
-  coarsePointer: boolean;
 }): boolean {
-  return !options.reducedMotion && !options.coarsePointer;
+  if (options.reducedMotion) return false;
+
+  return options.visitor.isKeyDriven();
 }

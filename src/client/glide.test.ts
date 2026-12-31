@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { fakeVisitor } from "#src/server/test-helpers.ts";
 import {
   glideDuration,
   glideOffset,
@@ -84,28 +85,25 @@ describe("#glideTransform", () => {
 });
 
 describe("#shouldGlide", () => {
-  it("glides when nothing blocks it", () => {
+  it("glides for a key-driven visitor when motion is allowed", () => {
     assert.equal(
-      shouldGlide({
-        reducedMotion: false,
-        coarsePointer: false,
-      }),
+      shouldGlide({ visitor: fakeVisitor(), reducedMotion: false }),
       true,
     );
   });
 
-  it("is false under reduced motion or on a coarse pointer", () => {
+  it("is false under reduced motion", () => {
     assert.equal(
-      shouldGlide({
-        reducedMotion: true,
-        coarsePointer: false,
-      }),
+      shouldGlide({ visitor: fakeVisitor(), reducedMotion: true }),
       false,
     );
+  });
+
+  it("is false for a visitor who is not key-driven", () => {
     assert.equal(
       shouldGlide({
+        visitor: fakeVisitor({ coarse: true }),
         reducedMotion: false,
-        coarsePointer: true,
       }),
       false,
     );
