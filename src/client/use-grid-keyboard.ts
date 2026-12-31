@@ -74,5 +74,5 @@ export function useGridKeyboard({
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [coarsePointer, contextAt, mdCursor, screenRows, store]);
+  }, [coarsePointer, contextAt, mdCursor, screenRows, scrollRef, store]);
 }

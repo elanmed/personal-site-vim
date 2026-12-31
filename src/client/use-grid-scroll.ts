@@ -177,6 +177,12 @@ interface UseGridScrollOptions {
   timers: ScrollTimers;
 }
 
+function scrollSettler(store: GridStore): (context: GridContext) => void {
+  return (context) => {
+    store.dispatch({ type: "scroll-settled", context });
+  };
+}
+
 export function useGridScroll({
   scrollRef,
   contextAt,
@@ -185,10 +191,6 @@ export function useGridScroll({
   glideTarget,
   timers,
 }: UseGridScrollOptions): void {
-  const settle = (context: GridContext) => {
-    store.dispatch({ type: "scroll-settled", context });
-  };
-
   useEffect(() => {
     const scroll = scrollRef.current;
     if (scroll === null) return;
@@ -197,15 +199,18 @@ export function useGridScroll({
       glideTarget,
       timers,
       contextAt,
-      settle,
+      settle: scrollSettler(store),
       endGlide,
     });
-  }, [contextAt, endGlide, settle, store]);
+  }, [contextAt, endGlide, glideTarget, scrollRef, store, timers]);
 
   useLayoutEffect(() => {
     const scroll = scrollRef.current;
     if (scroll === null) return;
 
-    gridScrollSettle(scroll, { contextAt, settle });
-  }, [contextAt, settle, store]);
+    gridScrollSettle(scroll, {
+      contextAt,
+      settle: scrollSettler(store),
+    });
+  }, [contextAt, scrollRef, store]);
 }

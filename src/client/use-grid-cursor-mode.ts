@@ -45,5 +45,5 @@ export function useGridCursorMode({
 }: UseGridCursorModeOptions): void {
   useEffect(() => {
     store.dispatch(cursorModeAction({ coarsePointer, mdRows, storage }));
-  }, [coarsePointer, mdRows, store]);
+  }, [coarsePointer, mdRows, storage, store]);
 }

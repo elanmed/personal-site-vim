@@ -56,5 +56,5 @@ export function useGridReflow({
         store.dispatch(action);
       },
     });
-  }, [layoutStore, contextAt, store]);
+  }, [layoutStore, contextAt, scrollRef, store]);
 }
