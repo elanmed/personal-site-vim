@@ -366,12 +366,35 @@ describe("#parseDocument", () => {
       ]);
     });
 
-    it("leaves a language with no registered grammar wholly markup.raw", () => {
-      assert.deepEqual(painted('```json\n{"a": 1}\n```\n'), [
-        "punctuation.delimiter[```] markup.raw[json]",
-        'markup.raw[{"a": 1}]',
-        "punctuation.delimiter[```]",
-      ]);
+    it("paints a json fence's code groups over a text base", () => {
+      assert.deepEqual(
+        painted(
+          '```json\n// snippet\n{"a": 1, "b": [true, false, null]}\n```\n',
+        ),
+        [
+          "punctuation.delimiter[```] markup.raw[json]",
+          "comment[// snippet]",
+          'punctuation.bracket[{] string["a"] text[: ] constant.numeric[1] text[, ] string["b"] text[: ] punctuation.bracket[[] keyword[true] text[, ] keyword[false] text[, ] keyword[null] punctuation.bracket[]}]',
+          "punctuation.delimiter[```]",
+        ],
+      );
+    });
+
+    it("paints an html fence's code groups over a text base", () => {
+      assert.deepEqual(
+        painted(
+          '```html\n<!-- c -->\n<div class="x">\n  <p id=main>hi</p>\n  <br/>\n</div>\n```\n',
+        ),
+        [
+          "punctuation.delimiter[```] markup.raw[html]",
+          "comment[<!-- c -->]",
+          'punctuation.bracket[<] type[div] text[ ] function[class] operator[=] string["x"] punctuation.bracket[>]',
+          "text[  ] punctuation.bracket[<] type[p] text[ ] function[id] operator[=] string[main] punctuation.bracket[>] text[hi] punctuation.bracket[</] type[p] punctuation.bracket[>]",
+          "text[  ] punctuation.bracket[<] type[br] punctuation.bracket[/>]",
+          "punctuation.bracket[</] type[div] punctuation.bracket[>]",
+          "punctuation.delimiter[```]",
+        ],
+      );
     });
 
     it("paints a lua fence's code groups over a text base", () => {

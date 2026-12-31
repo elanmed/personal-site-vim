@@ -103,10 +103,29 @@ const bashQuery = `(comment) @comment
 ${brackets}
 `;
 
+const jsonQuery = `(comment) @comment
+(string) @string
+(number) @constant.numeric
+[(true) (false) (null)] @keyword
+
+["[" "]" "{" "}"] @punctuation.bracket
+`;
+
+const htmlQuery = `(comment) @comment
+(tag_name) @type
+(attribute_name) @function
+[(quoted_attribute_value) (attribute_value)] @string
+
+["<" ">" "</" "/>"] @punctuation.bracket
+"=" @operator
+`;
+
 export const codeHighlights = {
   typescript: `${javascriptFamily}${typescriptOnly}`,
   tsx: `${javascriptFamily}${typescriptOnly}${jsx}`,
   javascript: `${javascriptFamily}${jsx}`,
   lua: luaQuery,
   bash: bashQuery,
+  json: jsonQuery,
+  html: htmlQuery,
 };

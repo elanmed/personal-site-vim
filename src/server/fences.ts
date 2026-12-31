@@ -1,6 +1,8 @@
 import Lua from "@tree-sitter-grammars/tree-sitter-lua";
 import Bash from "tree-sitter-bash";
+import Html from "tree-sitter-html";
 import JavaScript from "tree-sitter-javascript";
+import Json from "tree-sitter-json";
 import TypeScript from "tree-sitter-typescript";
 import Parser, { Query } from "tree-sitter";
 import {
@@ -30,7 +32,7 @@ const aliases = new Map<string, FenceGrammar>([
 ]);
 
 // The first word of the fence's info string, lower-cased, looked up in the
-// alias map. A grammar with no registered query paints `markup.raw`.
+// alias map.
 export function fenceLanguage(infoString: string): FenceGrammar | undefined {
   const word = infoString
     .trim()
@@ -64,6 +66,8 @@ const codeGrammars = new Map<FenceGrammar, CodeGrammar>([
   ["javascript", codeGrammarFor(JavaScript, codeHighlights.javascript)],
   ["lua", codeGrammarFor(Lua, codeHighlights.lua)],
   ["bash", codeGrammarFor(Bash, codeHighlights.bash)],
+  ["json", codeGrammarFor(Json, codeHighlights.json)],
+  ["html", codeGrammarFor(Html, codeHighlights.html)],
 ]);
 
 // The third paint pass: each highlighted fence's content gets a `text` base
