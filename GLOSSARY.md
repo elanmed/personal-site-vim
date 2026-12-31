@@ -70,5 +70,5 @@ A markdown-backed personal site that renders each document as a grid of characte
 
 **Page artifact**: One **Document** as the build emits it: the page JSON (`title`, `description`, `lines`) under `dist/pages/` and the raw markdown copy under `dist/markdown/`, both mirroring the source path. One module owns the **Route** ↔ artifact mapping, the duplicate-route rule, and reading and writing both files. _Avoid_: page data, manifest
 
-**Collection**: A run of sibling posts in the blog list page, introduced by a plain label paragraph naming them — `thousand-comics` and `interesting-vim`, per the previous site's `collection` frontmatter. Membership lives only in `content/blog/index.md`: the group takes the slot of its newest member, and the members follow the collection's own order, its `order`-0 post first. _Avoid_: series, category, tag
+**Collection**: A run of sibling posts in the blog list page, introduced by a label list item naming them, its posts nested beneath as an indented sub-list — `thousand-comics` and `interesting-vim`, per the previous site's `collection` frontmatter. Membership lives only in `content/blog/index.md`: the group takes the slot of its newest member, and the members follow the collection's own order, its `order`-0 post first. _Avoid_: series, category, tag
 
