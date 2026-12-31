@@ -118,7 +118,7 @@ export function subscribeScrollTop(
 
 interface UseGridRowWindowOptions {
   scrollRef: { current: HTMLDivElement | null };
-  layout: ScreenLayout | null;
+  layout: ScreenLayout;
   overscan: number;
 }
 

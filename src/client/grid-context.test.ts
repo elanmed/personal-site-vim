@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { ScreenGeometry, ScreenRow } from "#src/client/geometry.ts";
+import {
+  emptyScreenLayout,
+  type ScreenGeometry,
+  type ScreenRow,
+} from "#src/client/geometry.ts";
 import { gridContext } from "#src/client/grid-context.ts";
 import type { MdRow } from "#src/shared/types.ts";
 
@@ -24,12 +28,14 @@ const SCREEN_ROWS: ScreenRow[] = [
 ];
 
 describe("#gridContext", () => {
-  it("returns nothing when there is no geometry yet", () => {
+  it("returns nothing for a layout with no ScreenRows", () => {
+    const layout = emptyScreenLayout(MD_ROWS);
+
     assert.deepEqual(
       gridContext({
-        geometry: null,
-        mdRows: MD_ROWS,
-        screenRows: SCREEN_ROWS,
+        geometry: layout.geometry,
+        mdRows: layout.mdRows,
+        screenRows: layout.screenRows,
         scrollTop: 40,
       }),
       null,

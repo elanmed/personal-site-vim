@@ -78,7 +78,6 @@ import {
 
 const OVERSCAN = 4;
 const PROGRESS_BAR_HEIGHT = 3;
-const NO_SCREEN_ROWS: ScreenRow[] = [];
 const NO_ACTIVE_TARGETS: readonly string[] = [];
 
 interface FindHighlight {
@@ -108,10 +107,12 @@ export function Grid({ page }: GridProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const probeRef = useRef<HTMLSpanElement | null>(null);
   const layoutStore = createScreenLayoutStore({ mdRows: page.lines });
-  const layout = useSyncExternalStore(
+  const layoutSnapshot = useSyncExternalStore(
     layoutStore.subscribe,
     layoutStore.getSnapshot,
   );
+  const layout = layoutSnapshot.layout;
+  const measured = layoutSnapshot.measured;
   const applyRef = useRef<(effects: GridEffect[]) => void>(() => undefined);
   const [coarsePointerStore] = useState(() =>
     createCoarsePointerStore({ matchMedia }),
@@ -157,8 +158,8 @@ export function Grid({ page }: GridProps) {
     store,
   });
 
-  const geometry = layout?.geometry ?? null;
-  const screenRows = layout?.screenRows ?? NO_SCREEN_ROWS;
+  const geometry = layout.geometry;
+  const screenRows = layout.screenRows;
   const screenCursor =
     mdCursor === null || screenRows.length === 0
       ? null
@@ -176,14 +177,13 @@ export function Grid({ page }: GridProps) {
     );
   };
 
-  const cellH = geometry?.cellH ?? 0;
+  const cellH = geometry.cellH;
   useGridEffectApply({
     applyRef,
     route,
     geometry,
     scrollRef,
     glideCursor: (effect) => {
-      assertAtRuntime(geometry !== null);
       if (
         !shouldGlide({
           reducedMotion: prefersReducedMotion(),
@@ -263,10 +263,9 @@ export function Grid({ page }: GridProps) {
     layout,
     overscan: OVERSCAN,
   });
-  const topRow =
-    geometry === null
-      ? 0
-      : snapScrollOffset(scrollTop, { cellH: geometry.cellH }).topScreenRow;
+  const topRow = snapScrollOffset(scrollTop, {
+    cellH: geometry.cellH,
+  }).topScreenRow;
 
   useGridScroll({
     scrollRef,
@@ -277,32 +276,29 @@ export function Grid({ page }: GridProps) {
     timers: window,
   });
 
-  const progress =
-    geometry === null || screenRows.length <= geometry.rows
-      ? null
-      : progressBarFraction(topRow, {
-          rows: geometry.rows,
-          screenRowCount: screenRows.length,
-        });
+  const progress = progressBarFraction(topRow, {
+    rows: geometry.rows,
+    screenRowCount: screenRows.length,
+  });
 
   useLayoutEffect(() => {
-    if (layout === null) return;
+    if (!measured) return;
 
     document.getElementById("root")?.setAttribute("data-app-ready", "");
-  }, [layout]);
+  }, [measured]);
 
   const widths = statusWidths(page.lines);
   const statusText = selectStatusText(state, {
     route,
     widths,
-    cols: geometry === null ? null : geometry.cols,
+    cols: geometry.cols,
   });
   const glideNode =
-    glide === null || layout === null || cursorCell === null ? null : (
+    glide === null || cursorCell === null ? null : (
       <GlideOverlay
         key={glideOverlayKey(glide)}
         glide={glide}
-        geometry={layout.geometry}
+        geometry={geometry}
         ch={cursorCell.ch}
         onLanded={endGlide}
       />
@@ -346,9 +342,9 @@ export function Grid({ page }: GridProps) {
         ref={scrollRef}
         data-grid-scroll=""
         data-top-row={topRow}
-        data-visible-rows={geometry?.rows ?? 0}
+        data-visible-rows={geometry.rows}
         data-total-rows={screenRows.length}
-        data-cols={geometry?.cols ?? 0}
+        data-cols={geometry.cols}
         onMouseOver={(event) => {
           trackHover(event.target);
         }}
@@ -388,26 +384,24 @@ export function Grid({ page }: GridProps) {
         style={{
           overflowY: "auto",
           scrollbarGutter: "stable",
-          height: layout === null ? 0 : layout.windowHeight,
+          height: layout.windowHeight,
         }}
       >
         <div
           style={{
             position: "relative",
-            height: layout === null ? 0 : layout.contentHeight,
+            height: layout.contentHeight,
           }}
         >
-          {layout === null ? null : (
-            <RowViews
-              screenRows={screenRows}
-              rowWindow={rowWindow}
-              geometry={layout.geometry}
-              cursor={screenCursor}
-              cursorHidden={glideNode !== null}
-              activeTargets={activeTargets}
-              findHighlight={findHighlight}
-            />
-          )}
+          <RowViews
+            screenRows={screenRows}
+            rowWindow={rowWindow}
+            geometry={geometry}
+            cursor={screenCursor}
+            cursorHidden={glideNode !== null}
+            activeTargets={activeTargets}
+            findHighlight={findHighlight}
+          />
           {glideNode}
         </div>
       </div>
@@ -419,10 +413,7 @@ export function Grid({ page }: GridProps) {
           justifyContent: "space-between",
           height: cellH,
           lineHeight: `${String(cellH)}px`,
-          paddingLeft:
-            geometry === null
-              ? 0
-              : gutterWidth(geometry.cellW, geometry.gutterCols),
+          paddingLeft: gutterWidth(geometry.cellW, geometry.gutterCols),
         }}
       >
         {statusText}

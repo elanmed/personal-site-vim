@@ -1877,16 +1877,16 @@ describe("#selectStatusText", () => {
     );
   });
 
-  it("leaves the route whole when the width is not yet measured", () => {
+  it("trims the route away and keeps the suffix at width 0", () => {
     const state = makeState({ mdCursor: cursor(1, 4) });
 
     assert.equal(
       selectStatusText(state, {
         route: "/content/blog/long-post",
         widths: statusWidths([rowOf("abcd")]),
-        cols: null,
+        cols: 0,
       }),
-      "/content/blog/long-post  2:5  NORMAL",
+      "  2:5  NORMAL",
     );
   });
 

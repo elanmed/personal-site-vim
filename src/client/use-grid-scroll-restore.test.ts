@@ -4,7 +4,11 @@ import {
   restoreScroll,
   viewportTopForPointer,
 } from "#src/client/use-grid-scroll-restore.ts";
-import { layoutScreenRows, type ScreenLayout } from "#src/client/geometry.ts";
+import {
+  emptyScreenLayout,
+  layoutScreenRows,
+  type ScreenLayout,
+} from "#src/client/geometry.ts";
 import { fakeStorage, lineOf } from "#src/server/test-helpers.ts";
 
 describe("#viewportTopForPointer", () => {
@@ -57,13 +61,10 @@ const RESTORE_LAYOUT: ScreenLayout = {
   windowHeight: 40,
   contentHeight: 60,
 };
-const EMPTY_LAYOUT: ScreenLayout = {
-  mdRows: [],
-  geometry: GEOMETRY,
-  screenRows: [],
-  windowHeight: 40,
-  contentHeight: 0,
-};
+const NO_SCREEN_ROWS_LAYOUT = emptyScreenLayout([
+  lineOf("alpha"),
+  lineOf("beta"),
+]);
 const CURSOR = { mdRow: 1, mdCol: 0, desiredColumn: 0 };
 const TOP = { mdRow: 1, mdCol: 0 };
 
@@ -100,22 +101,6 @@ describe("#restoreScroll", () => {
     );
   });
 
-  it("leaves the box alone before the layout is measured", () => {
-    const scroll = { scrollTop: 40 };
-
-    assert.deepEqual(
-      {
-        restored: restoreScroll(scroll, {
-          layout: null,
-          mdCursor: CURSOR,
-          top: TOP,
-        }),
-        scrollTop: scroll.scrollTop,
-      },
-      { restored: false, scrollTop: 40 },
-    );
-  });
-
   it("leaves the box alone without a cursor", () => {
     const scroll = { scrollTop: 40 };
 
@@ -132,13 +117,13 @@ describe("#restoreScroll", () => {
     );
   });
 
-  it("leaves the box alone when the document has no ScreenRows", () => {
+  it("leaves the box alone for a layout with no ScreenRows", () => {
     const scroll = { scrollTop: 40 };
 
     assert.deepEqual(
       {
         restored: restoreScroll(scroll, {
-          layout: EMPTY_LAYOUT,
+          layout: NO_SCREEN_ROWS_LAYOUT,
           mdCursor: CURSOR,
           top: TOP,
         }),

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   createScreenLayoutStore,
-  didGeometryChange,
+  emptyScreenLayout,
   fitScreenGeometry,
   gutterBandCols,
   gutterText,
@@ -97,70 +97,6 @@ describe("#fitScreenGeometry", () => {
         { box: { width: 5, height: 25 }, mdRowCount: 1 },
       ),
       { cellW: 10, cellH: 20, cols: 1, rows: 0, gutterCols: 4 },
-    );
-  });
-});
-
-describe("#didGeometryChange", () => {
-  it("is false before the first layout and for an identical geometry (§10.3)", () => {
-    const geometry = { cellW: 10, cellH: 20, cols: 4, rows: 4, gutterCols: 4 };
-
-    assert.equal(didGeometryChange(null, geometry), false);
-    assert.equal(didGeometryChange(geometry, geometry), false);
-  });
-
-  it("is true when the cell size, columns, rows or Gutter differ (§10.3)", () => {
-    const geometry = { cellW: 10, cellH: 20, cols: 4, rows: 4, gutterCols: 4 };
-
-    assert.equal(
-      didGeometryChange(geometry, {
-        cellW: 9,
-        cellH: 20,
-        cols: 4,
-        rows: 4,
-        gutterCols: 2,
-      }),
-      true,
-    );
-    assert.equal(
-      didGeometryChange(geometry, {
-        cellW: 10,
-        cellH: 21,
-        cols: 4,
-        rows: 4,
-        gutterCols: 2,
-      }),
-      true,
-    );
-    assert.equal(
-      didGeometryChange(geometry, {
-        cellW: 10,
-        cellH: 20,
-        cols: 5,
-        rows: 4,
-        gutterCols: 2,
-      }),
-      true,
-    );
-    assert.equal(
-      didGeometryChange(geometry, {
-        cellW: 10,
-        cellH: 20,
-        cols: 4,
-        rows: 5,
-        gutterCols: 2,
-      }),
-      true,
-    );
-    assert.equal(
-      didGeometryChange(geometry, {
-        cellW: 10,
-        cellH: 20,
-        cols: 4,
-        rows: 4,
-        gutterCols: 5,
-      }),
-      true,
     );
   });
 });
@@ -273,6 +209,13 @@ describe("#snapScrollOffset", () => {
       scrollTop: 63,
     });
   });
+
+  it("snaps to the top with no offset while the cell height is zero", () => {
+    assert.deepEqual(snapScrollOffset(52, { cellH: 0 }), {
+      topScreenRow: 0,
+      scrollTop: 0,
+    });
+  });
 });
 
 describe("#visibleScreenRowRange", () => {
@@ -355,10 +298,28 @@ describe("#visibleScreenRowRange", () => {
   });
 });
 
+describe("#emptyScreenLayout", () => {
+  it("gives an empty layout for the Document's MdRows", () => {
+    const mdRows: MdRow[] = [lineOf("ab")];
+
+    assert.deepEqual(emptyScreenLayout(mdRows), {
+      mdRows,
+      geometry: { cellW: 0, cellH: 0, cols: 0, rows: 0, gutterCols: 0 },
+      screenRows: [],
+      windowHeight: 0,
+      contentHeight: 0,
+    });
+  });
+});
+
 describe("#rowWindowForLayout", () => {
-  it("yields no rows before the first layout", () => {
+  it("yields no rows for the empty layout", () => {
     assert.deepEqual(
-      rowWindowForLayout({ layout: null, scrollTop: 0, overscan: 4 }),
+      rowWindowForLayout({
+        layout: emptyScreenLayout([lineOf("ab")]),
+        scrollTop: 0,
+        overscan: 4,
+      }),
       { start: 0, end: 0 },
     );
   });
@@ -448,13 +409,14 @@ describe("#progressBarFraction", () => {
     );
   });
 
-  it("is 0 when the ScreenRows fit the Viewport, having no scroll range (§11.5)", () => {
+  it("answers no fraction when the ScreenRows fit the Viewport, the empty layout included (§11.5)", () => {
     assert.deepEqual(
       [
         progressBarFraction(0, { rows: 10, screenRowCount: 10 }),
         progressBarFraction(3, { rows: 10, screenRowCount: 4 }),
+        progressBarFraction(0, { rows: 0, screenRowCount: 0 }),
       ],
-      [0, 0],
+      [null, null, null],
     );
   });
 });
@@ -766,12 +728,12 @@ const PREVIOUS_LAYOUT: ScreenLayout = {
 };
 
 describe("#recomputeScreenLayout", () => {
-  it("fits cols and rows to the container box, wraps every MdRow and reveals the Cursor on the first layout (§10.1, §10.3, §10.5)", () => {
+  it("wraps every MdRow and reveals the Cursor against the empty layout on the first layout (§10.1, §10.3, §10.5)", () => {
     // cols 8:
     // "ab cd   "
     assert.deepEqual(
       recomputeScreenLayout(MD_ROWS, {
-        previous: null,
+        previous: emptyScreenLayout(MD_ROWS),
         cellSize: { cellW: 10, cellH: 20 },
         box: { width: 120, height: 100 },
       }),
@@ -799,13 +761,49 @@ describe("#recomputeScreenLayout", () => {
     // cols 4:
     // "ab "
     // "cd"
-    const result = recomputeScreenLayout([lineOf("ab cd")], {
-      previous: null,
+    const mdRows = [lineOf("ab cd")];
+    const result = recomputeScreenLayout(mdRows, {
+      previous: emptyScreenLayout(mdRows),
       cellSize: { cellW: 10, cellH: 20 },
       box: { width: 80, height: 100 },
     });
 
     assert.equal(result.layout.contentHeight, 40);
+  });
+
+  it("wraps at the floored one column against the empty layout when the box is too narrow for one cell (§10.3, §10.5)", () => {
+    const mdRows = [lineOf("ab")];
+
+    assert.deepEqual(
+      recomputeScreenLayout(mdRows, {
+        previous: emptyScreenLayout(mdRows),
+        cellSize: { cellW: 10, cellH: 20 },
+        box: { width: 5, height: 25 },
+      }),
+      {
+        layout: {
+          mdRows,
+          geometry: { cellW: 10, cellH: 20, cols: 1, rows: 0, gutterCols: 4 },
+          screenRows: [
+            {
+              fromMdRow: 0,
+              fromMdCol: 0,
+              cells: cellsOf("a", 1),
+              usedCols: 1,
+            },
+            {
+              fromMdRow: 0,
+              fromMdCol: 1,
+              cells: cellsOf("b", 1),
+              usedCols: 1,
+            },
+          ],
+          windowHeight: 0,
+          contentHeight: 40,
+        },
+        cursorNeedsScroll: true,
+      },
+    );
   });
 
   it("re-wraps every MdRow, the screen rows and the pixel heights and reveals the Cursor when cols changes (§10.3, §10.5)", () => {
@@ -973,7 +971,7 @@ describe("#recomputeScreenLayout", () => {
     const nineRows: MdRow[] = Array.from({ length: 9 }, () => lineOf("abcd"));
     const tenRows: MdRow[] = Array.from({ length: 10 }, () => lineOf("abcd"));
     const before = recomputeScreenLayout(nineRows, {
-      previous: null,
+      previous: emptyScreenLayout(nineRows),
       cellSize: { cellW: 10, cellH: 20 },
       box: { width: 80, height: 100 },
     }).layout;
@@ -1150,30 +1148,70 @@ function fakeQueries() {
 }
 
 describe("#createScreenLayoutStore", () => {
-  it("starts with no layout", () => {
+  it("publishes the empty layout, unmeasured, before the first refresh", () => {
     const store = createStore();
 
-    assert.equal(store.getSnapshot(), null);
+    assert.deepEqual(store.getSnapshot(), {
+      layout: {
+        mdRows: [lineOf("ab")],
+        geometry: { cellW: 0, cellH: 0, cols: 0, rows: 0, gutterCols: 0 },
+        screenRows: [],
+        windowHeight: 0,
+        contentHeight: 0,
+      },
+      measured: false,
+    });
   });
 
-  it("publishes the wrapped layout on refresh (§10.1, §10.3)", () => {
+  it("publishes the wrapped layout, measured, on refresh (§10.1, §10.3)", () => {
     const store = createStore();
 
     store.refresh(measuredDefault());
 
     assert.deepEqual(store.getSnapshot(), {
-      mdRows: [lineOf("ab")],
-      geometry: { cellW: 10, cellH: 20, cols: 4, rows: 2, gutterCols: 4 },
-      screenRows: [
-        {
-          fromMdRow: 0,
-          fromMdCol: 0,
-          cells: cellsOf("ab", 4),
-          usedCols: 2,
-        },
-      ],
-      windowHeight: 40,
-      contentHeight: 20,
+      layout: {
+        mdRows: [lineOf("ab")],
+        geometry: { cellW: 10, cellH: 20, cols: 4, rows: 2, gutterCols: 4 },
+        screenRows: [
+          {
+            fromMdRow: 0,
+            fromMdCol: 0,
+            cells: cellsOf("ab", 4),
+            usedCols: 2,
+          },
+        ],
+        windowHeight: 40,
+        contentHeight: 20,
+      },
+      measured: true,
+    });
+  });
+
+  it("keeps the measured fact on a later refresh", () => {
+    const store = createStore();
+
+    store.refresh(measuredDefault());
+    store.refresh({
+      cellSize: { cellW: 10, cellH: 20 },
+      box: { width: 120, height: 60 },
+    });
+
+    assert.deepEqual(store.getSnapshot(), {
+      layout: {
+        mdRows: [lineOf("ab")],
+        geometry: { cellW: 10, cellH: 20, cols: 8, rows: 2, gutterCols: 4 },
+        screenRows: [
+          {
+            fromMdRow: 0,
+            fromMdCol: 0,
+            cells: cellsOf("ab", 8),
+            usedCols: 2,
+          },
+        ],
+        windowHeight: 40,
+        contentHeight: 20,
+      },
+      measured: true,
     });
   });
 
@@ -1190,13 +1228,14 @@ describe("#createScreenLayoutStore", () => {
     assert.equal(notifications.count, 1);
   });
 
-  it("flushes nothing while no layout has been measured", () => {
-    const recorder = createLayoutEffectsRecorder();
-    const store = createStore();
+  it("attempts no reveal while there is nothing to reveal against, and flushes one once the first layout is measured", () => {
+    const harness = createStoreHarness();
 
-    store.flush(recorder.effects);
+    harness.flush();
+    harness.refresh();
+    harness.flush();
 
-    assert.deepEqual(recorder.calls, []);
+    assert.deepEqual(harness.recorder.calls, ["tryRevealCursor"]);
   });
 
   it("flushes a cursor reveal on the first layout (§10.5)", () => {

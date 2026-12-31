@@ -78,6 +78,8 @@ export function snapScrollOffset(
   scrollTop: number,
   options: { cellH: number },
 ): SnappedScroll {
+  if (options.cellH === 0) return { topScreenRow: 0, scrollTop: 0 };
+
   const topScreenRow = Math.round(scrollTop / options.cellH);
 
   return { topScreenRow, scrollTop: topScreenRow * options.cellH };
@@ -215,9 +217,9 @@ export interface ProgressBarFractionOptions {
 export function progressBarFraction(
   topRow: number,
   options: ProgressBarFractionOptions,
-): number {
+): number | null {
   const scrollRange = options.screenRowCount - options.rows;
-  if (scrollRange <= 0) return 0;
+  if (scrollRange <= 0) return null;
 
   return Math.min(Math.max(topRow / scrollRange, 0), 1);
 }
@@ -263,11 +265,11 @@ export function gutterBandCols(gutterCols: number): number {
   return gutterCols - GUTTER_GAP_COLS;
 }
 
-export function didGeometryChange(
-  previous: ScreenGeometry | null,
+function didGeometryChange(
+  previous: ScreenGeometry,
   geometry: ScreenGeometry,
 ): boolean {
-  return previous !== null && !sameGeometry(previous, geometry);
+  return !sameGeometry(previous, geometry);
 }
 
 function sameGeometry(a: ScreenGeometry, b: ScreenGeometry): boolean {
@@ -377,8 +379,18 @@ export interface ScreenLayout {
   contentHeight: number;
 }
 
+export function emptyScreenLayout(mdRows: MdRow[]): ScreenLayout {
+  return {
+    mdRows,
+    geometry: { cellW: 0, cellH: 0, cols: 0, rows: 0, gutterCols: 0 },
+    screenRows: [],
+    windowHeight: 0,
+    contentHeight: 0,
+  };
+}
+
 export interface RowWindowForLayoutOptions {
-  layout: ScreenLayout | null;
+  layout: ScreenLayout;
   scrollTop: number;
   overscan: number;
 }
@@ -387,7 +399,6 @@ export function rowWindowForLayout(
   options: RowWindowForLayoutOptions,
 ): RowWindow {
   const { layout } = options;
-  if (layout === null) return { start: 0, end: 0 };
 
   return visibleScreenRowRange({
     screenRowCount: layout.screenRows.length,
@@ -399,7 +410,7 @@ export function rowWindowForLayout(
 }
 
 export interface RecomputeScreenLayoutOptions {
-  previous: ScreenLayout | null;
+  previous: ScreenLayout;
   cellSize: CellSize;
   box: ContainerBox;
 }
@@ -419,10 +430,7 @@ export function recomputeScreenLayout(
     mdRowCount: mdRows.length,
   });
   const rewrap = needsRewrap(previous, { mdRows, cols: geometry.cols });
-  const geometryChanged = didGeometryChange(
-    previous?.geometry ?? null,
-    geometry,
-  );
+  const geometryChanged = didGeometryChange(previous.geometry, geometry);
   const cursorNeedsScroll = rewrap || geometryChanged;
   const screenRows = resolveScreenRows(previous, {
     mdRows,
@@ -442,20 +450,19 @@ export function recomputeScreenLayout(
 }
 
 function needsRewrap(
-  previous: ScreenLayout | null,
+  previous: ScreenLayout,
   options: { mdRows: MdRow[]; cols: number },
 ): boolean {
-  if (previous === null) return true;
   // A new line array means new content even when cols is unchanged.
   if (previous.mdRows !== options.mdRows) return true;
   return previous.geometry.cols !== options.cols;
 }
 
 function resolveScreenRows(
-  previous: ScreenLayout | null,
+  previous: ScreenLayout,
   options: { mdRows: MdRow[]; cols: number; rewrap: boolean },
 ): ScreenRow[] {
-  if (previous === null || options.rewrap) {
+  if (options.rewrap) {
     return layoutScreenRows(options.mdRows, options.cols);
   }
   return previous.screenRows;
@@ -499,8 +506,13 @@ export interface LayoutEffects {
   tryRevealCursor: () => boolean;
 }
 
+export interface ScreenLayoutSnapshot {
+  layout: ScreenLayout;
+  measured: boolean;
+}
+
 export interface ScreenLayoutStore {
-  getSnapshot: () => ScreenLayout | null;
+  getSnapshot: () => ScreenLayoutSnapshot;
   subscribe: (listener: () => void) => () => void;
   refresh: (measurement: GridMeasurement) => void;
   flush: (effects: LayoutEffects) => void;
@@ -513,19 +525,22 @@ export interface CreateScreenLayoutStoreOptions {
 export function createScreenLayoutStore(
   options: CreateScreenLayoutStoreOptions,
 ): ScreenLayoutStore {
-  let layout: ScreenLayout | null = null;
+  let snapshot: ScreenLayoutSnapshot = {
+    layout: emptyScreenLayout(options.mdRows),
+    measured: false,
+  };
   let pendingReveal = false;
   const listeners = new Set<() => void>();
 
   const publish = (next: ScreenLayout) => {
-    layout = next;
+    snapshot = { layout: next, measured: true };
 
     for (const listener of Array.from(listeners)) listener();
   };
 
   const refresh = (measurement: GridMeasurement) => {
     const result = recomputeScreenLayout(options.mdRows, {
-      previous: layout,
+      previous: snapshot.layout,
       cellSize: measurement.cellSize,
       box: measurement.box,
     });
@@ -535,7 +550,7 @@ export function createScreenLayoutStore(
   };
 
   return {
-    getSnapshot: () => layout,
+    getSnapshot: () => snapshot,
     subscribe: (listener) => {
       listeners.add(listener);
       return () => {
@@ -544,8 +559,6 @@ export function createScreenLayoutStore(
     },
     refresh,
     flush: (effects) => {
-      if (layout === null) return;
-
       if (pendingReveal) {
         const revealed = effects.tryRevealCursor();
         pendingReveal = !revealed;

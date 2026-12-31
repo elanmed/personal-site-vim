@@ -30,7 +30,7 @@ interface RestoreScrollBox {
 }
 
 interface RestoreScrollOptions {
-  layout: ScreenLayout | null;
+  layout: ScreenLayout;
   mdCursor: MdCursor | null;
   top: MdPosition | null;
 }
@@ -40,7 +40,7 @@ export function restoreScroll(
   options: RestoreScrollOptions,
 ): boolean {
   const { layout, mdCursor, top } = options;
-  if (top === null || layout === null || mdCursor === null) return false;
+  if (top === null || mdCursor === null) return false;
   if (layout.screenRows.length === 0) return false;
 
   scroll.scrollTop = restoredScrollTop({ layout, mdCursor, top });
@@ -48,7 +48,7 @@ export function restoreScroll(
 }
 
 interface UseGridScrollRestoreOptions extends PointerStorageInput {
-  layout: ScreenLayout | null;
+  layout: ScreenLayout;
   mdCursor: MdCursor | null;
   scrollRef: { current: HTMLDivElement | null };
 }

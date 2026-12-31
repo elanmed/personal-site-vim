@@ -92,7 +92,7 @@ function defaultLinkBrowser(): LinkBrowser {
 interface UseGridEffectApplyOptions {
   applyRef: { current: (effects: GridEffect[]) => void };
   route: string;
-  geometry: ScreenGeometry | null;
+  geometry: ScreenGeometry;
   scrollRef: { current: HTMLDivElement | null };
   glideCursor: (effect: GlideCursorEffect) => void;
   linkBrowser?: LinkBrowser;
@@ -114,7 +114,6 @@ export function useGridEffectApply({
 }: UseGridEffectApplyOptions): void {
   useLayoutEffect(() => {
     applyRef.current = (effects) => {
-      if (geometry === null) return;
       const scroll = scrollRef.current;
       if (scroll === null) return;
 

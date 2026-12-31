@@ -173,15 +173,12 @@ export function statusWidths(mdRows: MdRow[]): StatusWidths {
 
 export function selectStatusText(
   state: GridState,
-  options: { route: string; widths: StatusWidths; cols: number | null },
+  options: { route: string; widths: StatusWidths; cols: number },
 ): string {
   if (state.message !== null) return state.message;
 
   const suffix = statusSuffix(state, options.widths);
-  const routeBudget =
-    options.cols === null
-      ? null
-      : options.cols - suffix.length - state.pending.length;
+  const routeBudget = options.cols - suffix.length - state.pending.length;
 
   return `${trimmedRoute(options.route, routeBudget)}${suffix}`;
 }
@@ -195,8 +192,8 @@ function statusSuffix(state: GridState, widths: StatusWidths): string {
   return `  ${row}:${col}  NORMAL`;
 }
 
-function trimmedRoute(route: string, budget: number | null): string {
-  if (budget === null || route.length <= budget) return route;
+function trimmedRoute(route: string, budget: number): string {
+  if (route.length <= budget) return route;
   if (budget <= 0) return "";
 
   return `${route.slice(0, budget - 1)}${ELLIPSIS}`;
