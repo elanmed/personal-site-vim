@@ -13,7 +13,7 @@ Fenced code blocks are tokenised at build time by a tree-sitter grammar chosen f
 - `tree-sitter` core moves to 0.25 while `@tree-sitter-grammars/tree-sitter-markdown@0.3.2` declares `^0.21.1`; the grammar's ABI version (14) is still supported, so a failure to parse markdown under 0.25 is a blocker to check before the code grammars land.
 - The **Highlight group** vocabulary gains eight code groups, each needing a dark and a light colour in `index.html`, and each language's `highlights.scm` is restricted to emitting only them — no capture dialect creep.
 - A highlighted fence paints its unclaimed chars, whitespace and ERROR regions `text`, not `markup.raw`; `markup.raw` stays for inline code spans and for unsupported or unlabelled fences.
-- Six native grammar dependencies (`tree-sitter-typescript`, `tree-sitter-lua`, `tree-sitter-bash`, `tree-sitter-json`, `tree-sitter-html`) join the build, build-time only — the client bundle is unchanged.
+- Six native grammar dependencies (`tree-sitter-typescript`, `tree-sitter-javascript`, `tree-sitter-lua`, `tree-sitter-bash`, `tree-sitter-json`, `tree-sitter-html`) join the build, build-time only — the client bundle is unchanged.
 
 ## Revisit when
 

@@ -52,6 +52,14 @@
         --markup\.list: #81a2be;
         --markup\.link\.label: #f0c674;
         --markup\.link\.url: #8abeb7;
+        --keyword: #b294bb;
+        --string: #b5bd68;
+        --comment: #969896;
+        --constant\.numeric: #de935f;
+        --function: #f0c674;
+        --type: #8abeb7;
+        --operator: #81a2be;
+        --punctuation\.bracket: #a3685a;
         --Cursor: #1d1f21;
         --Cursor-bg: #c5c8c6;
         --StatusLine: #c5c8c6;
@@ -79,6 +87,14 @@
         --markup\.list: #4271ae;
         --markup\.link\.label: #eab700;
         --markup\.link\.url: #3e999f;
+        --keyword: #8959a8;
+        --string: #718c00;
+        --comment: #8e908c;
+        --constant\.numeric: #f5871f;
+        --function: #eab700;
+        --type: #3e999f;
+        --operator: #4271ae;
+        --punctuation\.bracket: #a3685a;
         --Cursor: #ffffff;
         --Cursor-bg: #373b41;
         --StatusLine: #373b41;
@@ -143,6 +159,30 @@
       }
       [data-group="markup.link.url"] {
         color: var(--markup\.link\.url);
+      }
+      [data-group="keyword"] {
+        color: var(--keyword);
+      }
+      [data-group="string"] {
+        color: var(--string);
+      }
+      [data-group="comment"] {
+        color: var(--comment);
+      }
+      [data-group="constant.numeric"] {
+        color: var(--constant\.numeric);
+      }
+      [data-group="function"] {
+        color: var(--function);
+      }
+      [data-group="type"] {
+        color: var(--type);
+      }
+      [data-group="operator"] {
+        color: var(--operator);
+      }
+      [data-group="punctuation.bracket"] {
+        color: var(--punctuation\.bracket);
       }
       @media (pointer: fine) {
         [data-group][data-cursor],

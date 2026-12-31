@@ -1,4 +1,4 @@
-// Block grammar captures. Capture names are the 15-group vocabulary (§4.4).
+// Block grammar captures. Capture names are the Highlight group vocabulary (§4.4).
 export const blockHighlights = `(atx_heading
   (atx_h1_marker)
   (inline) @markup.heading.1)

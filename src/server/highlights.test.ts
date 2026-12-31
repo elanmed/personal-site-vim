@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import Markdown from "@tree-sitter-grammars/tree-sitter-markdown";
-import Parser from "tree-sitter";
+import Parser, { Query } from "tree-sitter";
 import {
   captures,
   highlightQueries,
@@ -55,6 +55,17 @@ describe("#paint", () => {
 });
 
 describe("#captures", () => {
+  it("throws when a capture is outside the Highlight group vocabulary", () => {
+    const parser = new Parser();
+    parser.setLanguage(Markdown);
+    const tree = parser.parse("hello\n");
+
+    assert.throws(
+      () => captures(tree.rootNode, new Query(Markdown, "(inline) @variable")),
+      new Error("unknown highlight capture: variable"),
+    );
+  });
+
   it("splits a quote marker token into markup.quote chars and punctuation.special indent (§4.4)", () => {
     const parser = new Parser();
     parser.setLanguage(Markdown);

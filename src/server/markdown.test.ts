@@ -286,10 +286,90 @@ describe("#parseDocument", () => {
   });
 
   describe("when highlighting a fenced code block", () => {
-    it("paints the fences punctuation.delimiter and the info string and content markup.raw", () => {
-      assert.deepEqual(painted("```ts\nconst a = 1;\n```\n"), [
+    it("paints a ts fence's code groups over a text base", () => {
+      assert.deepEqual(
+        painted(
+          '```ts\n// count\nconst n: number = 1;\nfunction f(x: string) {\n  return x + "s";\n}\n```\n',
+        ),
+        [
+          "punctuation.delimiter[```] markup.raw[ts]",
+          "comment[// count]",
+          "keyword[const] text[ n: ] type[number] text[ ] operator[=] text[ ] constant.numeric[1] text[;]",
+          "keyword[function] text[ ] function[f] punctuation.bracket[(] text[x: ] type[string] punctuation.bracket[)] text[ ] punctuation.bracket[{]",
+          'text[  ] keyword[return] text[ x ] operator[+] text[ ] string["s"] text[;]',
+          "punctuation.bracket[}]",
+          "punctuation.delimiter[```]",
+        ],
+      );
+    });
+
+    it("paints a tsx fence's jsx element names as types", () => {
+      assert.deepEqual(
+        painted(
+          '```tsx\n// count\nexport const C = () => <div className="x">{n + 1}</div>;\n```\n',
+        ),
+        [
+          "punctuation.delimiter[```] markup.raw[tsx]",
+          "comment[// count]",
+          'keyword[export] text[ ] keyword[const] text[ ] function[C] text[ ] operator[=] text[ ] punctuation.bracket[()] text[ ] operator[=>] text[ ] operator[<] type[div] text[ className] operator[=] string["x"] operator[>] punctuation.bracket[{] text[n ] operator[+] text[ ] constant.numeric[1] punctuation.bracket[}] text[</] type[div] operator[>] text[;]',
+          "punctuation.delimiter[```]",
+        ],
+      );
+    });
+
+    it("paints a js fence's code groups", () => {
+      assert.deepEqual(painted("```js\nconst n = 1;\n```\n"), [
+        "punctuation.delimiter[```] markup.raw[js]",
+        "keyword[const] text[ n ] operator[=] text[ ] constant.numeric[1] text[;]",
+        "punctuation.delimiter[```]",
+      ]);
+    });
+
+    it("highlights a fence whose info string carries more than the language", () => {
+      assert.deepEqual(painted('```ts title="x"\nconst a = 1;\n```\n'), [
+        'punctuation.delimiter[```] markup.raw[ts title="x"]',
+        "keyword[const] text[ a ] operator[=] text[ ] constant.numeric[1] text[;]",
+        "punctuation.delimiter[```]",
+      ]);
+    });
+
+    it("highlights a fence whose alias is in another case", () => {
+      assert.deepEqual(painted("```TS\nconst a = 1;\n```\n"), [
+        "punctuation.delimiter[```] markup.raw[TS]",
+        "keyword[const] text[ a ] operator[=] text[ ] constant.numeric[1] text[;]",
+        "punctuation.delimiter[```]",
+      ]);
+    });
+
+    it("degrades to partly-coloured code when the fence has a syntax error", () => {
+      assert.deepEqual(painted("```ts\nconst a = 1;\n@@@\n```\n"), [
         "punctuation.delimiter[```] markup.raw[ts]",
+        "keyword[const] text[ a ] operator[=] text[ ] constant.numeric[1] text[;]",
+        "text[@@@]",
+        "punctuation.delimiter[```]",
+      ]);
+    });
+
+    it("leaves an unlabelled fence wholly markup.raw", () => {
+      assert.deepEqual(painted("```\nconst a = 1;\n```\n"), [
+        "punctuation.delimiter[```]",
         "markup.raw[const a = 1;]",
+        "punctuation.delimiter[```]",
+      ]);
+    });
+
+    it("leaves an unknown language wholly markup.raw", () => {
+      assert.deepEqual(painted("```vim\nlet g:x = 1\n```\n"), [
+        "punctuation.delimiter[```] markup.raw[vim]",
+        "markup.raw[let g:x = 1]",
+        "punctuation.delimiter[```]",
+      ]);
+    });
+
+    it("leaves a language with no registered grammar wholly markup.raw", () => {
+      assert.deepEqual(painted("```lua\nlocal a = 1\n```\n"), [
+        "punctuation.delimiter[```] markup.raw[lua]",
+        "markup.raw[local a = 1]",
         "punctuation.delimiter[```]",
       ]);
     });

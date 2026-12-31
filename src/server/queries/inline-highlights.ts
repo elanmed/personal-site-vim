@@ -1,4 +1,4 @@
-// Inline grammar captures. Capture names are the 15-group vocabulary (§4.4).
+// Inline grammar captures. Capture names are the Highlight group vocabulary (§4.4).
 export const inlineHighlights = `(emphasis) @markup.italic
 (strong_emphasis) @markup.strong
 (code_span) @markup.raw

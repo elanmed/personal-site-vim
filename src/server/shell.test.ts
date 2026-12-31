@@ -105,6 +105,17 @@ describe("#renderNotFoundShell", () => {
 // slant, and the cursor is painted by the cursor rule, not per group.
 const NON_COLOR_GROUPS = ["Cursor", "markup.strong", "markup.italic"];
 
+const CODE_GROUPS = [
+  "keyword",
+  "string",
+  "comment",
+  "constant.numeric",
+  "function",
+  "type",
+  "operator",
+  "punctuation.bracket",
+];
+
 // The theme half of the page shell, copied from index.html.
 const THEME_SHELL = `<!doctype html>
 <html lang="en">
@@ -126,6 +137,14 @@ const THEME_SHELL = `<!doctype html>
         --markup\\.list: #81a2be;
         --markup\\.link\\.label: #f0c674;
         --markup\\.link\\.url: #8abeb7;
+        --keyword: #b294bb;
+        --string: #b5bd68;
+        --comment: #969896;
+        --constant\\.numeric: #de935f;
+        --function: #f0c674;
+        --type: #8abeb7;
+        --operator: #81a2be;
+        --punctuation\\.bracket: #a3685a;
         --Cursor: #1d1f21;
         --Cursor-bg: #c5c8c6;
         --StatusLine: #c5c8c6;
@@ -153,6 +172,14 @@ const THEME_SHELL = `<!doctype html>
         --markup\\.list: #4271ae;
         --markup\\.link\\.label: #eab700;
         --markup\\.link\\.url: #3e999f;
+        --keyword: #8959a8;
+        --string: #718c00;
+        --comment: #8e908c;
+        --constant\\.numeric: #f5871f;
+        --function: #eab700;
+        --type: #3e999f;
+        --operator: #4271ae;
+        --punctuation\\.bracket: #a3685a;
         --Cursor: #ffffff;
         --Cursor-bg: #373b41;
         --StatusLine: #373b41;
@@ -218,6 +245,30 @@ const THEME_SHELL = `<!doctype html>
       [data-group="markup.link.url"] {
         color: var(--markup\\.link\\.url);
       }
+      [data-group="keyword"] {
+        color: var(--keyword);
+      }
+      [data-group="string"] {
+        color: var(--string);
+      }
+      [data-group="comment"] {
+        color: var(--comment);
+      }
+      [data-group="constant.numeric"] {
+        color: var(--constant\\.numeric);
+      }
+      [data-group="function"] {
+        color: var(--function);
+      }
+      [data-group="type"] {
+        color: var(--type);
+      }
+      [data-group="operator"] {
+        color: var(--operator);
+      }
+      [data-group="punctuation.bracket"] {
+        color: var(--punctuation\\.bracket);
+      }
       [data-group="StatusLine"] {
         color: var(--StatusLine);
         background: var(--StatusLine-bg);
@@ -272,14 +323,8 @@ function blockFor(blocks: CssBlock[], selector: string): CssBlock | undefined {
   return blocks.find((block) => block.selector === selector);
 }
 
-function paletteVariables(blocks: CssBlock[], theme: string): string[] {
-  const palette = blockFor(blocks, `[data-theme="${theme}"]`);
-
-  if (palette === undefined) return [];
-
-  return palette.declarations
-    .filter((declaration) => declaration.startsWith("--"))
-    .map((declaration) => declaration.slice(0, declaration.indexOf(":")));
+function withoutSemicolon(value: string): string {
+  return value.endsWith(";") ? value.slice(0, -1) : value;
 }
 
 function colorVariable(block: CssBlock | undefined): string | undefined {
@@ -289,12 +334,46 @@ function colorVariable(block: CssBlock | undefined): string | undefined {
 
   if (declaration === undefined) return undefined;
 
-  const value = declaration.slice("color:".length).trim();
-  const ref = value.endsWith(";") ? value.slice(0, -1) : value;
+  const ref = withoutSemicolon(declaration.slice("color:".length).trim());
 
   if (!ref.startsWith("var(") || !ref.endsWith(")")) return undefined;
 
   return ref.slice("var(".length, -1);
+}
+
+function paletteValues(
+  blocks: CssBlock[],
+  theme: string,
+): Record<string, string> {
+  const palette = blockFor(blocks, `[data-theme="${theme}"]`);
+  const values: Record<string, string> = {};
+
+  if (palette === undefined) return values;
+
+  for (const declaration of palette.declarations) {
+    if (!declaration.startsWith("--")) continue;
+
+    const at = declaration.indexOf(":");
+
+    values[declaration.slice(0, at)] = withoutSemicolon(
+      declaration.slice(at + 1).trim(),
+    );
+  }
+
+  return values;
+}
+
+interface PaletteLookup {
+  blocks: CssBlock[];
+  values: Record<string, string>;
+}
+
+function groupColor(group: string, lookup: PaletteLookup): string | undefined {
+  const variable = colorVariable(
+    blockFor(lookup.blocks, `[data-group="${group}"]`),
+  );
+
+  return variable === undefined ? undefined : lookup.values[variable];
 }
 
 function themeGaps(shell: string): string[] {
@@ -312,7 +391,7 @@ function themeGaps(shell: string): string[] {
     }
 
     for (const theme of ["dark", "light"]) {
-      if (!paletteVariables(blocks, theme).includes(variable)) {
+      if (!Object.keys(paletteValues(blocks, theme)).includes(variable)) {
         gaps.push(`${group}: the ${theme} palette defines no ${variable}`);
       }
     }
@@ -368,6 +447,31 @@ describe("#readShell", () => {
     seedShell(THEME_SHELL);
 
     assert.deepEqual(themeGaps(readShell()), []);
+  });
+
+  it("pins the eight code groups' hexes in both palettes", () => {
+    seedShell(THEME_SHELL);
+    const blocks = cssBlocks(readShell());
+    const dark = paletteValues(blocks, "dark");
+    const light = paletteValues(blocks, "light");
+
+    assert.deepEqual(
+      CODE_GROUPS.map((group) => [
+        group,
+        groupColor(group, { blocks, values: dark }),
+        groupColor(group, { blocks, values: light }),
+      ]),
+      [
+        ["keyword", "#b294bb", "#8959a8"],
+        ["string", "#b5bd68", "#718c00"],
+        ["comment", "#969896", "#8e908c"],
+        ["constant.numeric", "#de935f", "#f5871f"],
+        ["function", "#f0c674", "#eab700"],
+        ["type", "#8abeb7", "#3e999f"],
+        ["operator", "#81a2be", "#4271ae"],
+        ["punctuation.bracket", "#a3685a", "#a3685a"],
+      ],
+    );
   });
 
   it("reports markup.raw when the shell has no rule for it", () => {

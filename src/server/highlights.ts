@@ -18,6 +18,17 @@ export const highlightQueries = {
   inline: new Query(Markdown.inline, inlineHighlights),
 };
 
+export function visit(
+  node: Parser.SyntaxNode,
+  fn: (node: Parser.SyntaxNode) => void,
+): void {
+  fn(node);
+
+  for (const child of node.namedChildren) {
+    visit(child, fn);
+  }
+}
+
 export function captures(
   node: Parser.SyntaxNode,
   query: Query,
@@ -33,8 +44,10 @@ export function captures(
   return result;
 }
 
-// Last write wins: block pass then inline pass, largest span first, equal spans
-// by the later pattern in the query (§4.5).
+// Last write wins: block, inline then code pass, largest span first, equal
+// spans by the later pattern in the query (§4.5). A synthetic capture, one
+// that comes from no query, passes pattern -1 to sort before every query
+// pattern.
 export function paint(
   length: number,
   passes: readonly HighlightCapture[][],

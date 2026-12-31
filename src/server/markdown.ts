@@ -5,7 +5,9 @@ import {
   captures,
   highlightQueries,
   paint,
+  visit,
 } from "#src/server/highlights.ts";
+import { codeCaptures } from "#src/server/fences.ts";
 import { type LinkContext, linkTarget } from "#src/server/links.ts";
 import { assertAtBuildtime, assertAtRuntime } from "#src/shared/asserts.ts";
 import type {
@@ -38,7 +40,8 @@ interface SourceRow {
   start: number;
 }
 
-// Two passes: blocks, then inline content over the placeholder ranges.
+// Three passes: blocks, inline content over the placeholder ranges, then the
+// captures of each highlighted code fence.
 export function parseDocument(
   source: string,
   linkContext: LinkContext,
@@ -50,6 +53,7 @@ export function parseDocument(
   const groups = paint(source.length, [
     captures(blockTree.rootNode, highlightQueries.block),
     inlineCaptures(inlines),
+    codeCaptures(blockTree),
   ]);
   const links = linkTargetsByOffset(inlines, linkContext);
 
@@ -358,16 +362,5 @@ export function assertNoTabs(source: string): void {
     if (row.includes("\t")) {
       throw new Error(`source contains a tab on line ${String(index + 1)}`);
     }
-  }
-}
-
-function visit(
-  node: Parser.SyntaxNode,
-  fn: (node: Parser.SyntaxNode) => void,
-): void {
-  fn(node);
-
-  for (const child of node.namedChildren) {
-    visit(child, fn);
   }
 }
