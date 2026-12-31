@@ -11,7 +11,8 @@ ENV LANG=C.UTF-8
 
 RUN git clone --quiet https://github.com/elanmed/dotfiles "$HOME/.dotfiles" && \
     cd ~/.dotfiles && \
-    sed -i 's|git@github.com:|https://github.com/|g' .gitmodules
+    sed -i 's|git@github.com:|https://github.com/|g' .gitmodules && \
+    git submodule sync -q
 
 RUN cd ~/.dotfiles && bash bootstrap.sh -p apt -d headless
 
