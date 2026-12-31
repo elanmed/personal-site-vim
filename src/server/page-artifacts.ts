@@ -1,14 +1,24 @@
 import { dirname, extname, join, relative } from "node:path";
 import { fsDeps } from "#src/server/deps.ts";
-import { MARKDOWN_DIR, PAGES_DIR } from "#src/server/paths.ts";
+import {
+  MARKDOWN_DIR,
+  PAGES_DIR,
+  SCREEN_READER_DIR,
+} from "#src/server/paths.ts";
 import { describeIssues, pageSchema } from "#src/shared/schema.ts";
 import type { Page } from "#src/shared/types.ts";
-import { stripPathExtension, toJsonPath, toMdPath } from "#src/shared/utils.ts";
+import {
+  stripPathExtension,
+  toHtmlPath,
+  toJsonPath,
+  toMdPath,
+} from "#src/shared/utils.ts";
 
 export interface PageArtifact {
   relPath: string;
   page: Page;
   markdown: Buffer;
+  screenReaderDocument: string;
 }
 
 export function routeFor(relPath: string): string {
@@ -34,6 +44,7 @@ export function writePageArtifact({
   relPath,
   page,
   markdown,
+  screenReaderDocument,
 }: PageArtifact): void {
   const markdownPath = markdownPathFor(relPath);
   fsDeps.mkdirSync(dirname(markdownPath), { recursive: true });
@@ -42,6 +53,10 @@ export function writePageArtifact({
   const pagePath = join(PAGES_DIR, toJsonPath(relPath));
   fsDeps.mkdirSync(dirname(pagePath), { recursive: true });
   fsDeps.writeFileSync(pagePath, `${JSON.stringify(page, null, 2)}\n`);
+
+  const screenReaderPath = screenReaderPathFor(relPath);
+  fsDeps.mkdirSync(dirname(screenReaderPath), { recursive: true });
+  fsDeps.writeFileSync(screenReaderPath, screenReaderDocument);
 }
 
 export function readPageArtifacts(): PageArtifact[] {
@@ -70,6 +85,9 @@ export function readPageArtifacts(): PageArtifact[] {
       relPath,
       page: readPage(pagePath, pageRelPath),
       markdown: fsDeps.readFileSync(markdownPathFor(relPath)),
+      screenReaderDocument: fsDeps
+        .readFileSync(screenReaderPathFor(relPath))
+        .toString(),
     });
   }
 
@@ -114,4 +132,8 @@ function routeSources(): RouteSources {
 
 function markdownPathFor(relPath: string): string {
   return join(MARKDOWN_DIR, toMdPath(relPath));
+}
+
+function screenReaderPathFor(relPath: string): string {
+  return join(SCREEN_READER_DIR, toHtmlPath(relPath));
 }

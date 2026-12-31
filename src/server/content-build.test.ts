@@ -7,6 +7,7 @@ import {
   MARKDOWN_DIR,
   PAGES_DIR,
   PUBLIC_DIR,
+  SCREEN_READER_DIR,
 } from "#src/server/paths.ts";
 import {
   setupTestContext,
@@ -271,6 +272,49 @@ describe("#buildContent", () => {
         { ch: ")", group: "punctuation.delimiter", link: "/about" },
       ],
     ]);
+  });
+
+  it("writes the screen-reader document beside the page artifact and the markdown copy", () => {
+    buildContent();
+
+    assert.equal(
+      writtenFile(join(SCREEN_READER_DIR, "index.html")),
+      [
+        '<h2><a href="/">elanmed.dev</a> · <a href="/blog">blog</a></h2>',
+        "<h1>Hi</h1>",
+        "<p>body</p>",
+      ].join("\n"),
+    );
+  });
+
+  it("mirrors the screen-reader document into a nested directory", () => {
+    buildContent();
+
+    assert.equal(
+      writtenFile(join(SCREEN_READER_DIR, "blog/index.html")),
+      [
+        '<h2><a href="/">elanmed.dev</a> · <a href="/blog">blog</a></h2>',
+        "<h1>Hi</h1>",
+        "<p>body</p>",
+      ].join("\n"),
+    );
+  });
+
+  it("fails naming the file when the renderer cannot handle a construct", () => {
+    testFs._files.set(join(PUBLIC_DIR, "blog/spiderman-2099.jpg"), "img-bytes");
+    testFs._files.set(
+      join(CONTENT_DIR, "index.md"),
+      pageSource({
+        title: "Personal site",
+        description: "A site",
+        lines: ["![alt](/blog/spiderman-2099.jpg)"],
+      }),
+    );
+
+    assert.throws(() => buildContent(), {
+      message: "index.md: unhandled markdown node image",
+    });
+    assert.ok(!testFs._files.has(join(PAGES_DIR, "index.json")));
   });
 
   it("fails naming the file and the target when an internal link does not resolve (§14.4)", () => {

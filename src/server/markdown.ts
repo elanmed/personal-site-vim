@@ -40,25 +40,51 @@ interface SourceRow {
   start: number;
 }
 
-// Three passes: blocks, inline content over the placeholder ranges, then the
-// captures of each highlighted code fence.
-export function parseDocument(
+export interface ParsedInline {
+  tree: Parser.Tree;
+  offset: number;
+  source: string;
+}
+
+// The trees both renditions walk, cut from one parse: the block tree, the
+// inline tree of each of its `inline` placeholders, and the source they share.
+// A second consumer resolves a link destination the Document's way, through
+// `linkTarget` and this context.
+export interface MarkdownParse {
+  source: string;
+  blockTree: Parser.Tree;
+  inlines: readonly ParsedInline[];
+  linkContext: LinkContext;
+}
+
+export function parseMarkdown(
   source: string,
   linkContext: LinkContext,
-): Document {
+): MarkdownParse {
   assertNoTabs(source);
 
   const blockTree = blockParser.parse(source);
-  const inlines = parseInlines(source, blockTree);
-  const groups = paint(source.length, [
-    captures(blockTree.rootNode, highlightQueries.block),
-    inlineCaptures(inlines),
-    codeCaptures(blockTree),
-  ]);
-  const links = linkTargetsByOffset(inlines, linkContext);
 
   return {
-    lines: buildLines(source, blockTree).map((line) =>
+    source,
+    blockTree,
+    inlines: parseInlines(source, blockTree),
+    linkContext,
+  };
+}
+
+// Three passes: blocks, inline content over the placeholder ranges, then the
+// captures of each highlighted code fence.
+export function documentFromParse(parse: MarkdownParse): Document {
+  const groups = paint(parse.source.length, [
+    captures(parse.blockTree.rootNode, highlightQueries.block),
+    inlineCaptures(parse.inlines),
+    codeCaptures(parse.blockTree),
+  ]);
+  const links = linkTargetsByOffset(parse);
+
+  return {
+    lines: buildLines(parse.source, parse.blockTree).map((line) =>
       line.map(({ ch, offset }) =>
         mdCell(ch, groupAt(groups, offset), links.get(offset)),
       ),
@@ -77,10 +103,10 @@ function mdCell(
   return { ch, group, link: link.href };
 }
 
-function linkTargetsByOffset(
-  inlines: readonly ParsedInline[],
-  linkContext: LinkContext,
-): Map<number, LinkTarget> {
+function linkTargetsByOffset({
+  inlines,
+  linkContext,
+}: MarkdownParse): Map<number, LinkTarget> {
   const links = new Map<number, LinkTarget>();
 
   for (const inline of inlines) {
@@ -125,12 +151,6 @@ export function inlineSpans(source: string): TextSpan[] {
     start: range.startIndex,
     end: range.endIndex,
   }));
-}
-
-interface ParsedInline {
-  tree: Parser.Tree;
-  offset: number;
-  source: string;
 }
 
 // Each `inline` node is parsed on its own: a parse spanning the whole document

@@ -6,7 +6,12 @@ import {
   makePageMatcher,
   markdownUrlFor,
 } from "#src/server/page-routes.ts";
-import { DIST_DIR, MARKDOWN_DIR, PAGES_DIR } from "#src/server/paths.ts";
+import {
+  DIST_DIR,
+  MARKDOWN_DIR,
+  PAGES_DIR,
+  SCREEN_READER_DIR,
+} from "#src/server/paths.ts";
 import {
   StubResponse,
   makeContext,
@@ -14,6 +19,7 @@ import {
   testFs,
   testMarkdown,
   testPage,
+  testScreenReaderDocument,
   testShell,
 } from "#src/server/test-helpers.ts";
 
@@ -38,6 +44,7 @@ describe("#makePageMatcher", () => {
       page: testPage,
       shell: testShell,
       markdown: Buffer.from(testMarkdown),
+      screenReaderDocument: testScreenReaderDocument,
     });
 
     await matcher.handle(makeContext(res, { file: "index.json" }));
@@ -60,6 +67,7 @@ describe("#makePageMatcher", () => {
       page: testPage,
       shell: testShell,
       markdown: Buffer.from(testMarkdown),
+      screenReaderDocument: testScreenReaderDocument,
     });
 
     await matcher.handle(
@@ -81,6 +89,7 @@ describe("#makePageMatcher", () => {
       page: testPage,
       shell: testShell,
       markdown: Buffer.from(testMarkdown),
+      screenReaderDocument: testScreenReaderDocument,
     });
 
     await matcher.handle(
@@ -99,6 +108,7 @@ describe("#makePageMatcher", () => {
       page: testPage,
       shell: testShell,
       markdown: Buffer.from(testMarkdown),
+      screenReaderDocument: testScreenReaderDocument,
     });
 
     assert.notEqual(
@@ -116,6 +126,10 @@ describe("#buildPageRoutes", () => {
     testFs._files.set(join(DIST_DIR, "index.html"), testShell);
     testFs._files.set(join(PAGES_DIR, "index.json"), JSON.stringify(testPage));
     testFs._files.set(join(MARKDOWN_DIR, "index.md"), testMarkdown);
+    testFs._files.set(
+      join(SCREEN_READER_DIR, "index.html"),
+      testScreenReaderDocument,
+    );
   });
 
   afterEach(() => {
@@ -139,6 +153,23 @@ describe("#buildPageRoutes", () => {
     const body = res.body;
     assert.ok(body !== undefined);
     assert.match(body, new RegExp("url=/markdown/index\\.md"));
+  });
+
+  it("fills the shell with the screen-reader document artifact", async () => {
+    const res = new StubResponse();
+
+    await buildPageRoutes()[0]?.handle(
+      makeContext(res, { file: "index.json" }),
+    );
+
+    const body = res.body;
+    assert.ok(body !== undefined);
+    assert.match(
+      body,
+      new RegExp(
+        '<main class="screen-reader-document"><h1>Personal site</h1></main>',
+      ),
+    );
   });
 
   it("serves the raw markdown copy beside the page artifact (§8.3)", async () => {

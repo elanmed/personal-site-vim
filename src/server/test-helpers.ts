@@ -273,6 +273,8 @@ export const testPage: Page = {
   lines: [[{ ch: "#", group: "text" }]],
 };
 
+export const testScreenReaderDocument = "<h1>Personal site</h1>";
+
 export const testMarkdown = `---
 title: Personal site
 description: A site

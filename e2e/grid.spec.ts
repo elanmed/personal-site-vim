@@ -12,6 +12,7 @@ import {
   TALL_NARROW_WINDOW,
   TALL_WIDE_WINDOW,
   pixelsForRows,
+  pressGridKey,
   pressGt,
   recordGridMutations,
   reload,
@@ -218,7 +219,7 @@ test("each Cell is padded beyond the font box with the char centred (§10.1)", a
   await page.evaluate(() => document.fonts.ready);
 
   const probe = await page
-    .locator('[aria-hidden="true"]')
+    .locator('[data-grid] > span[aria-hidden="true"]')
     .evaluate((el) => el.getBoundingClientRect());
   const metrics = await page
     .locator("[data-row] span[data-group]")
@@ -1596,29 +1597,13 @@ test("a reload of a Document that fits the Viewport opens at the top (§12.1, §
   await expectViewport(page, { topRow: 0 });
 });
 
-async function keydownPrevented(
-  page: Page,
-  press: { key: string; ctrlKey?: boolean },
-) {
-  return page.evaluate(({ key, ctrlKey }) => {
-    const event = new KeyboardEvent("keydown", {
-      key,
-      ctrlKey: ctrlKey === true,
-      cancelable: true,
-    });
-    window.dispatchEvent(event);
-
-    return event.defaultPrevented;
-  }, press);
-}
-
 test("a matched key suppresses the browser's own binding (§12.2)", async ({
   page,
 }) => {
   await boot(page);
 
-  expect(await keydownPrevented(page, { key: "d", ctrlKey: true })).toBe(true);
-  expect(await keydownPrevented(page, { key: "u", ctrlKey: true })).toBe(true);
+  expect(await pressGridKey(page, { key: "d", ctrlKey: true })).toBe(true);
+  expect(await pressGridKey(page, { key: "u", ctrlKey: true })).toBe(true);
 });
 
 test("gg moves only once the second g arrives (§12.2)", async ({ page }) => {
@@ -2269,37 +2254,12 @@ test("the idle debounce settles a scroll whose scrollend never reaches the conta
   await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "[" });
 });
 
-async function keyMidScroll(
-  page: Page,
-  options: { rows: number; key: string },
-) {
-  const offset = await pixelsForRows(page, options.rows);
-
-  await page.locator("[data-grid-scroll]").evaluate(
-    async (scroll, options) => {
-      const ended = new Promise<void>((resolve) => {
-        scroll.addEventListener("scrollend", () => resolve(), { once: true });
-      });
-
-      scroll.scrollTop = options.offset;
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", {
-          key: options.key,
-          cancelable: true,
-        }),
-      );
-      await ended;
-    },
-    { offset, key: options.key },
-  );
-}
-
 test("a key pressed mid-scroll settles first, then the motion applies (§11.3)", async ({
   page,
 }) => {
   await boot(page, { path: "/long" });
 
-  await keyMidScroll(page, { rows: 1.4, key: "j" });
+  await pressGridKey(page, { key: "j", midScrollRows: 1.4 });
 
   await expectCursor(page, { screenRow: 2, screenCol: 0, ch: "[" });
   await expectViewport(page, { topRow: 1 });

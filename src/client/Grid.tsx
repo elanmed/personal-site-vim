@@ -217,6 +217,7 @@ export function Grid({ page }: GridProps) {
     coarsePointer,
     mdCursor,
     screenRows,
+    containerRef,
     scrollRef,
     contextAt,
     store,
@@ -311,6 +312,7 @@ export function Grid({ page }: GridProps) {
     <div
       ref={containerRef}
       data-grid=""
+      aria-hidden="true"
       data-cursor-row={screenCursor?.screenRow}
       data-cursor-col={screenCursor?.screenCol}
       data-cursor-ch={cursorCell?.ch}

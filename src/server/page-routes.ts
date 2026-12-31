@@ -13,13 +13,24 @@ export function markdownUrlFor(relPath: string): string {
 
 export function makePageMatcher(
   relPath: string,
-  { page, shell, markdown }: { page: Page; shell: string; markdown: Buffer },
+  {
+    page,
+    shell,
+    markdown,
+    screenReaderDocument,
+  }: {
+    page: Page;
+    shell: string;
+    markdown: Buffer;
+    screenReaderDocument: string;
+  },
 ): Matcher {
   const html = renderShell(shell, {
     title: page.title,
     description: page.description,
     markdownUrl: markdownUrlFor(relPath),
     page,
+    screenReaderDocument,
   });
 
   return {
@@ -42,7 +53,13 @@ export function makePageMatcher(
 export function buildPageRoutes(): Matcher[] {
   const shell = readShell();
 
-  return readPageArtifacts().map(({ relPath, page, markdown }) =>
-    makePageMatcher(relPath, { page, shell, markdown }),
+  return readPageArtifacts().map(
+    ({ relPath, page, markdown, screenReaderDocument }) =>
+      makePageMatcher(relPath, {
+        page,
+        shell,
+        markdown,
+        screenReaderDocument,
+      }),
   );
 }

@@ -2,7 +2,11 @@ import { dirname, extname, join, relative } from "node:path";
 import { fsDeps } from "#src/server/deps.ts";
 import { splitFrontmatter } from "#src/server/frontmatter.ts";
 import type { LinkContext } from "#src/server/links.ts";
-import { assertNoTabs, parseDocument } from "#src/server/markdown.ts";
+import {
+  assertNoTabs,
+  documentFromParse,
+  parseMarkdown,
+} from "#src/server/markdown.ts";
 import type { PageArtifact } from "#src/server/page-artifacts.ts";
 import {
   routeFor,
@@ -10,7 +14,9 @@ import {
   writePageArtifact,
 } from "#src/server/page-artifacts.ts";
 import { CONTENT_DIR, PUBLIC_DIR } from "#src/server/paths.ts";
+import { renderScreenReaderDocument } from "#src/server/screen-reader-document.ts";
 import type { Page } from "#src/shared/types.ts";
+import { tryCatch } from "#src/shared/utils.ts";
 
 const BLOG_INDEX = "blog/index.md";
 
@@ -28,14 +34,19 @@ export function buildContent(): void {
 
   const artifacts = files.map((file) => {
     const raw = fsDeps.readFileSync(file.absPath);
-    const page = parsePage({
+    const { page, screenReaderDocument } = parsePage({
       raw: raw.toString(),
       relPath: file.relPath,
       routeTable,
       publicFiles,
     });
 
-    return { relPath: file.relPath, page, markdown: raw };
+    return {
+      relPath: file.relPath,
+      page,
+      markdown: raw,
+      screenReaderDocument,
+    };
   });
 
   assertBlogListLinksEveryPost(artifacts);
@@ -89,28 +100,43 @@ interface ParsePageOptions extends LinkContext {
   raw: string;
 }
 
+interface ParsedPage {
+  page: Page;
+  screenReaderDocument: string;
+}
+
 function parsePage({
   raw,
   relPath,
   routeTable,
   publicFiles,
-}: ParsePageOptions): Page {
-  try {
+}: ParsePageOptions): ParsedPage {
+  const result = tryCatch(() => {
     assertNoTabs(raw);
 
     const { frontmatter, body } = splitFrontmatter(raw);
     assertHeader(body);
-    const document = parseDocument(body, { relPath, routeTable, publicFiles });
+    const linkContext = { relPath, routeTable, publicFiles };
+    const parse = parseMarkdown(body, linkContext);
+    const document = documentFromParse(parse);
 
     return {
-      title: frontmatter.title,
-      description: frontmatter.description,
-      lines: document.lines,
+      page: {
+        title: frontmatter.title,
+        description: frontmatter.description,
+        lines: document.lines,
+      },
+      screenReaderDocument: renderScreenReaderDocument(parse),
     };
-  } catch (error) {
+  });
+
+  if (!result.ok) {
+    const { error } = result;
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`${relPath}: ${message}`, { cause: error });
   }
+
+  return result.value;
 }
 
 function assertHeader(body: string): void {

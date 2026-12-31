@@ -7,12 +7,17 @@ import {
   routeTableFor,
   writePageArtifact,
 } from "#src/server/page-artifacts.ts";
-import { MARKDOWN_DIR, PAGES_DIR } from "#src/server/paths.ts";
+import {
+  MARKDOWN_DIR,
+  PAGES_DIR,
+  SCREEN_READER_DIR,
+} from "#src/server/paths.ts";
 import {
   setupTestContext,
   testFs,
   testMarkdown,
   testPage,
+  testScreenReaderDocument,
   writtenFile,
   writtenPage,
 } from "#src/server/test-helpers.ts";
@@ -61,17 +66,22 @@ describe("#writePageArtifact", () => {
     mock.restoreAll();
   });
 
-  it("writes the page artifact and the markdown copy, creating nested directories", () => {
+  it("writes the page artifact, the markdown copy and the screen-reader document, creating nested directories", () => {
     writePageArtifact({
       relPath: "blog/post.md",
       page: testPage,
       markdown: Buffer.from(testMarkdown),
+      screenReaderDocument: testScreenReaderDocument,
     });
 
     assert.deepEqual(writtenPage(join(PAGES_DIR, "blog/post.json")), testPage);
     assert.equal(
       writtenFile(join(MARKDOWN_DIR, "blog/post.md")),
       `${testMarkdown}\n`,
+    );
+    assert.equal(
+      writtenFile(join(SCREEN_READER_DIR, "blog/post.html")),
+      testScreenReaderDocument,
     );
   });
 });
@@ -82,18 +92,23 @@ describe("#readPageArtifacts", () => {
     testFs._dirs.add(PAGES_DIR);
     testFs._files.set(join(PAGES_DIR, "index.json"), JSON.stringify(testPage));
     testFs._files.set(join(MARKDOWN_DIR, "index.md"), testMarkdown);
+    testFs._files.set(
+      join(SCREEN_READER_DIR, "index.html"),
+      testScreenReaderDocument,
+    );
   });
 
   afterEach(() => {
     mock.restoreAll();
   });
 
-  it("reads the page artifact and its markdown copy", () => {
+  it("reads the page artifact, its markdown copy and its screen-reader document", () => {
     assert.deepEqual(readPageArtifacts(), [
       {
         relPath: "index.md",
         page: testPage,
         markdown: Buffer.from(testMarkdown),
+        screenReaderDocument: testScreenReaderDocument,
       },
     ]);
   });
@@ -133,6 +148,14 @@ describe("#readPageArtifacts", () => {
     testFs._files.set(join(PAGES_DIR, "blog.json"), JSON.stringify(testPage));
     testFs._files.set(join(MARKDOWN_DIR, "blog/index.md"), testMarkdown);
     testFs._files.set(join(MARKDOWN_DIR, "blog.md"), testMarkdown);
+    testFs._files.set(
+      join(SCREEN_READER_DIR, "blog/index.html"),
+      testScreenReaderDocument,
+    );
+    testFs._files.set(
+      join(SCREEN_READER_DIR, "blog.html"),
+      testScreenReaderDocument,
+    );
 
     assert.throws(
       () => readPageArtifacts(),

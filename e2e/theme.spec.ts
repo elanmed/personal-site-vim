@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   boot,
   gridMutationCount,
+  pressGridKey,
   pressGt,
   recordGridMutations,
   reload,
@@ -110,15 +111,9 @@ test("a modified gt does not toggle the theme (§15.3)", async ({ page }) => {
 test("a repeated gt toggles the theme only once (§15.3)", async ({ page }) => {
   await boot(page, { colorScheme: "light" });
 
-  await page.evaluate(() => {
-    for (const event of [
-      { key: "g" },
-      { key: "t" },
-      { key: "t", repeat: true },
-    ]) {
-      window.dispatchEvent(new KeyboardEvent("keydown", event));
-    }
-  });
+  await pressGridKey(page, { key: "g" });
+  await pressGridKey(page, { key: "t" });
+  await pressGridKey(page, { key: "t", repeat: true });
 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   expect((await storedState(page)).theme).toBe("dark");

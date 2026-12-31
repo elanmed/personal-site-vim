@@ -9,6 +9,7 @@ import type { Page } from "#src/shared/types.ts";
 const TITLE_MARKER = "<!--page-title-->";
 const HEAD_MARKER = "<!--page-head-->";
 const BODY_MARKER = "<!--page-body-->";
+const SCREEN_READER_CLASS = "screen-reader-document";
 const MARKERS = [TITLE_MARKER, HEAD_MARKER, BODY_MARKER];
 
 export interface ShellFill {
@@ -16,6 +17,7 @@ export interface ShellFill {
   description: string;
   markdownUrl: string;
   page: Page;
+  screenReaderDocument: string;
 }
 
 interface ShellHeadProps {
@@ -55,17 +57,33 @@ function ShellHead({ description, markdownUrl, page }: ShellHeadProps) {
 }
 
 /*
+<main class="screen-reader-document">
+  <h1>Hey there</h1>
+</main>
 <noscript>
   <a href="/markdown/index.md">
     This page in markdown
   </a>
 </noscript>
 */
-function ShellBody({ markdownUrl }: { markdownUrl: string }) {
+interface ShellBodyProps {
+  markdownUrl: string;
+  screenReaderDocument: string;
+}
+
+function ShellBody({ markdownUrl, screenReaderDocument }: ShellBodyProps) {
   return createElement(
-    "noscript",
+    Fragment,
     null,
-    createElement("a", { href: markdownUrl }, "This page in markdown"),
+    createElement("main", {
+      className: SCREEN_READER_CLASS,
+      dangerouslySetInnerHTML: { __html: screenReaderDocument },
+    }),
+    createElement(
+      "noscript",
+      null,
+      createElement("a", { href: markdownUrl }, "This page in markdown"),
+    ),
   );
 }
 
@@ -87,7 +105,10 @@ export function renderShell(shell: string, fill: ShellFill): string {
   const title = renderToStaticMarkup(createElement("title", null, fill.title));
 
   const body = renderToStaticMarkup(
-    createElement(ShellBody, { markdownUrl: fill.markdownUrl }),
+    createElement(ShellBody, {
+      markdownUrl: fill.markdownUrl,
+      screenReaderDocument: fill.screenReaderDocument,
+    }),
   );
 
   return shell

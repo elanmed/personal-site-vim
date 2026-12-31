@@ -85,6 +85,67 @@ export async function pressGt(page: Page): Promise<void> {
   await page.keyboard.press("t");
 }
 
+interface GridKeyPress {
+  key: string;
+  ctrlKey?: boolean;
+  repeat?: boolean;
+  midScrollRows?: number;
+}
+
+// Dispatches a keydown on the grid container and says whether the grid
+// swallowed the browser's own binding. With `midScrollRows` the grid scrolls
+// first, so the key lands while that scroll is still in flight.
+export async function pressGridKey(
+  page: Page,
+  press: GridKeyPress,
+): Promise<boolean> {
+  const offset =
+    press.midScrollRows === undefined
+      ? null
+      : await pixelsForRows(page, press.midScrollRows);
+
+  return page.evaluate(
+    async ({ key, ctrlKey, repeat, offset }) => {
+      const grid = document.querySelector("[data-grid]");
+      if (grid === null) throw new Error("the grid has no container");
+
+      const event = new KeyboardEvent("keydown", {
+        key,
+        ctrlKey,
+        repeat,
+        cancelable: true,
+      });
+
+      if (offset === null) {
+        grid.dispatchEvent(event);
+
+        return event.defaultPrevented;
+      }
+
+      const scroll = grid.querySelector("[data-grid-scroll]");
+      if (scroll === null) {
+        throw new Error("the grid has no scroll container");
+      }
+
+      const ended = new Promise<void>((resolve) => {
+        scroll.addEventListener("scrollend", () => resolve(), { once: true });
+      });
+
+      scroll.scrollTop = offset;
+      grid.dispatchEvent(event);
+      await ended;
+
+      return event.defaultPrevented;
+    },
+    {
+      key: press.key,
+      ctrlKey: press.ctrlKey === true,
+      repeat: press.repeat === true,
+      offset,
+    },
+  );
+}
+
 export async function storedState(page: Page): Promise<StoredSnapshot> {
   return page.evaluate(() => ({
     theme: localStorage.getItem("theme"),

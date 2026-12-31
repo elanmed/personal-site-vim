@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { inlineSpans, parseDocument } from "#src/server/markdown.ts";
+import {
+  documentFromParse,
+  inlineSpans,
+  parseMarkdown,
+} from "#src/server/markdown.ts";
 import { testLinkContext } from "#src/server/test-helpers.ts";
 import type { MdCell, MdRow } from "#src/shared/types.ts";
 
@@ -8,7 +12,7 @@ const REL_PATH = "index.md";
 const CONTEXT = testLinkContext(REL_PATH);
 
 function linesOf(source: string): string[][] {
-  return parseDocument(source, CONTEXT).lines.map((line) =>
+  return documentFromParse(parseMarkdown(source, CONTEXT)).lines.map((line) =>
     line.map((char) => char.ch),
   );
 }
@@ -43,18 +47,18 @@ function runsOf(
 }
 
 function linked(source: string, relPath: string): string[] {
-  return parseDocument(source, testLinkContext(relPath)).lines.map((line) =>
-    runsOf(line, (char) => char.link),
-  );
+  return documentFromParse(
+    parseMarkdown(source, testLinkContext(relPath)),
+  ).lines.map((line) => runsOf(line, (char) => char.link));
 }
 
 function painted(source: string): string[] {
-  return parseDocument(source, CONTEXT).lines.map((line) =>
+  return documentFromParse(parseMarkdown(source, CONTEXT)).lines.map((line) =>
     runsOf(line, (char) => char.group),
   );
 }
 
-describe("#parseDocument", () => {
+describe("#documentFromParse", () => {
   it("drops the trailing newline instead of adding an empty MdRow", () => {
     assert.deepEqual(linesOf("# Hi\n"), [["#", " ", "H", "i"]]);
   });
@@ -111,13 +115,6 @@ describe("#parseDocument", () => {
       Array.from("const a = 1;"),
       ["`", "`", "`"],
     ]);
-  });
-
-  it("throws naming the line when the source contains a tab", () => {
-    assert.throws(
-      () => parseDocument("one\n\n- \titem\n", CONTEXT),
-      new RegExp("source contains a tab on line 3"),
-    );
   });
 
   describe("when highlighting ATX headings", () => {
@@ -562,5 +559,14 @@ describe("#inlineSpans", () => {
       { start: 2, end: 7 },
       { start: 9, end: 13 },
     ]);
+  });
+});
+
+describe("#parseMarkdown", () => {
+  it("throws naming the line when the source contains a tab", () => {
+    assert.throws(
+      () => parseMarkdown("one\n\n- \titem\n", CONTEXT),
+      new RegExp("source contains a tab on line 3"),
+    );
   });
 });

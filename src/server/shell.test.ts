@@ -11,17 +11,19 @@ import {
   setupTestContext,
   testFs,
   testPage,
+  testScreenReaderDocument,
   testShell,
 } from "#src/server/test-helpers.ts";
 import { groupNameSchema } from "#src/shared/schema.ts";
 
 describe("#renderShell", () => {
-  it("fills the title, description, noscript blocks and page data into the shell", () => {
+  it("fills the title, description, noscript blocks, screen-reader document and page data into the shell", () => {
     const html = renderShell(testShell, {
       title: "Personal site",
       description: "A site",
       markdownUrl: "/markdown/index.md",
       page: testPage,
+      screenReaderDocument: testScreenReaderDocument,
     });
 
     assert.equal(
@@ -33,7 +35,33 @@ describe("#renderShell", () => {
     <meta name="description" content="A site"/><noscript><meta http-equiv="refresh" content="0; url=/markdown/index.md"/></noscript><script type="application/json" id="page-data">{"title":"Personal site","description":"A site","lines":[[{"ch":"#","group":"text"}]]}</script>
   </head>
   <body>
-    <noscript><a href="/markdown/index.md">This page in markdown</a></noscript>
+    <main class="screen-reader-document"><h1>Personal site</h1></main><noscript><a href="/markdown/index.md">This page in markdown</a></noscript>
+  </body>
+</html>
+`,
+    );
+  });
+
+  it("puts the screen-reader document's main at the body marker, ahead of the grid's mount point", () => {
+    const html = renderShell(BODY_SHELL, {
+      title: "Personal site",
+      description: "A site",
+      markdownUrl: "/markdown/index.md",
+      page: testPage,
+      screenReaderDocument: testScreenReaderDocument,
+    });
+
+    assert.equal(
+      html,
+      `<!doctype html>
+<html lang="en">
+  <head>
+    <title>Personal site</title>
+    <meta name="description" content="A site"/><noscript><meta http-equiv="refresh" content="0; url=/markdown/index.md"/></noscript><script type="application/json" id="page-data">{"title":"Personal site","description":"A site","lines":[[{"ch":"#","group":"text"}]]}</script>
+  </head>
+  <body>
+    <main class="screen-reader-document"><h1>Personal site</h1></main><noscript><a href="/markdown/index.md">This page in markdown</a></noscript>
+    <div id="root"></div>
   </body>
 </html>
 `,
@@ -50,6 +78,7 @@ describe("#renderShell", () => {
         description: "A site",
         lines: [[{ ch: "<", group: "text" }]],
       },
+      screenReaderDocument: testScreenReaderDocument,
     });
 
     const data =
@@ -72,6 +101,7 @@ describe("#renderShell", () => {
       description: "<b>tag</b>",
       markdownUrl: "/markdown/index.md",
       page: testPage,
+      screenReaderDocument: testScreenReaderDocument,
     });
 
     assert.match(
@@ -85,6 +115,20 @@ describe("#renderShell", () => {
   });
 });
 
+// The body half of the page shell, copied from index.html.
+const BODY_SHELL = `<!doctype html>
+<html lang="en">
+  <head>
+    <!--page-title-->
+    <!--page-head-->
+  </head>
+  <body>
+    <!--page-body-->
+    <div id="root"></div>
+  </body>
+</html>
+`;
+
 describe("#renderNotFoundShell", () => {
   it("drops the title, head and body fill lines (§8.2)", () => {
     assert.equal(
@@ -94,6 +138,21 @@ describe("#renderNotFoundShell", () => {
   <head>
   </head>
   <body>
+  </body>
+</html>
+`,
+    );
+  });
+
+  it("leaves no main where the body marker was, since the 404 page has no screen-reader document", () => {
+    assert.equal(
+      renderNotFoundShell(BODY_SHELL),
+      `<!doctype html>
+<html lang="en">
+  <head>
+  </head>
+  <body>
+    <div id="root"></div>
   </body>
 </html>
 `,

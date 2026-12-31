@@ -8,6 +8,7 @@ import {
   DIST_DIR,
   MARKDOWN_DIR,
   PAGES_DIR,
+  SCREEN_READER_DIR,
 } from "#src/server/paths.ts";
 import {
   StubResponse,
@@ -17,6 +18,7 @@ import {
   testFs,
   testMarkdown,
   testPage,
+  testScreenReaderDocument,
   testShell,
 } from "#src/server/test-helpers.ts";
 
@@ -27,7 +29,7 @@ const PAGE_SHELL = `<!doctype html>
     <meta name="description" content="A site"/><noscript><meta http-equiv="refresh" content="0; url=/markdown/index.md"/></noscript><script type="application/json" id="page-data">{"title":"Personal site","description":"A site","lines":[[{"ch":"#","group":"text"}]]}</script>
   </head>
   <body>
-    <noscript><a href="/markdown/index.md">This page in markdown</a></noscript>
+    <main class="screen-reader-document"><h1>Personal site</h1></main><noscript><a href="/markdown/index.md">This page in markdown</a></noscript>
   </body>
 </html>
 `;
@@ -39,7 +41,7 @@ const BLOG_SHELL = `<!doctype html>
     <meta name="description" content="A site"/><noscript><meta http-equiv="refresh" content="0; url=/markdown/blog/post.md"/></noscript><script type="application/json" id="page-data">{"title":"Personal site","description":"A site","lines":[[{"ch":"#","group":"text"}]]}</script>
   </head>
   <body>
-    <noscript><a href="/markdown/blog/post.md">This page in markdown</a></noscript>
+    <main class="screen-reader-document"><h1>Personal site</h1></main><noscript><a href="/markdown/blog/post.md">This page in markdown</a></noscript>
   </body>
 </html>
 `;
@@ -73,6 +75,14 @@ beforeEach(() => {
   );
   testFs._files.set(join(MARKDOWN_DIR, "index.md"), testMarkdown);
   testFs._files.set(join(MARKDOWN_DIR, "blog/post.md"), testMarkdown);
+  testFs._files.set(
+    join(SCREEN_READER_DIR, "index.html"),
+    testScreenReaderDocument,
+  );
+  testFs._files.set(
+    join(SCREEN_READER_DIR, "blog/post.html"),
+    testScreenReaderDocument,
+  );
   testFs._files.set(join(ASSETS_DIR, "app-abc123.js"), "console.log(1)");
   testFs._files.set(join(BLOG_DIR, "spiderman-2099.jpg"), "jpeg-bytes");
 });

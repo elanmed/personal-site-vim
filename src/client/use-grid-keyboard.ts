@@ -40,6 +40,7 @@ interface UseGridKeyboardOptions {
   coarsePointer: boolean;
   mdCursor: MdCursor | null;
   screenRows: ScreenRow[];
+  containerRef: { current: HTMLDivElement | null };
   scrollRef: { current: HTMLDivElement | null };
   contextAt: (scroll: HTMLDivElement) => GridContext | null;
   store: GridStore;
@@ -49,14 +50,16 @@ export function useGridKeyboard({
   coarsePointer,
   mdCursor,
   screenRows,
+  containerRef,
   scrollRef,
   contextAt,
   store,
 }: UseGridKeyboardOptions): void {
   useEffect(() => {
+    const container = containerRef.current;
     const scroll = scrollRef.current;
     if (coarsePointer || mdCursor === null || screenRows.length === 0) return;
-    if (scroll === null) return;
+    if (container === null || scroll === null) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
       const decision = gridKeyPress({
@@ -70,9 +73,17 @@ export function useGridKeyboard({
       if (decision.action !== null) store.dispatch(decision.action);
     };
 
-    window.addEventListener("keydown", onKeyDown);
+    container.addEventListener("keydown", onKeyDown);
     return () => {
-      window.removeEventListener("keydown", onKeyDown);
+      container.removeEventListener("keydown", onKeyDown);
     };
-  }, [coarsePointer, contextAt, mdCursor, screenRows, scrollRef, store]);
+  }, [
+    coarsePointer,
+    containerRef,
+    contextAt,
+    mdCursor,
+    screenRows,
+    scrollRef,
+    store,
+  ]);
 }

@@ -18,6 +18,10 @@ export function toMdPath(path: string): string {
   return swapExtension(path, ".md");
 }
 
+export function toHtmlPath(path: string): string {
+  return swapExtension(path, ".html");
+}
+
 const EXTERNAL_SCHEMES = ["http://", "https://", "mailto:"];
 
 export function isExternalUrl(value: string): boolean {
