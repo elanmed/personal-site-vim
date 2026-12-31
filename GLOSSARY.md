@@ -78,3 +78,4 @@ A markdown-backed personal site that renders each document as a grid of characte
 
 **Collection**: A run of sibling posts in the blog list page, introduced by a label list item naming them, its posts nested beneath as an indented sub-list — `thousand-comics` and `interesting-vim`, per the previous site's `collection` frontmatter. Membership lives only in `content/blog/index.md`: the group takes the slot of its newest member, and the members follow the collection's own order, its `order`-0 post first. _Avoid_: series, category, tag
 
+**Screen-reader document**: The **Document** as assistive technology receives it: its markdown rendered as semantic HTML — headings, lists, code blocks and real links — while the grid is hidden from assistive technology and the **Screen-reader document** is hidden from sight. Its links follow a **Link run**'s target, new-tab included. _Avoid_: a11y page, accessible version, text alternative, plain markdown
