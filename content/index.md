@@ -12,7 +12,7 @@ I'm Elan Medoff, a software engineer specializing in web and fullstack developme
 
 These days, I spend most of my free time writing my own implementations of popular Neovim plugins: fuzzy finders, file trees, find-and-replace tools, and more.
 
-I currently work at Wealthfront as a web engineer!
+I currently work at [Wealthfront](https://www.wealthfront.com/) as the web team lead!
 
 ---
 
