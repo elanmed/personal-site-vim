@@ -11,3 +11,4 @@ A **Collection** is recorded nowhere but `content/blog/index.md`: a label list i
 ## Revisit when
 
 - Anything outside the list page reads collection membership — a collection route, prev/next links between siblings, a post body naming its collection.
+
