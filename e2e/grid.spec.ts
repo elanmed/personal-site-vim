@@ -2752,32 +2752,32 @@ test("hovering a Link run underlines the whole run and shows cursor: pointer (§
 }) => {
   await boot(page, { path: "/links", viewport: WIDE_WINDOW });
 
-  await pointAtCell(page, { row: 9, col: 3 });
+  await pointAtCell(page, { row: 7, col: 3 });
 
   await expect
-    .poll(() => underlinedCols(page, 9))
+    .poll(() => underlinedCols(page, 7))
     .toEqual([
       0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
       21, 22, 23, 24, 25, 26, 27, 28, 29,
     ]);
   await expect
-    .poll(() => cellStyle(page, { row: 9, col: 3 }))
+    .poll(() => cellStyle(page, { row: 7, col: 3 }))
     .toEqual({ textDecorationLine: "underline", cursor: "pointer" });
   await expect
-    .poll(() => cellStyle(page, { row: 5, col: 0 }))
+    .poll(() => cellStyle(page, { row: 3, col: 0 }))
     .toEqual({ textDecorationLine: "none", cursor: "auto" });
-  await expect.poll(() => underlinedCols(page, 5)).toEqual([]);
+  await expect.poll(() => underlinedCols(page, 3)).toEqual([]);
 
   await recordGridMutations(page);
-  await pointAtCell(page, { row: 9, col: 10 });
+  await pointAtCell(page, { row: 7, col: 10 });
   expect(await gridMutationCount(page)).toBe(0);
 
-  await pointAtCell(page, { row: 5, col: 0 });
+  await pointAtCell(page, { row: 3, col: 0 });
   expect(await gridMutationCount(page)).toBeGreaterThan(0);
 
-  await expect.poll(() => underlinedCols(page, 9)).toEqual([]);
+  await expect.poll(() => underlinedCols(page, 7)).toEqual([]);
   await expect
-    .poll(() => cellStyle(page, { row: 9, col: 3 }))
+    .poll(() => cellStyle(page, { row: 7, col: 3 }))
     .toEqual({ textDecorationLine: "none", cursor: "auto" });
 });
 
@@ -2786,24 +2786,24 @@ test("the Cursor sitting in a Link run underlines the whole run and shows cursor
 }) => {
   await boot(page, { path: "/links", viewport: WIDE_WINDOW });
 
-  await page.keyboard.press("7");
+  await page.keyboard.press("6");
   await page.keyboard.press("G");
-  await expectCursor(page, { screenRow: 7, screenCol: 0, ch: "[" });
+  await expectCursor(page, { screenRow: 5, screenCol: 0, ch: "[" });
 
   await expect
-    .poll(() => underlinedCols(page, 7))
+    .poll(() => underlinedCols(page, 5))
     .toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
   await expect
-    .poll(() => cellStyle(page, { row: 7, col: 0 }))
+    .poll(() => cellStyle(page, { row: 5, col: 0 }))
     .toEqual({ textDecorationLine: "underline", cursor: "pointer" });
   await expect
-    .poll(() => cellStyle(page, { row: 5, col: 0 }))
+    .poll(() => cellStyle(page, { row: 3, col: 0 }))
     .toEqual({ textDecorationLine: "none", cursor: "auto" });
 
   await page.keyboard.press("k");
-  await expectCursor(page, { screenRow: 6, screenCol: 0, ch: " " });
+  await expectCursor(page, { screenRow: 4, screenCol: 0, ch: " " });
 
-  await expect.poll(() => underlinedCols(page, 7)).toEqual([]);
+  await expect.poll(() => underlinedCols(page, 5)).toEqual([]);
 });
 
 test("the Cursor's Link run and the hovered Link run both underline (§17)", async ({
@@ -2811,20 +2811,20 @@ test("the Cursor's Link run and the hovered Link run both underline (§17)", asy
 }) => {
   await boot(page, { path: "/links", viewport: WIDE_WINDOW });
 
-  await page.keyboard.press("7");
+  await page.keyboard.press("6");
   await page.keyboard.press("G");
-  await expectCursor(page, { screenRow: 7, screenCol: 0, ch: "[" });
+  await expectCursor(page, { screenRow: 5, screenCol: 0, ch: "[" });
 
-  await pointAtCell(page, { row: 9, col: 5 });
+  await pointAtCell(page, { row: 7, col: 5 });
 
   await expect
-    .poll(() => underlinedCols(page, 9))
+    .poll(() => underlinedCols(page, 7))
     .toEqual([
       0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
       21, 22, 23, 24, 25, 26, 27, 28, 29,
     ]);
   await expect
-    .poll(() => underlinedCols(page, 7))
+    .poll(() => underlinedCols(page, 5))
     .toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
 });
 
@@ -2833,16 +2833,16 @@ test("a Link run underlines on every ScreenRow it wrapped onto (§17)", async ({
 }) => {
   await boot(page, { path: "/links", viewport: { width: 360, height: 600 } });
 
-  await pointAtCell(page, { row: 11, col: 2 });
+  await pointAtCell(page, { row: 9, col: 2 });
 
-  await expect.poll(() => underlinedCols(page, 11)).toEqual([0, 1, 2, 3, 4, 5]);
+  await expect.poll(() => underlinedCols(page, 9)).toEqual([0, 1, 2, 3, 4, 5]);
   await expect
-    .poll(() => underlinedCols(page, 10))
+    .poll(() => underlinedCols(page, 8))
     .toEqual([
       0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
       21, 22, 23,
     ]);
-  await expect.poll(() => underlinedCols(page, 5)).toEqual([]);
+  await expect.poll(() => underlinedCols(page, 3)).toEqual([]);
 });
 
 test.describe("on a coarse pointer", () => {
@@ -2920,12 +2920,12 @@ test.describe("on a coarse pointer", () => {
   }) => {
     await boot(page, { path: "/links", viewport: WIDE_WINDOW });
 
-    await tapCellAt(page, { row: 5, col: 2 });
+    await tapCellAt(page, { row: 4, col: 2 });
     await expectStatus(page, "/links");
     await expect(page.locator("[data-cursor]")).toHaveCount(0);
 
     const navigated = page.waitForURL((url) => url.pathname === "/");
-    await tapCellAt(page, { row: 7, col: 1 });
+    await tapCellAt(page, { row: 5, col: 1 });
     await navigated;
 
     expect(new URL(page.url()).pathname).toBe("/");
@@ -2957,7 +2957,7 @@ test.describe("on a coarse pointer", () => {
     await boot(page, { path: "/links", viewport: WIDE_WINDOW });
 
     const navigated = page.waitForURL((url) => url.pathname === "/");
-    await tapCellAt(page, { row: 7, col: 1 });
+    await tapCellAt(page, { row: 5, col: 1 });
     await navigated;
     await expect(page.locator("[data-app-ready]")).toBeVisible();
 

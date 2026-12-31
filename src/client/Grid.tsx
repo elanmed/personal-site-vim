@@ -166,7 +166,7 @@ export function Grid({ page }: GridProps) {
   const cursorCell =
     screenCursor === null ? null : screenCellAt(screenRows, screenCursor);
   const cursorTarget =
-    mdCursor === null ? null : (linkAt(page.lines, { mdCursor }) ?? null);
+    mdCursor === null ? null : (linkAt(page.lines, { mdCursor })?.href ?? null);
   const activeTargets = [cursorTarget, hoveredTarget].filter(
     (target): target is string => target !== null,
   );
