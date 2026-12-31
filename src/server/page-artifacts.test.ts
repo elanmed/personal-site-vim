@@ -69,7 +69,10 @@ describe("#writePageArtifact", () => {
     });
 
     assert.deepEqual(writtenPage(join(PAGES_DIR, "blog/post.json")), testPage);
-    assert.equal(writtenFile(join(MARKDOWN_DIR, "blog/post.md")), testMarkdown);
+    assert.equal(
+      writtenFile(join(MARKDOWN_DIR, "blog/post.md")),
+      `${testMarkdown}\n`,
+    );
   });
 });
 

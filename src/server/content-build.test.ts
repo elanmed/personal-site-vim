@@ -230,7 +230,7 @@ describe("#buildContent", () => {
         ],
       },
     );
-    assert.equal(writtenFile(join(MARKDOWN_DIR, "index.md")), INDEX);
+    assert.equal(writtenFile(join(MARKDOWN_DIR, "index.md")), `${INDEX}\n`);
   });
 
   it("stamps a resolved link target on every char of the link span (§14.1)", () => {
@@ -380,7 +380,10 @@ describe("#buildContent", () => {
       writtenPage(join(PAGES_DIR, "blog/index.json")).title,
       "Personal site",
     );
-    assert.equal(writtenFile(join(MARKDOWN_DIR, "blog/index.md")), INDEX);
+    assert.equal(
+      writtenFile(join(MARKDOWN_DIR, "blog/index.md")),
+      `${INDEX}\n`,
+    );
   });
 
   it("fails naming the file when the source contains a tab", () => {

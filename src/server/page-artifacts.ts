@@ -37,7 +37,7 @@ export function writePageArtifact({
 }: PageArtifact): void {
   const markdownPath = markdownPathFor(relPath);
   fsDeps.mkdirSync(dirname(markdownPath), { recursive: true });
-  fsDeps.writeFileSync(markdownPath, markdown);
+  fsDeps.writeFileSync(markdownPath, `${markdown.toString().trimEnd()}\n\n`);
 
   const pagePath = join(PAGES_DIR, toJsonPath(relPath));
   fsDeps.mkdirSync(dirname(pagePath), { recursive: true });
