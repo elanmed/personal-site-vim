@@ -26,6 +26,10 @@ Avoid regular expressions — use plain string operations (`endsWith`, `slice`, 
 
 Use `tryCatch` / `tryCatchAsync` from `src/shared/utils.ts` instead of `try`/`catch` blocks — they return an `Option<T>` to branch on.
 
+### Control flow
+
+Avoid a ternary when you can return early instead — guard the fallback with an `if (...) return ...;`, then return the happy path.
+
 ### Function signatures
 
 A function takes at most two arguments. With more than two values to pass, the second argument is an object: `fn(mainThing, options)` when one argument is the main subject, otherwise a single object holding everything.
