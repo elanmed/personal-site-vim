@@ -68,7 +68,9 @@ A markdown-backed personal site that renders each document as a grid of characte
 
 **Reflow**: A geometry recompute after the first layout that changes something — the wrap, the cell size or the viewport rows: the **MdCursor** keeps its logical position, its **desired column** becomes its new screen column, and its new **ScreenRow** is revealed. A recompute that changes nothing is not a reflow. The first layout anchors the **MdCursor** the same way, though it is not a reflow. _Avoid_: resize, re-layout
 
-**Route**: The URL path a source file serves at, derived from its path with no extension: `index` → `/`, `blog/index` → `/blog`, `blog/post` → `/blog/post`; no trailing slash.
+**Route**: The URL path a page serves at, derived from its source path with no extension: `index` → `/`, `blog/index` → `/blog`, `blog/post` → `/blog/post`; no trailing slash. One source file has one **Route**, though the **Not-found document** also serves every unknown URL.
+
+**Not-found document**: The **Document** the site answers a URL matching no **Route** with: `content/404.md`, whose own **Route** is `/404` and which every unknown URL also serves, under HTTP 404. It is an ordinary **Document** — **Header**, title, description, **Screen-reader document** — filled into the shell and negotiated like any page; only the status code says the URL missed. _Avoid_: 404 page, error page
 
 **Notice**: The one-line first-visit message pinned bottom-center of the viewport: a paragraph saying the site is keyboard-navigable, gone on any key, any click or after ~8s, with `localStorage.noticeSeen` written on dismissal. It only shows on a non-homepage **Route** and a fine pointer, and the grid stays live while it shows. _Avoid_: toast, hint, banner, tooltip
 
