@@ -7,6 +7,7 @@ import {
   type MediaQueryListLike,
   type Visitor,
 } from "#src/client/visitor.ts";
+import type { KeyPress } from "#src/client/keys.ts";
 import { fsDeps } from "#src/server/deps.ts";
 import type { LinkContext } from "#src/server/links.ts";
 import type { Context } from "#src/server/middleware.ts";
@@ -203,6 +204,147 @@ export function fakeScrollBox(scrollTop: number): FakeScrollBox {
   };
 
   return scroll;
+}
+
+export interface FakeKeyEvent extends KeyPress {
+  repeat: boolean;
+  defaultPrevented: boolean;
+  preventDefault: () => void;
+}
+
+export function fakeKeyEvent(
+  key: string,
+  options: { repeat?: boolean; ctrlKey?: boolean } = {},
+): FakeKeyEvent {
+  const event: FakeKeyEvent = {
+    key,
+    ctrlKey: options.ctrlKey === true,
+    metaKey: false,
+    altKey: false,
+    repeat: options.repeat === true,
+    defaultPrevented: false,
+    preventDefault: () => {
+      event.defaultPrevented = true;
+    },
+  };
+
+  return event;
+}
+
+export interface FakeTimers {
+  setTimeout: (callback: () => void, delayMs: number) => number;
+  clearTimeout: (id: number) => void;
+  pendingDelays: () => number[];
+  runPending: () => void;
+}
+
+interface Timer {
+  callback: () => void;
+  delayMs: number;
+}
+
+function fakeTimers(): FakeTimers {
+  let nextId = 1;
+  const pending = new Map<number, Timer>();
+
+  return {
+    setTimeout: (callback, delayMs) => {
+      const id = nextId;
+      nextId += 1;
+      pending.set(id, { callback, delayMs });
+      return id;
+    },
+    clearTimeout: (id) => {
+      pending.delete(id);
+    },
+    pendingDelays: () => Array.from(pending.values(), (timer) => timer.delayMs),
+    runPending: () => {
+      const timers = Array.from(pending.values());
+      pending.clear();
+      for (const timer of timers) timer.callback();
+    },
+  };
+}
+
+export interface FakeEventTarget<Event> {
+  addEventListener: (type: string, listener: (event: Event) => void) => void;
+  removeEventListener: (type: string, listener: (event: Event) => void) => void;
+  fire: (type: string, event?: Event) => void;
+  listenerTypes: () => string[];
+}
+
+export type FakeSignalTarget = FakeEventTarget<undefined>;
+
+export interface FakeScrollTarget extends FakeSignalTarget {
+  scrollTop: number;
+}
+
+export interface FakeBrowser {
+  container: FakeEventTarget<FakeKeyEvent>;
+  scroll: FakeScrollTarget;
+  glideTarget: FakeSignalTarget;
+  timers: FakeTimers;
+  storage: ReturnType<typeof fakeStorage>;
+  visitor: Visitor;
+}
+
+export interface FakeBrowserOptions {
+  coarse?: boolean;
+}
+
+function fakeEventTarget<Event>(): FakeEventTarget<Event> {
+  const listeners = new Map<string, ((event: Event) => void)[]>();
+
+  return {
+    addEventListener: (type, listener) => {
+      const existing = listeners.get(type);
+      if (existing === undefined) {
+        listeners.set(type, [listener]);
+        return;
+      }
+
+      listeners.set(type, [...existing, listener]);
+    },
+    removeEventListener: (type, listener) => {
+      const existing = listeners.get(type);
+      if (existing === undefined) return;
+
+      listeners.set(
+        type,
+        existing.filter((entry) => entry !== listener),
+      );
+    },
+    fire: (type, event) => {
+      const existing = listeners.get(type);
+      if (existing === undefined) return;
+
+      for (const listener of Array.from(existing)) listener(event as Event);
+    },
+    listenerTypes: () =>
+      Array.from(listeners.entries())
+        .filter(([, entries]) => entries.length > 0)
+        .map(([type]) => type),
+  };
+}
+
+export function fakeBrowser(options: FakeBrowserOptions = {}): FakeBrowser {
+  const storage = fakeStorage();
+  const scroll = fakeEventTarget<undefined>();
+
+  return {
+    container: fakeEventTarget<FakeKeyEvent>(),
+    scroll: {
+      scrollTop: 0,
+      addEventListener: scroll.addEventListener,
+      removeEventListener: scroll.removeEventListener,
+      fire: scroll.fire,
+      listenerTypes: scroll.listenerTypes,
+    },
+    glideTarget: fakeEventTarget<undefined>(),
+    timers: fakeTimers(),
+    storage,
+    visitor: fakeVisitor({ storage, coarse: options.coarse === true }),
+  };
 }
 
 export const testFs = makeFakeFsDeps();

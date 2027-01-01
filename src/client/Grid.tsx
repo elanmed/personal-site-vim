@@ -30,13 +30,11 @@ import {
 } from "#src/client/cursor.ts";
 import {
   effectsOf,
-  initialState,
   interruptsGlide,
   selectStatusText,
   statusWidths,
   type GridEffect,
 } from "#src/client/grid-state.ts";
-import { createGridStore } from "#src/client/grid-store.ts";
 import {
   NOTICE_SENTENCE,
   storeNoticeSeenOnHomepage,
@@ -59,15 +57,12 @@ import type { Page, ScreenCell } from "#src/shared/types.ts";
 import { tryCatch } from "#src/shared/utils.ts";
 import { createVisitor } from "#src/client/visitor.ts";
 import { gridContext } from "#src/client/grid-context.ts";
+import { createGridRuntime } from "#src/client/grid-runtime.ts";
 import { useGridCursorMode } from "#src/client/use-grid-cursor-mode.ts";
-import { useGridKeyboard } from "#src/client/use-grid-keyboard.ts";
 import { useGridLayoutRefresh } from "#src/client/use-grid-layout-refresh.ts";
 import { useGridReflow } from "#src/client/use-grid-reflow.ts";
 import { useGridScrollRestore } from "#src/client/use-grid-scroll-restore.ts";
-import {
-  useGridRowWindow,
-  useGridScroll,
-} from "#src/client/use-grid-scroll.ts";
+import { useGridRowWindow } from "#src/client/use-grid-row-window.ts";
 import {
   prefersReducedMotion,
   useGridEffectApply,
@@ -116,19 +111,27 @@ export function Grid({ page }: GridProps) {
   );
   const route = decodeRoute(window.location.pathname);
   const [glide, setGlide] = useState<Glide | null>(null);
+  const endGlide = () => {
+    setGlide(null);
+  };
   const noticeShown = useNotice({ visitor, route });
-  const [store] = useState(() =>
-    createGridStore({
-      initialState: initialState({
-        mdCursor: visitor.loadCursor({ mdRows: page.lines }),
-      }),
-      listener: (action, previous, next) => {
+  const [runtime] = useState(() =>
+    createGridRuntime({
+      mdRows: page.lines,
+      visitor,
+      layoutStore,
+      container: containerRef,
+      scroll: scrollRef,
+      glideTarget: window,
+      timers: window,
+      onAction: (action, previous, next) => {
         if (interruptsGlide(action)) setGlide(null);
         applyRef.current(effectsOf(previous, action, next));
       },
+      endGlide,
     }),
   );
-  const state = useSyncExternalStore(store.subscribe, store.getState);
+  const state = useSyncExternalStore(runtime.subscribe, runtime.getSnapshot);
   const mdCursor = state.mdCursor;
   const [hoveredTarget, setHoveredTarget] = useState<string | null>(null);
 
@@ -139,7 +142,7 @@ export function Grid({ page }: GridProps) {
   useGridCursorMode({
     mdRows: page.lines,
     visitor,
-    store,
+    dispatch: runtime.dispatch,
   });
 
   const geometry = layout.geometry;
@@ -194,20 +197,6 @@ export function Grid({ page }: GridProps) {
       scrollTop: scroll.scrollTop,
     });
 
-  const endGlide = () => {
-    setGlide(null);
-  };
-
-  useGridKeyboard({
-    mdCursor,
-    visitor,
-    screenRows,
-    containerRef,
-    scrollRef,
-    contextAt,
-    store,
-  });
-
   useEffect(() => {
     containerRef.current?.focus();
   }, []);
@@ -239,7 +228,7 @@ export function Grid({ page }: GridProps) {
     layoutStore,
     scrollRef,
     contextAt,
-    store,
+    dispatch: runtime.dispatch,
   });
 
   const { scrollTop, rowWindow } = useGridRowWindow({
@@ -251,14 +240,12 @@ export function Grid({ page }: GridProps) {
     cellH: geometry.cellH,
   }).topScreenRow;
 
-  useGridScroll({
-    scrollRef,
-    contextAt,
-    store,
-    endGlide,
-    glideTarget: window,
-    timers: window,
-  });
+  useLayoutEffect(() => {
+    runtime.attach();
+    return () => {
+      runtime.detach();
+    };
+  }, [runtime, layout]);
 
   const progress = progressBarFraction(topRow, {
     rows: geometry.rows,
@@ -341,7 +328,7 @@ export function Grid({ page }: GridProps) {
           if (scroll === null) return;
 
           const rect = scroll.getBoundingClientRect();
-          store.dispatch({
+          runtime.dispatch({
             type: "pointer-down",
             point: {
               x: event.clientX - rect.left,
@@ -356,7 +343,7 @@ export function Grid({ page }: GridProps) {
           if (context === null) return;
 
           const rect = scroll.getBoundingClientRect();
-          store.dispatch({
+          runtime.dispatch({
             type: "click",
             point: {
               x: event.clientX - rect.left,

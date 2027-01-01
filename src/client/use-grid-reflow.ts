@@ -1,7 +1,6 @@
 import { useLayoutEffect } from "@tanstack/redact";
 import type { LayoutEffects, ScreenLayoutStore } from "#src/client/geometry.ts";
 import type { GridAction, GridContext } from "#src/client/grid-state.ts";
-import type { GridStore } from "#src/client/grid-store.ts";
 
 type ReflowAction = Extract<GridAction, { type: "reflow" }>;
 
@@ -38,23 +37,16 @@ export function gridReflow<Scroll>(options: ReflowOptions<Scroll>): void {
 
 interface UseGridReflowOptions extends ReflowFields<HTMLDivElement> {
   layoutStore: ScreenLayoutStore;
-  store: GridStore;
+  dispatch: (action: GridAction) => void;
 }
 
 export function useGridReflow({
   layoutStore,
   scrollRef,
   contextAt,
-  store,
+  dispatch,
 }: UseGridReflowOptions): void {
   useLayoutEffect(() => {
-    gridReflow({
-      scrollRef,
-      contextAt,
-      layoutStore,
-      dispatch: (action) => {
-        store.dispatch(action);
-      },
-    });
-  }, [layoutStore, contextAt, scrollRef, store]);
+    gridReflow({ scrollRef, contextAt, layoutStore, dispatch });
+  }, [layoutStore, contextAt, scrollRef, dispatch]);
 }
