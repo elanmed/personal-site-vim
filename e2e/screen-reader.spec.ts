@@ -53,6 +53,40 @@ test("the screen-reader document is clipped out of sight", async ({ page }) => {
   });
 });
 
+test.describe("with JavaScript disabled", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("an unknown path says not found", async ({ page }) => {
+    await page.goto("/nope");
+
+    await expect(page.locator("main")).toHaveText("not found");
+  });
+
+  test("the screen-reader document is the page, in sight", async ({ page }) => {
+    await page.goto("/");
+
+    const main = page.getByRole("main");
+
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText(
+      "Hey there",
+    );
+
+    const shown = await main.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+
+      return {
+        width: rect.width,
+        clipPath: getComputedStyle(el).clipPath,
+        position: getComputedStyle(el).position,
+      };
+    });
+
+    expect(shown.clipPath).toBe("none");
+    expect(shown.position).toBe("static");
+    expect(shown.width).toBeGreaterThan(100);
+  });
+});
+
 test("the grid is aria-hidden, so no grid text reaches the accessibility tree", async ({
   page,
 }) => {

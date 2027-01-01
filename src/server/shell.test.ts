@@ -17,11 +17,10 @@ import {
 import { groupNameSchema } from "#src/shared/schema.ts";
 
 describe("#renderShell", () => {
-  it("fills the title, description, noscript blocks, screen-reader document and page data into the shell", () => {
+  it("fills the title, description, screen-reader document and page data into the shell", () => {
     const html = renderShell(testShell, {
       title: "Personal site",
       description: "A site",
-      markdownUrl: "/markdown/index.md",
       page: testPage,
       screenReaderDocument: testScreenReaderDocument,
     });
@@ -32,10 +31,10 @@ describe("#renderShell", () => {
 <html lang="en">
   <head>
     <title>Personal site</title>
-    <meta name="description" content="A site"/><noscript><meta http-equiv="refresh" content="0; url=/markdown/index.md"/></noscript><script type="application/json" id="page-data">{"title":"Personal site","description":"A site","lines":[[{"ch":"#","group":"text"}]]}</script>
+    <meta name="description" content="A site"/><script type="application/json" id="page-data">{"title":"Personal site","description":"A site","lines":[[{"ch":"#","group":"text"}]]}</script>
   </head>
   <body>
-    <main class="screen-reader-document"><h1>Personal site</h1></main><noscript><a href="/markdown/index.md">This page in markdown</a></noscript>
+    <main class="screen-reader-document"><h1>Personal site</h1></main>
   </body>
 </html>
 `,
@@ -46,7 +45,6 @@ describe("#renderShell", () => {
     const html = renderShell(BODY_SHELL, {
       title: "Personal site",
       description: "A site",
-      markdownUrl: "/markdown/index.md",
       page: testPage,
       screenReaderDocument: testScreenReaderDocument,
     });
@@ -57,10 +55,10 @@ describe("#renderShell", () => {
 <html lang="en">
   <head>
     <title>Personal site</title>
-    <meta name="description" content="A site"/><noscript><meta http-equiv="refresh" content="0; url=/markdown/index.md"/></noscript><script type="application/json" id="page-data">{"title":"Personal site","description":"A site","lines":[[{"ch":"#","group":"text"}]]}</script>
+    <meta name="description" content="A site"/><script type="application/json" id="page-data">{"title":"Personal site","description":"A site","lines":[[{"ch":"#","group":"text"}]]}</script>
   </head>
   <body>
-    <main class="screen-reader-document"><h1>Personal site</h1></main><noscript><a href="/markdown/index.md">This page in markdown</a></noscript>
+    <main class="screen-reader-document"><h1>Personal site</h1></main>
     <div id="root"></div>
   </body>
 </html>
@@ -72,7 +70,6 @@ describe("#renderShell", () => {
     const html = renderShell(testShell, {
       title: "Personal site",
       description: "A site",
-      markdownUrl: "/markdown/index.md",
       page: {
         title: "Personal site",
         description: "A site",
@@ -99,7 +96,6 @@ describe("#renderShell", () => {
     const html = renderShell(testShell, {
       title: '<b>bold</b> & "quoted"',
       description: "<b>tag</b>",
-      markdownUrl: "/markdown/index.md",
       page: testPage,
       screenReaderDocument: testScreenReaderDocument,
     });
@@ -130,7 +126,7 @@ const BODY_SHELL = `<!doctype html>
 `;
 
 describe("#renderNotFoundShell", () => {
-  it("drops the title, head and body fill lines (§8.2)", () => {
+  it("drops the title and head fill lines and answers a no-js reader with not found (§8.2)", () => {
     assert.equal(
       renderNotFoundShell(testShell),
       `<!doctype html>
@@ -138,13 +134,14 @@ describe("#renderNotFoundShell", () => {
   <head>
   </head>
   <body>
+    <noscript><main>not found</main></noscript>
   </body>
 </html>
 `,
     );
   });
 
-  it("leaves no main where the body marker was, since the 404 page has no screen-reader document", () => {
+  it("puts no screen-reader document where the body marker was, since the 404 page has none", () => {
     assert.equal(
       renderNotFoundShell(BODY_SHELL),
       `<!doctype html>
@@ -152,6 +149,7 @@ describe("#renderNotFoundShell", () => {
   <head>
   </head>
   <body>
+    <noscript><main>not found</main></noscript>
     <div id="root"></div>
   </body>
 </html>

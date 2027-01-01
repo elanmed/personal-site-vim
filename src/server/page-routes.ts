@@ -1,11 +1,7 @@
 import { acceptsMarkdown } from "#src/server/accept.ts";
 import { negotiatedHeaders } from "#src/server/headers.ts";
 import type { Matcher } from "#src/server/middleware.ts";
-import {
-  markdownUrlFor,
-  readPageArtifacts,
-  routeFor,
-} from "#src/server/page-artifacts.ts";
+import { readPageArtifacts, routeFor } from "#src/server/page-artifacts.ts";
 import { readShell, renderShell } from "#src/server/shell.ts";
 import type { Page } from "#src/shared/types.ts";
 
@@ -26,7 +22,6 @@ export function makePageMatcher(
   const html = renderShell(shell, {
     title: page.title,
     description: page.description,
-    markdownUrl: markdownUrlFor(relPath),
     page,
     screenReaderDocument,
   });

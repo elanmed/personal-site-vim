@@ -10,44 +10,32 @@ const TITLE_MARKER = "<!--page-title-->";
 const HEAD_MARKER = "<!--page-head-->";
 const BODY_MARKER = "<!--page-body-->";
 const SCREEN_READER_CLASS = "screen-reader-document";
+const NOT_FOUND = "not found";
 const MARKERS = [TITLE_MARKER, HEAD_MARKER, BODY_MARKER];
 
 export interface ShellFill {
   title: string;
   description: string;
-  markdownUrl: string;
   page: Page;
   screenReaderDocument: string;
 }
 
 interface ShellHeadProps {
   description: string;
-  markdownUrl: string;
   page: Page;
 }
 
 /*
 <meta name="description" content="A site" />
-<noscript>
-  <meta http-equiv="refresh" content="0; url=/markdown/index.md" />
-</noscript>
 <script type="application/json" id="page-data">
   {"title":"Personal site","description":"A site","lines":[]}
 </script>
 */
-function ShellHead({ description, markdownUrl, page }: ShellHeadProps) {
+function ShellHead({ description, page }: ShellHeadProps) {
   return createElement(
     Fragment,
     null,
     createElement("meta", { name: "description", content: description }),
-    createElement(
-      "noscript",
-      null,
-      createElement("meta", {
-        httpEquiv: "refresh",
-        content: `0; url=${markdownUrl}`,
-      }),
-    ),
     createElement("script", {
       type: "application/json",
       id: "page-data",
@@ -60,18 +48,12 @@ function ShellHead({ description, markdownUrl, page }: ShellHeadProps) {
 <main class="screen-reader-document">
   <h1>Hey there</h1>
 </main>
-<noscript>
-  <a href="/markdown/index.md">
-    This page in markdown
-  </a>
-</noscript>
 */
 interface ShellBodyProps {
-  markdownUrl: string;
   screenReaderDocument: string;
 }
 
-function ShellBody({ markdownUrl, screenReaderDocument }: ShellBodyProps) {
+function ShellBody({ screenReaderDocument }: ShellBodyProps) {
   return createElement(
     Fragment,
     null,
@@ -79,11 +61,6 @@ function ShellBody({ markdownUrl, screenReaderDocument }: ShellBodyProps) {
       className: SCREEN_READER_CLASS,
       dangerouslySetInnerHTML: { __html: screenReaderDocument },
     }),
-    createElement(
-      "noscript",
-      null,
-      createElement("a", { href: markdownUrl }, "This page in markdown"),
-    ),
   );
 }
 
@@ -97,7 +74,6 @@ export function renderShell(shell: string, fill: ShellFill): string {
   const head = renderToStaticMarkup(
     createElement(ShellHead, {
       description: fill.description,
-      markdownUrl: fill.markdownUrl,
       page: fill.page,
     }),
   );
@@ -106,7 +82,6 @@ export function renderShell(shell: string, fill: ShellFill): string {
 
   const body = renderToStaticMarkup(
     createElement(ShellBody, {
-      markdownUrl: fill.markdownUrl,
       screenReaderDocument: fill.screenReaderDocument,
     }),
   );
@@ -120,9 +95,16 @@ export function renderShell(shell: string, fill: ShellFill): string {
 export function renderNotFoundShell(shell: string): string {
   assertMarkers(shell);
 
+  const body = renderToStaticMarkup(
+    createElement("noscript", null, createElement("main", null, NOT_FOUND)),
+  );
+
   return shell
+    .replace(BODY_MARKER, () => body)
     .split("\n")
-    .filter((line) => !MARKERS.some((marker) => line.includes(marker)))
+    .filter(
+      (line) => !line.includes(TITLE_MARKER) && !line.includes(HEAD_MARKER),
+    )
     .join("\n");
 }
 

@@ -1,6 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
-import { noCacheHeaders } from "#src/server/headers.ts";
 import {
   serveFile,
   serveStatic,
@@ -9,7 +8,6 @@ import {
   type Matcher,
 } from "#src/server/middleware.ts";
 import { makeNotFoundHandler } from "#src/server/not-found.ts";
-import { markdownMirror } from "#src/server/page-artifacts.ts";
 import { buildPageRoutes } from "#src/server/page-routes.ts";
 import {
   ASSETS_DIR,
@@ -78,12 +76,6 @@ function buildRoutes(): Matcher[] {
   return [
     fileRoute("/assets/", serveStatic(ASSETS_DIR, { headers: ASSET_HEADERS })),
     fileRoute("/fonts/", serveStatic(FONTS_DIR)),
-    fileRoute(
-      markdownMirror.prefix,
-      serveStatic(markdownMirror.dir, {
-        headers: noCacheHeaders("text/plain; charset=utf-8"),
-      }),
-    ),
     {
       pattern: new URLPattern({ pathname: "/favicon.svg" }),
       handle: serveFile(join(DIST_DIR, "favicon.svg")),

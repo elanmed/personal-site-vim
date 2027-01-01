@@ -40,7 +40,6 @@ describe("#makePageMatcher", () => {
     const body = res.body;
     assert.ok(body !== undefined);
     assert.match(body, new RegExp("<title>Personal site</title>"));
-    assert.match(body, new RegExp("url=/markdown/index\\.md"));
   });
 
   it("serves the untouched markdown to a client that asks for it (§8.3)", async () => {
@@ -123,18 +122,6 @@ describe("#buildPageRoutes", () => {
 
     assert.equal(matchers.length, 1);
     assert.notEqual(matchers[0]?.pattern.exec("/", "http://localhost"), null);
-  });
-
-  it("fills the shell with the markdown url from the .md artifact path (§9)", async () => {
-    const res = new StubResponse();
-
-    await buildPageRoutes()[0]?.handle(
-      makeContext(res, { file: "index.json" }),
-    );
-
-    const body = res.body;
-    assert.ok(body !== undefined);
-    assert.match(body, new RegExp("url=/markdown/index\\.md"));
   });
 
   it("fills the shell with the screen-reader document artifact", async () => {

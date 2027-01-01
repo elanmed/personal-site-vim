@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { createRequestHandler } from "#src/server/handler.ts";
-import { markdownUrlFor } from "#src/server/page-artifacts.ts";
 import {
   ASSETS_DIR,
   BLOG_DIR,
@@ -27,10 +26,10 @@ const PAGE_SHELL = `<!doctype html>
 <html lang="en">
   <head>
     <title>Personal site</title>
-    <meta name="description" content="A site"/><noscript><meta http-equiv="refresh" content="0; url=/markdown/index.md"/></noscript><script type="application/json" id="page-data">{"title":"Personal site","description":"A site","lines":[[{"ch":"#","group":"text"}]]}</script>
+    <meta name="description" content="A site"/><script type="application/json" id="page-data">{"title":"Personal site","description":"A site","lines":[[{"ch":"#","group":"text"}]]}</script>
   </head>
   <body>
-    <main class="screen-reader-document"><h1>Personal site</h1></main><noscript><a href="/markdown/index.md">This page in markdown</a></noscript>
+    <main class="screen-reader-document"><h1>Personal site</h1></main>
   </body>
 </html>
 `;
@@ -39,10 +38,10 @@ const BLOG_SHELL = `<!doctype html>
 <html lang="en">
   <head>
     <title>Personal site</title>
-    <meta name="description" content="A site"/><noscript><meta http-equiv="refresh" content="0; url=/markdown/blog/post.md"/></noscript><script type="application/json" id="page-data">{"title":"Personal site","description":"A site","lines":[[{"ch":"#","group":"text"}]]}</script>
+    <meta name="description" content="A site"/><script type="application/json" id="page-data">{"title":"Personal site","description":"A site","lines":[[{"ch":"#","group":"text"}]]}</script>
   </head>
   <body>
-    <main class="screen-reader-document"><h1>Personal site</h1></main><noscript><a href="/markdown/blog/post.md">This page in markdown</a></noscript>
+    <main class="screen-reader-document"><h1>Personal site</h1></main>
   </body>
 </html>
 `;
@@ -52,6 +51,7 @@ const NOT_FOUND_SHELL = `<!doctype html>
   <head>
   </head>
   <body>
+    <noscript><main>not found</main></noscript>
   </body>
 </html>
 `;
@@ -174,33 +174,11 @@ describe("#createRequestHandler", () => {
     assert.equal(res.body, NOT_FOUND_SHELL);
   });
 
-  it("serves a raw markdown copy as plain text (§8.3)", async () => {
+  it("does not serve the markdown mirror", async () => {
     const res = await request("/markdown/index.md");
 
-    assert.equal(res.status, 200);
-    assert.deepEqual(res.headers, {
-      "content-type": "text/plain; charset=utf-8",
-      "cache-control": "no-cache",
-    });
-    assert.equal(res.body, testMarkdown);
-  });
-
-  it("serves a page's markdown copy at the url the artifact module gives", async () => {
-    const res = await request(markdownUrlFor("blog/post.json"));
-
-    assert.equal(res.status, 200);
-    assert.deepEqual(res.headers, {
-      "content-type": "text/plain; charset=utf-8",
-      "cache-control": "no-cache",
-    });
-    assert.equal(res.body, testMarkdown);
-  });
-
-  it("follows the not-found rule for a missing markdown copy (§8.3)", async () => {
-    const res = await request("/markdown/nope.md", "text/markdown");
-
     assert.equal(res.status, 404);
-    assert.equal(res.body, "not found");
+    assert.equal(res.body, NOT_FOUND_SHELL);
   });
 
   it("serves a hashed asset as immutable (§8.4)", async () => {

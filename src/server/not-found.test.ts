@@ -12,6 +12,7 @@ const notFoundShell = `<!doctype html>
   <head>
   </head>
   <body>
+    <noscript><main>not found</main></noscript>
   </body>
 </html>
 `;

@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import {
-  markdownUrlFor,
   readPageArtifacts,
   routeFor,
   routeTableFor,
@@ -39,24 +38,6 @@ describe("#routeFor", () => {
   it("maps a source .md path to the same route as its page artifact", () => {
     assert.equal(routeFor("blog/index.md"), "/blog");
     assert.equal(routeFor("blog/post.md"), "/blog/post");
-  });
-});
-
-describe("#markdownUrlFor", () => {
-  it("maps the homepage to the root markdown url", () => {
-    assert.equal(markdownUrlFor("index.json"), "/markdown/index.md");
-  });
-
-  it("maps a nested page to its mirrored markdown url", () => {
-    assert.equal(markdownUrlFor("blog/index.json"), "/markdown/blog/index.md");
-  });
-
-  it("maps a blog post to its mirrored markdown url", () => {
-    assert.equal(markdownUrlFor("blog/post.json"), "/markdown/blog/post.md");
-  });
-
-  it("maps a source .md path to the same markdown url as its page artifact", () => {
-    assert.equal(markdownUrlFor("blog/post.md"), "/markdown/blog/post.md");
   });
 });
 
